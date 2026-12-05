@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local runtime data (never commit a database: it may hold message content)
+var/
+*.db
+*.sqlite3
+
+# Secrets
+.env
+*.pem
+*.key
+
+# Licensed content kept out of the repo.
+# The EPDS wording is copyright the Royal College of Psychiatrists (1987).
+# Put the licensed wording in data/epds/epds_items.local.json (see the .example file).
+data/epds/*.local.json
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

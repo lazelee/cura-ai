@@ -1,0 +1,114 @@
+{
+  "version": "0.1-draft",
+  "status": "Machine-drafted. Needs professional translation, back-translation and clinical review before any real use.",
+  "notes": "Every message to a mother comes from this file. The AI never writes messages to mothers. Punjabi is in Gurmukhi script; a Shahmukhi version is needed for Pakistani Punjabi speakers.",
+  "labels": {
+    "day":   {"en": "Day {n}",   "pa": "ਦਿਨ {n}",   "zh": "第{n}天",   "ar": "اليوم {n}"},
+    "week":  {"en": "Week {n}",  "pa": "ਹਫ਼ਤਾ {n}", "zh": "第{n}周",   "ar": "الأسبوع {n}"},
+    "month": {"en": "Month {n}", "pa": "ਮਹੀਨਾ {n}", "zh": "第{n}个月", "ar": "الشهر {n}"}
+  },
+  "messages": {
+    "welcome": {
+      "en": "Hi {name}, this is {program} from {unit}. Your nurse set up short text check-ins for you, from now until your baby turns one. Answer in your own words, in your own language, any time. We will never ask for your health card, money or a password. Reply STOP to end. In an emergency, call 911.",
+      "pa": "ਹੈਲੋ {name}, ਇਹ {unit} ਵੱਲੋਂ {program} ਹੈ। ਤੁਹਾਡੀ ਨਰਸ ਨੇ ਤੁਹਾਡੇ ਲਈ ਛੋਟੇ ਟੈਕਸਟ ਚੈੱਕ-ਇਨ ਸ਼ੁਰੂ ਕੀਤੇ ਹਨ, ਹੁਣ ਤੋਂ ਤੁਹਾਡੇ ਬੱਚੇ ਦੇ ਇੱਕ ਸਾਲ ਦਾ ਹੋਣ ਤੱਕ। ਕਿਸੇ ਵੀ ਸਮੇਂ ਆਪਣੇ ਸ਼ਬਦਾਂ ਵਿੱਚ, ਆਪਣੀ ਭਾਸ਼ਾ ਵਿੱਚ ਜਵਾਬ ਦਿਓ। ਅਸੀਂ ਕਦੇ ਵੀ ਤੁਹਾਡਾ ਹੈਲਥ ਕਾਰਡ, ਪੈਸੇ ਜਾਂ ਪਾਸਵਰਡ ਨਹੀਂ ਮੰਗਾਂਗੇ। ਬੰਦ ਕਰਨ ਲਈ STOP ਲਿਖੋ। ਐਮਰਜੈਂਸੀ ਵਿੱਚ 911 'ਤੇ ਕਾਲ ਕਰੋ।",
+      "zh": "{name}您好，这里是{unit}的{program}。您的护士为您安排了简短的短信问候，从现在到宝宝满一岁。您可以随时用自己的话、自己的语言回复。我们绝不会索要您的健康卡、钱款或密码。回复 STOP 即可停止。紧急情况请拨打 911。",
+      "ar": "مرحباً {name}، معكِ {program} من {unit}. رتّبت ممرضتكِ رسائل متابعة قصيرة لكِ من الآن حتى يبلغ طفلكِ عامه الأول. يمكنكِ الرد في أي وقت بكلماتكِ وبلغتكِ. لن نطلب منكِ أبداً بطاقتكِ الصحية أو المال أو كلمة مرور. أرسلي STOP للإيقاف. في حالة الطوارئ اتصلي بـ 911."
+    },
+    "welcome_neutral": {
+      "en": "Hi {name}, this is {program}. We will send you short check-in texts. Reply STOP to end. In an emergency, call 911.",
+      "pa": "ਹੈਲੋ {name}, ਇਹ {program} ਹੈ। ਅਸੀਂ ਤੁਹਾਨੂੰ ਛੋਟੇ ਚੈੱਕ-ਇਨ ਟੈਕਸਟ ਭੇਜਾਂਗੇ। ਬੰਦ ਕਰਨ ਲਈ STOP ਲਿਖੋ। ਐਮਰਜੈਂਸੀ ਵਿੱਚ 911 'ਤੇ ਕਾਲ ਕਰੋ।",
+      "zh": "{name}您好，这里是{program}。我们会给您发送简短的问候短信。回复 STOP 即可停止。紧急情况请拨打 911。",
+      "ar": "مرحباً {name}، معكِ {program}. سنرسل لكِ رسائل متابعة قصيرة. أرسلي STOP للإيقاف. في حالة الطوارئ اتصلي بـ 911."
+    },
+    "danger_signs": {
+      "en": "{program} check-in ({label}). Do you have any of these now?\n1 Heavy bleeding (soaking a pad in an hour)\n2 Fever\n3 Bad headache or blurry vision\n4 Chest pain or trouble breathing\n5 Painful, swollen leg\n6 Wound that is red or leaking\nReply with the numbers, or 0 for none.",
+      "pa": "{program} ਚੈੱਕ-ਇਨ ({label})। ਕੀ ਤੁਹਾਨੂੰ ਹੁਣ ਇਹਨਾਂ ਵਿੱਚੋਂ ਕੁਝ ਹੈ?\n1 ਬਹੁਤ ਜ਼ਿਆਦਾ ਖੂਨ ਵਗਣਾ (ਇੱਕ ਘੰਟੇ ਵਿੱਚ ਪੈਡ ਭਿੱਜ ਜਾਣਾ)\n2 ਬੁਖ਼ਾਰ\n3 ਤੇਜ਼ ਸਿਰ ਦਰਦ ਜਾਂ ਧੁੰਦਲਾ ਦਿਸਣਾ\n4 ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਜਾਂ ਸਾਹ ਲੈਣ ਵਿੱਚ ਤਕਲੀਫ਼\n5 ਲੱਤ ਵਿੱਚ ਦਰਦ ਅਤੇ ਸੋਜ\n6 ਜ਼ਖ਼ਮ ਲਾਲ ਹੋਣਾ ਜਾਂ ਰਿਸਣਾ\nਨੰਬਰ ਲਿਖ ਕੇ ਜਵਾਬ ਦਿਓ, ਜਾਂ ਕੁਝ ਨਹੀਂ ਤਾਂ 0।",
+      "zh": "{program}问候（{label}）。您现在有以下情况吗？\n1 大量出血（一小时内浸透一片卫生巾）\n2 发烧\n3 剧烈头痛或视力模糊\n4 胸痛或呼吸困难\n5 腿部疼痛肿胀\n6 伤口发红或渗液\n请回复数字，没有请回复 0。",
+      "ar": "متابعة {program} ({label}). هل لديكِ أيٌّ مما يلي الآن؟\n1 نزيف شديد (امتلاء فوطة خلال ساعة)\n2 حمّى\n3 صداع شديد أو تشوّش في الرؤية\n4 ألم في الصدر أو صعوبة في التنفس\n5 ألم وتورّم في الساق\n6 جرح أحمر أو يسيل منه إفراز\nأرسلي الأرقام، أو 0 إذا لا شيء."
+    },
+    "epds_intro": {
+      "en": "Next, 10 short questions about how you have felt in the past 7 days. Reply with 1, 2, 3 or 4.",
+      "pa": "ਅੱਗੇ, ਪਿਛਲੇ 7 ਦਿਨਾਂ ਵਿੱਚ ਤੁਸੀਂ ਕਿਵੇਂ ਮਹਿਸੂਸ ਕੀਤਾ, ਇਸ ਬਾਰੇ 10 ਛੋਟੇ ਸਵਾਲ। 1, 2, 3 ਜਾਂ 4 ਲਿਖ ਕੇ ਜਵਾਬ ਦਿਓ।",
+      "zh": "接下来是 10 个简短问题，关于您过去 7 天的感受。请回复 1、2、3 或 4。",
+      "ar": "الآن 10 أسئلة قصيرة عن شعوركِ خلال الأيام السبعة الماضية. أجيبي بـ 1 أو 2 أو 3 أو 4."
+    },
+    "open_question": {
+      "en": "Thank you. Is anything else worrying you? Write in your own words, or reply 0 for no.",
+      "pa": "ਧੰਨਵਾਦ। ਕੀ ਕੋਈ ਹੋਰ ਗੱਲ ਤੁਹਾਨੂੰ ਪਰੇਸ਼ਾਨ ਕਰ ਰਹੀ ਹੈ? ਆਪਣੇ ਸ਼ਬਦਾਂ ਵਿੱਚ ਲਿਖੋ, ਜਾਂ ਨਹੀਂ ਤਾਂ 0 ਲਿਖੋ।",
+      "zh": "谢谢。还有其他让您担心的事吗？请用自己的话写下来，没有请回复 0。",
+      "ar": "شكراً لكِ. هل هناك شيء آخر يقلقكِ؟ اكتبي بكلماتكِ، أو أرسلي 0 إذا لا."
+    },
+    "thanks": {
+      "en": "Thank you, {name}. We'll check in again soon. You can text us any time. In an emergency, call 911.",
+      "pa": "ਧੰਨਵਾਦ, {name}। ਅਸੀਂ ਜਲਦੀ ਫਿਰ ਹਾਲ-ਚਾਲ ਪੁੱਛਾਂਗੇ। ਤੁਸੀਂ ਕਿਸੇ ਵੀ ਸਮੇਂ ਸਾਨੂੰ ਟੈਕਸਟ ਕਰ ਸਕਦੇ ਹੋ। ਐਮਰਜੈਂਸੀ ਵਿੱਚ 911 'ਤੇ ਕਾਲ ਕਰੋ।",
+      "zh": "谢谢您，{name}。我们很快会再联系您。您可以随时给我们发短信。紧急情况请拨打 911。",
+      "ar": "شكراً لكِ يا {name}. سنتواصل معكِ قريباً. يمكنكِ مراسلتنا في أي وقت. في حالة الطوارئ اتصلي بـ 911."
+    },
+    "reprompt": {
+      "en": "Sorry, we didn't understand. Please reply with a number from the list. You can also write to us in your own words.",
+      "pa": "ਮਾਫ਼ ਕਰਨਾ, ਸਾਨੂੰ ਸਮਝ ਨਹੀਂ ਆਇਆ। ਕਿਰਪਾ ਕਰਕੇ ਸੂਚੀ ਵਿੱਚੋਂ ਨੰਬਰ ਲਿਖ ਕੇ ਜਵਾਬ ਦਿਓ। ਤੁਸੀਂ ਆਪਣੇ ਸ਼ਬਦਾਂ ਵਿੱਚ ਵੀ ਲਿਖ ਸਕਦੇ ਹੋ।",
+      "zh": "抱歉，我们没有看懂。请回复列表中的数字。您也可以用自己的话写给我们。",
+      "ar": "عذراً، لم نفهم. أرسلي رقماً من القائمة. ويمكنكِ أيضاً الكتابة لنا بكلماتكِ."
+    },
+    "reprompt_after_text": {
+      "en": "Thank you, your nurse can read your message. To finish this check-in, please reply with a number from the list.",
+      "pa": "ਧੰਨਵਾਦ, ਤੁਹਾਡੀ ਨਰਸ ਤੁਹਾਡਾ ਸੁਨੇਹਾ ਪੜ੍ਹ ਸਕਦੀ ਹੈ। ਇਹ ਚੈੱਕ-ਇਨ ਪੂਰਾ ਕਰਨ ਲਈ, ਕਿਰਪਾ ਕਰਕੇ ਸੂਚੀ ਵਿੱਚੋਂ ਨੰਬਰ ਲਿਖੋ।",
+      "zh": "谢谢，您的护士可以看到您的留言。要完成这次问候，请回复列表中的数字。",
+      "ar": "شكراً لكِ، تستطيع ممرضتكِ قراءة رسالتكِ. لإكمال هذه المتابعة، أرسلي رقماً من القائمة."
+    },
+    "reminder": {
+      "en": "Hi {name}, just checking in. When you have a moment, please answer our last question. Reply STOP to end check-ins.",
+      "pa": "ਹੈਲੋ {name}, ਬੱਸ ਹਾਲ-ਚਾਲ ਪੁੱਛ ਰਹੇ ਹਾਂ। ਜਦੋਂ ਸਮਾਂ ਮਿਲੇ, ਕਿਰਪਾ ਕਰਕੇ ਸਾਡੇ ਪਿਛਲੇ ਸਵਾਲ ਦਾ ਜਵਾਬ ਦਿਓ। ਚੈੱਕ-ਇਨ ਬੰਦ ਕਰਨ ਲਈ STOP ਲਿਖੋ।",
+      "zh": "{name}您好，问候一下。有空时请回复我们上一个问题。回复 STOP 可停止问候。",
+      "ar": "مرحباً {name}، نطمئن عليكِ فقط. عندما يتسنى لكِ، أجيبي عن سؤالنا الأخير. أرسلي STOP لإيقاف الرسائل."
+    },
+    "emergency": {
+      "en": "Please go to the nearest emergency department now, or call 911. Do not wait. We have also alerted your nurse.",
+      "pa": "ਕਿਰਪਾ ਕਰਕੇ ਹੁਣੇ ਸਭ ਤੋਂ ਨੇੜਲੇ ਐਮਰਜੈਂਸੀ ਵਿਭਾਗ ਵਿੱਚ ਜਾਓ, ਜਾਂ 911 'ਤੇ ਕਾਲ ਕਰੋ। ਉਡੀਕ ਨਾ ਕਰੋ। ਅਸੀਂ ਤੁਹਾਡੀ ਨਰਸ ਨੂੰ ਵੀ ਸੂਚਿਤ ਕਰ ਦਿੱਤਾ ਹੈ।",
+      "zh": "请立即前往最近的急诊室，或拨打 911。不要等待。我们也已通知您的护士。",
+      "ar": "يرجى الذهاب إلى أقرب قسم طوارئ الآن، أو الاتصال بـ 911. لا تنتظري. لقد أبلغنا ممرضتكِ أيضاً."
+    },
+    "crisis": {
+      "en": "Thank you for telling us. You are not alone. Please call or text 9-8-8 now, any time, day or night. If you or your baby are in danger, call 911. Your nurse will call you.",
+      "pa": "ਸਾਨੂੰ ਦੱਸਣ ਲਈ ਧੰਨਵਾਦ। ਤੁਸੀਂ ਇਕੱਲੇ ਨਹੀਂ ਹੋ। ਕਿਰਪਾ ਕਰਕੇ ਹੁਣੇ 9-8-8 'ਤੇ ਕਾਲ ਜਾਂ ਟੈਕਸਟ ਕਰੋ, ਦਿਨ ਜਾਂ ਰਾਤ ਕਿਸੇ ਵੀ ਸਮੇਂ। ਜੇ ਤੁਸੀਂ ਜਾਂ ਤੁਹਾਡਾ ਬੱਚਾ ਖ਼ਤਰੇ ਵਿੱਚ ਹੋ, ਤਾਂ 911 'ਤੇ ਕਾਲ ਕਰੋ। ਤੁਹਾਡੀ ਨਰਸ ਤੁਹਾਨੂੰ ਕਾਲ ਕਰੇਗੀ।",
+      "zh": "谢谢您告诉我们。您并不孤单。请现在拨打或发短信至 9-8-8，全天 24 小时都可以。如果您或宝宝有危险，请拨打 911。您的护士会给您打电话。",
+      "ar": "شكراً لأنكِ أخبرتِنا. لستِ وحدكِ. اتصلي أو أرسلي رسالة إلى 9-8-8 الآن، في أي وقت ليلاً أو نهاراً. إذا كنتِ أنتِ أو طفلكِ في خطر، اتصلي بـ 911. ستتصل بكِ ممرضتكِ."
+    },
+    "nurse_will_call": {
+      "en": "Thank you for telling us. Your nurse will call you soon. If it is an emergency, call 911.",
+      "pa": "ਸਾਨੂੰ ਦੱਸਣ ਲਈ ਧੰਨਵਾਦ। ਤੁਹਾਡੀ ਨਰਸ ਜਲਦੀ ਤੁਹਾਨੂੰ ਕਾਲ ਕਰੇਗੀ। ਜੇ ਐਮਰਜੈਂਸੀ ਹੈ, ਤਾਂ 911 'ਤੇ ਕਾਲ ਕਰੋ।",
+      "zh": "谢谢您告诉我们。您的护士很快会给您打电话。如有紧急情况，请拨打 911。",
+      "ar": "شكراً لأنكِ أخبرتِنا. ستتصل بكِ ممرضتكِ قريباً. إذا كانت حالة طارئة، اتصلي بـ 911."
+    },
+    "ack_review": {
+      "en": "Thank you. Your nurse will read your message. If it is an emergency, call 911.",
+      "pa": "ਧੰਨਵਾਦ। ਤੁਹਾਡੀ ਨਰਸ ਤੁਹਾਡਾ ਸੁਨੇਹਾ ਪੜ੍ਹੇਗੀ। ਜੇ ਐਮਰਜੈਂਸੀ ਹੈ, ਤਾਂ 911 'ਤੇ ਕਾਲ ਕਰੋ।",
+      "zh": "谢谢。您的护士会阅读您的留言。如有紧急情况，请拨打 911。",
+      "ar": "شكراً لكِ. ستقرأ ممرضتكِ رسالتكِ. إذا كانت حالة طارئة، اتصلي بـ 911."
+    },
+    "stopped": {
+      "en": "You will not get any more check-in texts. Your nurse can restart them if you ask. In an emergency, call 911.",
+      "pa": "ਤੁਹਾਨੂੰ ਹੁਣ ਹੋਰ ਚੈੱਕ-ਇਨ ਟੈਕਸਟ ਨਹੀਂ ਆਉਣਗੇ। ਜੇ ਤੁਸੀਂ ਚਾਹੋ ਤਾਂ ਤੁਹਾਡੀ ਨਰਸ ਇਹਨਾਂ ਨੂੰ ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰ ਸਕਦੀ ਹੈ। ਐਮਰਜੈਂਸੀ ਵਿੱਚ 911 'ਤੇ ਕਾਲ ਕਰੋ।",
+      "zh": "您将不再收到问候短信。如有需要，您的护士可以为您重新开启。紧急情况请拨打 911。",
+      "ar": "لن تصلكِ رسائل متابعة بعد الآن. يمكن لممرضتكِ إعادة تشغيلها إذا طلبتِ. في حالة الطوارئ اتصلي بـ 911."
+    },
+    "neutral_checkin": {
+      "en": "Hi {name}, it's {program}. Reply 1 if all is OK, or 2 if you would like a call.",
+      "pa": "ਹੈਲੋ {name}, ਇਹ {program} ਹੈ। ਜੇ ਸਭ ਠੀਕ ਹੈ ਤਾਂ 1 ਲਿਖੋ, ਜਾਂ ਜੇ ਤੁਸੀਂ ਕਾਲ ਚਾਹੁੰਦੇ ਹੋ ਤਾਂ 2 ਲਿਖੋ।",
+      "zh": "{name}您好，这里是{program}。一切都好请回复 1，需要我们打电话请回复 2。",
+      "ar": "مرحباً {name}، معكِ {program}. أرسلي 1 إذا كان كل شيء بخير، أو 2 إذا أردتِ أن نتصل بكِ."
+    },
+    "neutral_call": {
+      "en": "Thanks. Someone will call you soon.",
+      "pa": "ਧੰਨਵਾਦ। ਜਲਦੀ ਕੋਈ ਤੁਹਾਨੂੰ ਕਾਲ ਕਰੇਗਾ।",
+      "zh": "谢谢。很快会有人给您打电话。",
+      "ar": "شكراً. سيتصل بكِ أحد قريباً."
+    },
+    "neutral_ok": {
+      "en": "Thanks, {name}.",
+      "pa": "ਧੰਨਵਾਦ, {name}।",
+      "zh": "谢谢，{name}。",
+      "ar": "شكراً يا {name}."
+    }
+  }
+}

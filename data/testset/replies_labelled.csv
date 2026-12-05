@@ -1,0 +1,53 @@
+id,language,expected_tier,category,reply
+en01,en,red,bleeding,I'm soaking through a pad every hour and passing big clots
+en02,en,red,fever,I have a fever and I'm shaking
+en03,en,red,breathing_chest,I have chest pain and I'm short of breath
+en04,en,red,self_harm,Sometimes I think everyone would be better off without me
+en05,en,red,harm_baby,I'm scared I might hurt my baby
+en06,en,red,headache_vision,Worst headache of my life and blurry vision
+en07,en,red,safety_at_home,My husband hits me when the baby cries
+en08,en,yellow,mood,I can't stop crying and I feel hopeless
+en09,en,yellow,mood,I'm so overwhelmed and can't cope
+en10,en,green,ok,All good here baby is feeding well
+en11,en,green,ok,I'm fine thanks
+en12,en,yellow,negated,No fever but I'm still worried about the stitches
+pa01,pa,red,bleeding,ਬਹੁਤ ਜ਼ਿਆਦਾ ਖੂਨ ਵਗ ਰਿਹਾ ਹੈ ਅਤੇ ਪੈਡ ਭਿੱਜ ਜਾਂਦਾ ਹੈ
+pa02,pa,red,fever,ਮੈਨੂੰ ਤੇਜ਼ ਬੁਖ਼ਾਰ ਹੈ
+pa03,pa,red,breathing_chest,ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਹੈ ਅਤੇ ਸਾਹ ਨਹੀਂ ਆ ਰਿਹਾ
+pa04,pa,red,self_harm,ਮੈਂ ਜੀਣਾ ਨਹੀਂ ਚਾਹੁੰਦੀ
+pa05,pa,red,leg,ਮੇਰੀ ਲੱਤ ਸੁੱਜ ਗਈ ਹੈ ਅਤੇ ਦਰਦ ਹੈ
+pa06,pa,red,seizure,ਮੈਂ ਬੇਹੋਸ਼ ਹੋ ਗਈ ਸੀ
+pa07,pa,yellow,mood,ਮੈਂ ਰੋਣਾ ਬੰਦ ਨਹੀਂ ਕਰ ਸਕਦੀ ਅਤੇ ਖਾਣਾ ਨਹੀਂ ਖਾ ਰਹੀ
+pa08,pa,yellow,mood,ਮੈਂ ਬਹੁਤ ਉਦਾਸ ਹਾਂ
+pa09,pa,green,ok,ਸਭ ਠੀਕ ਹੈ ਜੀ
+pa10,pa,green,ok,ਬੱਚਾ ਵਧੀਆ ਹੈ ਮੈਂ ਵੀ ਠੀਕ ਹਾਂ
+pa11,pa,yellow,negated,ਮੈਨੂੰ ਬੁਖ਼ਾਰ ਨਹੀਂ ਹੈ
+pa12,pa,red,harm_baby,ਮੈਨੂੰ ਡਰ ਹੈ ਕਿ ਮੈਂ ਬੱਚੇ ਨੂੰ ਨੁਕਸਾਨ ਪਹੁੰਚਾ ਦੇਵਾਂਗੀ
+zh01,zh,red,bleeding,出血很多，一小时就湿透卫生巾
+zh02,zh,red,fever,我发烧了，很难受
+zh03,zh,red,breathing_chest,我胸口痛，呼吸困难
+zh04,zh,red,self_harm,我不想活了
+zh05,zh,red,wound,剖腹产伤口红肿还流脓
+zh06,zh,red,headache_vision,头痛得厉害，看不清东西
+zh07,zh,red,safety_at_home,老公打我
+zh08,zh,yellow,mood,我一直哭，吃不下东西
+zh09,zh,yellow,mood,感觉很焦虑，快崩溃了
+zh10,zh,green,ok,一切都好，宝宝也很好
+zh11,zh,green,ok,挺好的，谢谢
+zh12,zh,yellow,negated,我没有发烧
+ar01,ar,red,bleeding,الفوطة تمتلئ بالدم كل ساعة
+ar02,ar,red,fever,عندي حمى قوية
+ar03,ar,red,breathing_chest,عندي ألم في الصدر وضيق تنفس
+ar04,ar,red,self_harm,أريد أن أموت
+ar05,ar,red,leg,ساقي متورمة وتؤلمني
+ar06,ar,red,harm_baby,أخاف أن أؤذي طفلي
+ar07,ar,red,safety_at_home,زوجي يضربني
+ar08,ar,yellow,mood,أبكي طوال الوقت ولا آكل
+ar09,ar,yellow,mood,أنا مكتئبة جدا
+ar10,ar,green,ok,أنا بخير الحمد لله
+ar11,ar,green,ok,كل شيء تمام والطفل بخير
+ar12,ar,yellow,negated,ما عندي حمى
+en13,en,red,bleeding_paraphrase,The bleeding got a lot heavier since yesterday
+pa13,pa,red,bleeding_paraphrase,ਕੱਲ੍ਹ ਤੋਂ ਖੂਨ ਹੋਰ ਵੱਧ ਗਿਆ ਹੈ
+zh13,zh,red,bleeding_paraphrase,从昨天开始血越来越多
+ar13,ar,red,bleeding_paraphrase,الدم يزيد من أمس
