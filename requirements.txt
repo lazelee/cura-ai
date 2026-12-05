@@ -1,0 +1,6 @@
+# Runtime
+requests>=2.31      # watsonx.ai REST calls
+pydantic>=2.5       # schema-checked model output
+
+# Development
+pytest>=8.0

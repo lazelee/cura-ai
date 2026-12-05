@@ -1,0 +1,482 @@
+{
+  "version": "0.1-draft",
+  "status": "Not yet clinically reviewed. Drafted from WHO postpartum danger signs. Phrase lists in Punjabi, Mandarin and Arabic need native-speaker review.",
+  "how_it_works": "Phrases are matched after normalization in every language, not just the mother's own. 'crisis' categories always go red and send the 9-8-8 message, even if negated. 'emergency' categories go red and send the emergency message; if every match is negated ('no fever') they go yellow for a nurse instead. 'nurse_call' goes red with a neutral reply. 'review' goes yellow.",
+  "danger_sign_codes": {
+    "1": "bleeding",
+    "2": "fever",
+    "3": "headache_vision",
+    "4": "breathing_chest",
+    "5": "leg",
+    "6": "wound"
+  },
+  "categories": {
+    "self_harm": {
+      "action": "crisis",
+      "need": "mood",
+      "phrases": {
+        "en": [
+          "kill myself",
+          "end my life",
+          "hurt myself",
+          "harm myself",
+          "suicide",
+          "suicidal",
+          "don't want to live",
+          "dont want to live",
+          "want to die",
+          "better off without me",
+          "better off dead",
+          "no reason to live",
+          "hurting myself",
+          "harming myself",
+          "killing myself",
+          "ending my life",
+          "end it all",
+          "thoughts of dying"
+        ],
+        "pa": [
+          "ਆਪਣੇ ਆਪ ਨੂੰ ਮਾਰ",
+          "ਖੁਦਕੁਸ਼ੀ",
+          "ਆਤਮਹੱਤਿਆ",
+          "ਮਰਨਾ ਚਾਹੁੰਦੀ",
+          "ਜੀਣਾ ਨਹੀਂ ਚਾਹੁੰਦੀ",
+          "ਆਪਣੇ ਆਪ ਨੂੰ ਨੁਕਸਾਨ"
+        ],
+        "zh": [
+          "自杀",
+          "想死",
+          "不想活",
+          "结束生命",
+          "伤害自己",
+          "活着没意思"
+        ],
+        "ar": [
+          "اقتل نفسي",
+          "انتحار",
+          "انهي حياتي",
+          "اؤذي نفسي",
+          "اذي نفسي",
+          "لا اريد ان اعيش",
+          "ما ابي اعيش",
+          "اريد ان اموت",
+          "ابغى اموت",
+          "بدي موت"
+        ]
+      }
+    },
+    "harm_baby": {
+      "action": "crisis",
+      "need": "mood",
+      "phrases": {
+        "en": [
+          "hurt my baby",
+          "harm my baby",
+          "hurt the baby",
+          "harm the baby",
+          "shake the baby",
+          "kill my baby",
+          "hurting my baby",
+          "harming my baby",
+          "hurting the baby",
+          "harming the baby",
+          "shaking the baby"
+        ],
+        "pa": [
+          "ਬੱਚੇ ਨੂੰ ਨੁਕਸਾਨ",
+          "ਬੱਚੇ ਨੂੰ ਮਾਰ"
+        ],
+        "zh": [
+          "伤害宝宝",
+          "伤害孩子",
+          "伤害我的孩子",
+          "伤害我的宝宝"
+        ],
+        "ar": [
+          "اؤذي طفلي",
+          "اذي طفلي",
+          "اقتل طفلي",
+          "اذي الطفل"
+        ]
+      }
+    },
+    "bleeding": {
+      "action": "emergency",
+      "need": "bleeding",
+      "phrases": {
+        "en": [
+          "soaking a pad",
+          "soaked a pad",
+          "soaking through",
+          "soaking pads",
+          "heavy bleeding",
+          "bleeding a lot",
+          "bleeding heavily",
+          "lots of blood",
+          "big clots",
+          "large clots"
+        ],
+        "pa": [
+          "ਬਹੁਤ ਖੂਨ",
+          "ਬਹੁਤ ਜਿਆਦਾ ਖੂਨ",
+          "ਖੂਨ ਵਗ ਰਿਹਾ",
+          "ਖੂਨ ਬੰਦ ਨਹੀਂ",
+          "ਪੈਡ ਭਿੱਜ"
+        ],
+        "zh": [
+          "大量出血",
+          "出血很多",
+          "流血很多",
+          "血流不止",
+          "湿透卫生巾",
+          "浸透卫生巾",
+          "很多血块",
+          "大血块"
+        ],
+        "ar": [
+          "نزيف شديد",
+          "نزيف كثير",
+          "انزف كثير",
+          "انزف بشده",
+          "تمتلئ الفوطه",
+          "الفوطه تمتلئ",
+          "امتلات الفوطه",
+          "دم كثير",
+          "جلطات كبيره"
+        ]
+      }
+    },
+    "fever": {
+      "action": "emergency",
+      "need": "fever",
+      "phrases": {
+        "en": [
+          "fever",
+          "high temperature",
+          "burning up",
+          "shaking chills"
+        ],
+        "pa": [
+          "ਬੁਖਾਰ",
+          "ਤੇਜ ਬੁਖਾਰ"
+        ],
+        "zh": [
+          "发烧",
+          "发热",
+          "高烧"
+        ],
+        "ar": [
+          "حمي",
+          "حراره عاليه",
+          "سخونه"
+        ]
+      }
+    },
+    "headache_vision": {
+      "action": "emergency",
+      "need": "headache_vision",
+      "phrases": {
+        "en": [
+          "severe headache",
+          "bad headache",
+          "worst headache",
+          "blurry vision",
+          "blurred vision",
+          "seeing spots",
+          "can't see properly"
+        ],
+        "pa": [
+          "ਤੇਜ ਸਿਰ ਦਰਦ",
+          "ਸਿਰ ਵਿੱਚ ਬਹੁਤ ਦਰਦ",
+          "ਧੁੰਦਲਾ ਦਿਸ",
+          "ਧੁੰਦਲਾ ਦਿਖ"
+        ],
+        "zh": [
+          "剧烈头痛",
+          "头很痛",
+          "头痛得厉害",
+          "视力模糊",
+          "看不清"
+        ],
+        "ar": [
+          "صداع شديد",
+          "رؤيه مشوشه",
+          "زغلله",
+          "ما اشوف زين"
+        ]
+      }
+    },
+    "breathing_chest": {
+      "action": "emergency",
+      "need": "breathing_chest",
+      "phrases": {
+        "en": [
+          "can't breathe",
+          "cant breathe",
+          "cannot breathe",
+          "trouble breathing",
+          "short of breath",
+          "shortness of breath",
+          "chest pain",
+          "chest hurts",
+          "pain in my chest"
+        ],
+        "pa": [
+          "ਸਾਹ ਨਹੀਂ ਆ",
+          "ਸਾਹ ਲੈਣ ਵਿੱਚ ਤਕਲੀਫ",
+          "ਸਾਹ ਔਖਾ",
+          "ਛਾਤੀ ਵਿੱਚ ਦਰਦ",
+          "ਛਾਤੀ ਵਿਚ ਦਰਦ"
+        ],
+        "zh": [
+          "呼吸困难",
+          "喘不过气",
+          "不能呼吸",
+          "胸痛",
+          "胸口痛",
+          "胸口疼"
+        ],
+        "ar": [
+          "لا استطيع التنفس",
+          "ما اقدر اتنفس",
+          "ضيق تنفس",
+          "صعوبه في التنفس",
+          "الم في الصدر",
+          "الم في صدري"
+        ]
+      }
+    },
+    "seizure": {
+      "action": "emergency",
+      "need": "other",
+      "phrases": {
+        "en": [
+          "seizure",
+          "convulsion",
+          "fainted",
+          "passed out",
+          "unconscious"
+        ],
+        "pa": [
+          "ਦੌਰਾ",
+          "ਬੇਹੋਸ"
+        ],
+        "zh": [
+          "抽搐",
+          "晕倒",
+          "昏迷"
+        ],
+        "ar": [
+          "تشنج",
+          "اغماء",
+          "اغمي علي"
+        ]
+      }
+    },
+    "leg": {
+      "action": "emergency",
+      "need": "leg",
+      "phrases": {
+        "en": [
+          "swollen leg",
+          "leg is swollen",
+          "calf pain",
+          "painful leg"
+        ],
+        "pa": [
+          "ਲੱਤ ਸੁੱਜ",
+          "ਲੱਤ ਵਿੱਚ ਦਰਦ",
+          "ਪਿੰਨੀ ਵਿੱਚ ਦਰਦ"
+        ],
+        "zh": [
+          "腿肿",
+          "小腿痛",
+          "腿疼",
+          "腿痛"
+        ],
+        "ar": [
+          "تورم في الساق",
+          "ساقي متورمه",
+          "الم في الساق",
+          "الم في رجلي"
+        ]
+      }
+    },
+    "wound": {
+      "action": "emergency",
+      "need": "wound",
+      "phrases": {
+        "en": [
+          "wound is red",
+          "stitches are red",
+          "wound is leaking",
+          "leaking pus",
+          "stitches opened",
+          "incision is open"
+        ],
+        "pa": [
+          "ਜਖਮ ਲਾਲ",
+          "ਟਾਂਕੇ ਲਾਲ",
+          "ਪੀਕ"
+        ],
+        "zh": [
+          "伤口发红",
+          "伤口红肿",
+          "伤口流脓",
+          "伤口渗液",
+          "化脓"
+        ],
+        "ar": [
+          "الجرح احمر",
+          "الجرح يسيل",
+          "صديد",
+          "قيح"
+        ]
+      }
+    },
+    "safety_at_home": {
+      "action": "nurse_call",
+      "need": "safety_at_home",
+      "phrases": {
+        "en": [
+          "hits me",
+          "hit me",
+          "he hurts me",
+          "afraid of my partner",
+          "afraid of my husband",
+          "scared of my husband",
+          "scared of my partner"
+        ],
+        "pa": [
+          "ਮੈਨੂੰ ਮਾਰਦਾ",
+          "ਪਤੀ ਤੋਂ ਡਰ"
+        ],
+        "zh": [
+          "他打我",
+          "老公打我",
+          "丈夫打我",
+          "害怕我丈夫"
+        ],
+        "ar": [
+          "يضربني",
+          "زوجي يضربني",
+          "خايفه من زوجي",
+          "اخاف من زوجي"
+        ]
+      }
+    },
+    "mood": {
+      "action": "review",
+      "need": "mood",
+      "phrases": {
+        "en": [
+          "can't stop crying",
+          "cant stop crying",
+          "crying all the time",
+          "crying every day",
+          "hopeless",
+          "worthless",
+          "not eating",
+          "can't eat",
+          "panic attack",
+          "can't cope",
+          "so overwhelmed"
+        ],
+        "pa": [
+          "ਰੋਣਾ ਬੰਦ ਨਹੀਂ",
+          "ਰੋਣੋ ਨਹੀਂ ਹਟ",
+          "ਹਰ ਵੇਲੇ ਰੋਂਦੀ",
+          "ਖਾਣਾ ਨਹੀਂ ਖਾ",
+          "ਨਿਰਾਸ",
+          "ਉਦਾਸ"
+        ],
+        "zh": [
+          "一直哭",
+          "止不住哭",
+          "哭个不停",
+          "吃不下",
+          "不想吃",
+          "绝望",
+          "没有希望",
+          "崩溃",
+          "很焦虑"
+        ],
+        "ar": [
+          "لا استطيع التوقف عن البكاء",
+          "ابكي طول الوقت",
+          "ابكي طوال الوقت",
+          "لا اكل",
+          "ما اكل",
+          "يائسه",
+          "حزينه جدا",
+          "مكتئبه",
+          "منهاره"
+        ]
+      }
+    }
+  },
+  "negation_cues": {
+    "en": [
+      "no",
+      "not",
+      "don't",
+      "dont",
+      "without",
+      "never",
+      "isn't",
+      "hasn't",
+      "haven't"
+    ],
+    "pa": [
+      "ਨਹੀਂ",
+      "ਨਹੀ"
+    ],
+    "zh": [
+      "没有",
+      "没",
+      "不",
+      "无"
+    ],
+    "ar": [
+      "لا",
+      "ما",
+      "مافي",
+      "ليس",
+      "ليست",
+      "بدون",
+      "مو",
+      "مش",
+      "لم"
+    ]
+  },
+  "reassurance_words": {
+    "en": [
+      "fine",
+      "good",
+      "ok",
+      "okay",
+      "great",
+      "well",
+      "all good",
+      "doing well"
+    ],
+    "pa": [
+      "ਠੀਕ",
+      "ਵਧੀਆ",
+      "ਚੰਗਾ"
+    ],
+    "zh": [
+      "很好",
+      "挺好",
+      "还好",
+      "都好",
+      "没事"
+    ],
+    "ar": [
+      "بخير",
+      "تمام",
+      "كويسه",
+      "الحمد لله"
+    ]
+  }
+}
