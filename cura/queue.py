@@ -12,6 +12,7 @@ import json
 import sqlite3
 
 from . import audit, clock
+from .config import get_settings
 from .db import transaction
 from .tiers import GREEN, TIERS, action_rank, rank, strictest
 
@@ -49,7 +50,42 @@ def escalate(conn: sqlite3.Connection, mother_id: str, tier: str, reason: str) -
                          (tier, reason, now, item["id"]))
             audit.record(conn, "system", "queue_escalated", mother_id, "queue_items", item["id"],
                          from_tier=item["tier"], to_tier=tier)
+        elif rank(tier) == rank(item["tier"]):
+            merged = merge_reasons(item["reason"], reason)
+            if merged != item["reason"]:
+                # Same tier, something new (e.g. PHQ-2 = 6 after GAD-2 = 4): the reason lists both.
+                conn.execute("UPDATE queue_items SET reason = ? WHERE id = ?", (merged, item["id"]))
+                audit.record(conn, "system", "queue_reason_updated", mother_id, "queue_items", item["id"], tier=tier)
         return int(item["id"])
+
+
+# How serious each kind of reason part is, so the most serious is listed first.
+_SEVERITY = (("Baby emergency", 6), ("Self-harm", 5), ("Danger sign", 4), ("Safety at home", 3),
+             ("safety at home", 3), ("EPDS by phone", 3), ("Mood screen", 2))
+_GENERIC = "Reply needs a nurse to read it"
+
+
+def _severity(part: str) -> int:
+    return next((n for prefix, n in _SEVERITY if part.startswith(prefix)), 1)
+
+
+def _kind(part: str) -> str:
+    """Parts of the same kind replace each other: newer mood-screen scores already include the older ones."""
+    return "Mood screen" if part.startswith("Mood screen:") else part
+
+
+def merge_reasons(old: str, new: str) -> str:
+    """Every distinct concern at this tier, most serious first; repeats and older mood scores dropped."""
+    new_parts = [p for p in new.split("; ") if p]
+    kinds = {_kind(p) for p in new_parts}
+    parts = new_parts + [p for p in old.split("; ") if p and _kind(p) not in kinds]
+    parts = list(dict.fromkeys(parts))
+    if len(parts) > 1:
+        parts = [p for p in parts if p != _GENERIC] or parts
+    old_order = {p: i for i, p in enumerate(old.split("; "))}
+    # Most serious first; at equal seriousness, keep the order they arrived in.
+    parts.sort(key=lambda p: (-_severity(p), old_order.get(p, len(old_order))))
+    return "; ".join(parts)
 
 
 FYI_REASON = "FYI: message sent outside a check-in"
@@ -240,7 +276,8 @@ def reenrol(conn: sqlite3.Connection, nurse_id: str, mother_id: str, reason: str
 
 
 def record_epds_result(conn: sqlite3.Connection, nurse_id: str, item_id: int, total: int, q10_positive: bool) -> int:
-    """The nurse gave the EPDS by phone. Store the numbers only; a positive question 10 raises the item to red.
+    """The nurse gave the EPDS by phone. Store the numbers only. A positive question 10, or a total at
+    epds_red_at or more (a CLINICAL placeholder), raises the item to red.
 
     Nothing is sent to the mother.
     """
@@ -254,13 +291,21 @@ def record_epds_result(conn: sqlite3.Connection, nurse_id: str, item_id: int, to
             (item["mother_id"], item_id, nurse_id, total, int(bool(q10_positive)), clock.iso(clock.now(conn))))
         audit.record(conn, nurse_id, "epds_phone_recorded", item["mother_id"], "epds_phone_results", cur.lastrowid,
                      q10_positive=bool(q10_positive))
-        if q10_positive:
-            reason = "EPDS by phone: question 10 positive"
-            if item["status"] == "open":
+        red_at = get_settings().clinical.epds_red_at
+        found = (["question 10 positive"] if q10_positive else []) + (
+            [f"total {total} (red at {red_at})"] if total >= red_at else [])
+        if found:
+            reason = "EPDS by phone: " + ", ".join(found)
+            if item["status"] != "open":
+                escalate(conn, item["mother_id"], "red", reason)
+            elif item["tier"] == "red":
+                conn.execute("UPDATE queue_items SET reason = ? WHERE id = ?",
+                             (merge_reasons(item["reason"], reason), item_id))
+                audit.record(conn, nurse_id, "queue_reason_updated", item["mother_id"], "queue_items", item_id,
+                             tier="red")
+            else:
                 conn.execute("UPDATE queue_items SET tier = 'red', reason = ?, escalated_at = ? WHERE id = ?",
                              (reason, clock.iso(clock.now(conn)), item_id))
                 audit.record(conn, nurse_id, "queue_escalated", item["mother_id"], "queue_items", item_id,
                              from_tier=item["tier"], to_tier="red")
-            else:
-                escalate(conn, item["mother_id"], "red", reason)
         return int(cur.lastrowid)

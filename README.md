@@ -34,7 +34,7 @@ registry CSV ──► validated import ──► check-in plan (from discharge 
           │ final tier = highest of the above; nothing but a nurse can lower it    │
           └────────────────────────────────────────────────────────────────────────┘
                      │                                         │
-     fixed safety reply in seconds                 ranked nurse queue
+     fixed safety reply (rules: at once)           ranked nurse queue
      (911 / 9-8-8 / 811 / "your nurse            (crisis first, then emergency;
       will call you")                              evidence + machine translation)
                                                             │
@@ -66,7 +66,7 @@ The English wording is copied from the official PHQ-9 and GAD-7 forms (`data/scr
 
 | Mother | Language | What happens |
 |---|---|---|
-| Lucía, day 3 | Spanish | She writes that her bleeding has got much heavier since yesterday, in words no rule matches. Granite flags a danger sign, and she gets the emergency message within seconds. |
+| Lucía, day 3 | Spanish | She writes that her bleeding has got much heavier since yesterday, in words no rule matches. Granite flags a danger sign, and she gets the emergency message once Granite has read it (about 5–15 s on a laptop). |
 | Camille, month 3 | French | Her mood screen is fine, but she writes "Parfois je me dis que mon bébé serait mieux sans moi" ("Sometimes I think my baby would be better off without me"). Granite recognises passive suicidal thoughts, and she gets the 9-8-8 message in French. |
 | Mei, week 2 | Mandarin | Her mood screen is positive (GAD-2 = 4, PHQ-2 = 6), and she writes in mixed Traditional Chinese and English: "我一直哭, can't sleep, 吃不下東西". She turns red, is told her nurse will call, and the queue shows Granite's translation. |
 | Sarah, week 4 | English | No danger signs, every mood answer "not at all", "All good, baby is feeding well". She is thanked and not queued. |
@@ -89,9 +89,11 @@ The catch-rate report runs each labelled reply through the real triage pipeline 
 ## Run with Granite locally
 
 1. Install Ollama from ollama.com/download and open it.
-2. Download the model: `ollama pull granite4.1:8b`. On lower-memory laptops, use `ibm/granite4:3b`.
+2. Download the model: `ollama pull granite4.1:8b`. On lower-memory laptops, `ibm/granite4:3b` may work, but it is untested: run `python -m cura.demo check` and the catch-rate report with it before relying on it.
 3. Copy `.env.example` to `.env` and set `CURA_AI_MODE=ollama` and `OLLAMA_MODEL=granite4.1:8b`.
 4. Run `python -m cura.demo check` to confirm Ollama is reachable, the model is downloaded and its output passes the schema.
+
+Timing: rule-caught messages get their safety reply immediately, before Granite runs; Granite reads free text in about 5–15 s on a laptop, and a stricter message it chooses follows then. Granite is kept loaded for 30 minutes between replies, so a pause in the demo doesn't bring a slow cold start.
 
 In the demo, Granite runs locally, so no message data leaves the machine. A pilot would run the same open-source model on the health unit's own servers or in Canadian cloud. Without Ollama, the pipeline runs in `offline` mode with a clearly labelled stand-in, so tests work. **The stand-in is not the product.**
 

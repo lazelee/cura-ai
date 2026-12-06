@@ -89,6 +89,12 @@ Replies may be in any language or script: English, French, Spanish, Simplified o
 When in doubt, choose the higher tier. Do not diagnose. Do not give advice."""
 
 
+def translation_label(model_name: str | None) -> str:
+    """"Machine translation (granite4.1:8b)": names the model that actually translated."""
+    name = (model_name or "").removeprefix("ollama:")
+    return f"Machine translation ({name})" if name else "Machine translation"
+
+
 def _extract_json(text: str) -> str:
     match = re.search(r"\{.*\}", text, flags=re.DOTALL)
     return match.group(0) if match else text

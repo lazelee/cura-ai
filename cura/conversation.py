@@ -39,7 +39,8 @@ from .triage.normalize import normalize, parse_numbers, parse_single_option
 from .triage.pipeline import ModelVerdict, Structured, TriageOutcome, run_models, triage_message
 from .triage.rules import apply_rules
 
-# Fixed messages sent within seconds, never waiting for a nurse (the first three of tiers.ACTIONS).
+# Fixed messages sent at once, never waiting for a nurse (the first three of tiers.ACTIONS).
+# A rule-caught one goes before the model runs; one the model adds follows when it has read the reply.
 IMMEDIATE = {a: a for a in ACTIONS if a in ("baby_emergency", "crisis", "emergency")}
 
 ANY_TIME_QUESTION = "(message sent any time)"

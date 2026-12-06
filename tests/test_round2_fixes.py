@@ -503,3 +503,104 @@ def test_f12_stop_with_an_emoji_stops_her_messages(demo):
     _send(demo, mid, "STOP 🙏")
     assert demo.execute("SELECT status FROM mothers WHERE id = ?", (mid,)).fetchone()["status"] == "stopped"
     assert _keys(demo, mid)[-1] == "stopped"
+
+
+# --- F13: small fixes ------------------------------------------------------------------------------------
+
+def test_f13_a_later_more_severe_result_at_the_same_tier_is_listed_too(demo):
+    mid = scenarios.SARAH
+    _send(demo, mid, "0", "3", "3")                        # GAD-2 = 4: red
+    first = queue.open_item(demo, mid)
+    assert first["tier"] == "red" and "GAD-2 = 4" in first["reason"] and "PHQ-2" not in first["reason"]
+    _send(demo, mid, "4", "4")                              # PHQ-2 = 6, still red
+    reason = queue.open_item(demo, mid)["reason"]
+    assert "PHQ-2 = 6" in reason and "GAD-2 = 4" in reason
+    assert reason.count("Mood screen") == 1                 # the newer scores replace the older line
+    assert "queue_reason_updated" in [e["action"] for e in __import__("cura.audit").audit.entries(demo, mid)]
+
+
+def test_f13_merge_lists_the_most_serious_first_and_drops_repeats():
+    assert queue.merge_reasons("Danger sign reported (emergency message sent)",
+                               "Self-harm or harm-to-baby concern (9-8-8 sent)") == (
+        "Self-harm or harm-to-baby concern (9-8-8 sent); Danger sign reported (emergency message sent)")
+    assert queue.merge_reasons("Self-harm or harm-to-baby concern (9-8-8 sent)", "Mood screen: PHQ-2 = 6; mood") == (
+        "Self-harm or harm-to-baby concern (9-8-8 sent); Mood screen: PHQ-2 = 6; mood")
+    same = "Danger sign reported (emergency message sent)"
+    assert queue.merge_reasons(same, same) == same
+    assert queue.merge_reasons("Reply needs a nurse to read it", "mood") == "mood"
+
+
+@pytest.mark.parametrize("total, tier", [(12, "yellow"), (13, "red"), (20, "red")])
+def test_f13_a_phone_epds_total_at_the_red_threshold_raises_the_item(demo, total, tier):
+    mid = scenarios.SARAH
+    _send(demo, mid, "0", "1", "1", "2", "2")                # PHQ-2 = 2: yellow
+    item = queue.open_item(demo, mid)
+    assert item["tier"] == "yellow"
+    queue.record_epds_result(demo, "N-01", item["id"], total, q10_positive=False)
+    item = queue.open_item(demo, mid)
+    assert item["tier"] == tier
+    if tier == "red":
+        assert item["reason"] == f"EPDS by phone: total {total} (red at 13)"
+
+
+def test_f13_epds_on_a_red_item_adds_to_the_reason(demo):
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "1")                                   # danger sign: red
+    item = queue.open_item(demo, mid)
+    queue.record_epds_result(demo, "N-01", item["id"], 15, q10_positive=True)
+    reason = queue.open_item(demo, mid)["reason"]
+    assert reason.startswith("Danger sign reported") and "EPDS by phone: question 10 positive, total 15" in reason
+
+
+def test_f13_translation_is_labelled_with_the_model_that_made_it(demo, capsys):
+    from cura import demo as demo_cli, summary
+    from cura.triage.models import translation_label
+    assert translation_label("ollama:granite4.1:8b") == "Machine translation (granite4.1:8b)"
+    assert translation_label(None) == "Machine translation"
+    model = Fake("yellow", ["mood"], 0.9)
+    model.out.translation_en = "I keep crying"
+    _send(demo, scenarios.MEI, "我一直哭", classifier=model)
+    demo_cli._print_queue(demo)
+    out = capsys.readouterr().out
+    assert "Machine translation (fake-granite-for-tests): I keep crying" in out and "(Granite)" not in out
+    note = summary.precall_summary(demo, scenarios.MEI, use_model=False)["note"]
+    assert 'Machine translation (fake-granite-for-tests): "I keep crying"' in note
+
+
+def test_f13_demo_run_shows_the_template_summary_even_with_granite(tmp_path, monkeypatch, capsys):
+    from cura import demo as demo_cli, summary
+    monkeypatch.setenv("CURA_DB_PATH", str(tmp_path / "demo.db"))
+    calls = []
+    real = summary.precall_summary
+
+    def spy(conn, mother_id, actor="system", use_model=True):
+        calls.append(use_model)
+        return real(conn, mother_id, actor, use_model)
+
+    monkeypatch.setattr(summary, "precall_summary", spy)
+    assert demo_cli.main(["run"]) == 0
+    out = capsys.readouterr().out
+    assert calls == [False]
+    assert "Pre-call summary for" in out and "(template from the database, not AI-written)" in out
+
+
+def test_f13_a_template_summary_never_calls_the_model(demo, monkeypatch):
+    from cura import ollama, summary
+    monkeypatch.setenv("CURA_AI_MODE", "ollama")
+    monkeypatch.setenv("OLLAMA_MODEL", "granite4.1:8b")
+    monkeypatch.setattr(ollama, "chat", lambda *a, **k: (_ for _ in ()).throw(AssertionError("model called")))
+    assert summary.precall_summary(demo, scenarios.MEI, use_model=False)["source"] == "template"
+
+
+def test_f13_docs_drift_is_fixed():
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert "within seconds" not in readme
+    assert "rule-caught messages get their safety reply immediately" in readme
+    assert "Granite reads free text in about 5–15 s on a laptop" in readme
+    assert "`ibm/granite4:3b` may work, but it is untested" in readme
+    assert "IBM Cloud Databases" not in (root / "cura" / "schema.sql").read_text(encoding="utf-8")
+    pipeline = (root / "docs" / "pipeline.md").read_text(encoding="utf-8")
+    assert "To finish this check-in, please reply with a number from the list." in pipeline
+    assert "your nurse can read your message" not in pipeline

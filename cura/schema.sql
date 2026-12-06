@@ -1,6 +1,6 @@
 -- Cura data model.
--- Written for SQLite in the prototype and kept close to PostgreSQL so it can move
--- to IBM Cloud Databases for PostgreSQL (Toronto) for the pilot.
+-- Written for SQLite in the prototype and kept close to PostgreSQL, so a pilot can move
+-- it to a PostgreSQL server in Canada.
 -- Timestamps are ISO 8601 strings in UTC. Dates are YYYY-MM-DD.
 --
 -- What we deliberately do NOT store: health card numbers, home addresses,

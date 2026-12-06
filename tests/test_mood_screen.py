@@ -178,12 +178,12 @@ def test_record_epds_result_with_q10_positive_is_red(demo):
     _send(demo, SARAH, "0", "1", "1", "2", "2")                     # yellow item
     item = queue.open_item(demo, SARAH)
     before = len(messages(demo, SARAH))
-    queue.record_epds_result(demo, "N-01", item["id"], 14, q10_positive=True)
+    queue.record_epds_result(demo, "N-01", item["id"], 9, q10_positive=True)
     item = queue.open_item(demo, SARAH)
     assert item["tier"] == "red" and item["reason"] == "EPDS by phone: question 10 positive"
     assert len(messages(demo, SARAH)) == before                     # nothing sent to her
     row = demo.execute("SELECT total, q10_positive FROM epds_phone_results WHERE mother_id = ?", (SARAH,)).fetchone()
-    assert (row["total"], row["q10_positive"]) == (14, 1)
+    assert (row["total"], row["q10_positive"]) == (9, 1)
     assert "epds_phone_recorded" in [e["action"] for e in audit.entries(demo, SARAH)]
 
 
