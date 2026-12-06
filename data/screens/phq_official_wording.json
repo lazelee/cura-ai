@@ -1,0 +1,77 @@
+{
+  "attribution": "Developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues, with an educational grant from Pfizer Inc. No permission required to reproduce, translate, display or distribute.",
+  "sources": {
+    "en": "PATIENT HEALTH QUESTIONNAIRE-9 (PHQ-9), English (file PHQ-9_English.pdf); GAD-7, English (file GAD-7_English.pdf). Downloaded from phqscreeners.com on 2026-12-05.",
+    "fr": "QUESTIONNAIRE SUR LA SANTÉ DU PATIENT-9 (PHQ-9), French for Canada (file PHQ9_French for Canada.pdf); GAD-7, French for Canada (file GAD7_French for Canada.pdf). Downloaded from phqscreeners.com on 2026-12-05.",
+    "es": "CUESTIONARIO SOBRE LA SALUD DEL PACIENTE-9 (PHQ-9), Spanish for the USA (file PHQ9_Spanish for the USA.pdf); GAD-7, Spanish for the USA (file GAD7_Spanish for the USA.pdf). Downloaded from phqscreeners.com on 2026-12-05.",
+    "zh": "病人健康状况问卷 － 9 (PHQ-9), Simplified Chinese for Mainland China (file PHQ9_Simplified Chinese for Mainland China.pdf); GAD-7, Chinese for China (file GAD7_Chinese for China.pdf). Downloaded from phqscreeners.com on 2026-12-05."
+  },
+  "stem_phq9": {
+    "en": "Over the last 2 weeks, how often have you been bothered by any of the following problems?",
+    "fr": "Au cours des deux dernières semaines, à quelle fréquence avez-vous été dérangé(e) par les problèmes suivants?",
+    "es": "Durante las últimas 2 semanas, ¿qué tan seguido ha tenido molestias debido a los siguientes problemas?",
+    "zh": "在过去两周，您经常受到以下问题的困扰吗？"
+  },
+  "stem_gad7": {
+    "en": "Over the last 2 weeks, how often have you been bothered by the following problems?",
+    "fr": "Au cours des 14 derniers jours, à quelle fréquence avez-vous été dérangé(e) par les problèmes suivants?",
+    "es": "Durante las últimas 2 semanas, ¿qué tan seguido ha tenido molestias debido a los siguientes problemas?",
+    "zh": "在过去2周里，您被以下问题困扰的频率如何？"
+  },
+  "items": {
+    "gad7_1": {
+      "en": "Feeling nervous, anxious or on edge",
+      "fr": "Sentiment de nervosité, d’anxiété ou de tension",
+      "es": "Se ha sentido nervioso(a), ansioso(a) o con los nervios de punta",
+      "zh": "感觉紧张、焦虑或不安"
+    },
+    "gad7_2": {
+      "en": "Not being able to stop or control worrying",
+      "fr": "Incapable d’arrêter de vous inquiéter ou de contrôler vos inquiétudes",
+      "es": "No ha sido capaz de parar o controlar su preocupación",
+      "zh": "无法停止或控制担忧"
+    },
+    "phq9_1": {
+      "en": "Little interest or pleasure in doing things",
+      "fr": "Peu d’intérêt ou de plaisir à faire des choses",
+      "es": "Poco interés o placer en hacer cosas",
+      "zh": "做任何事都觉得沉闷或者根本不想做任何事"
+    },
+    "phq9_2": {
+      "en": "Feeling down, depressed, or hopeless",
+      "fr": "Se sentir triste, déprimé(e) ou désespéré(e)",
+      "es": "Se ha sentido decaído(a), deprimido(a) o sin esperanzas",
+      "zh": "情绪低落、抑郁或绝望"
+    },
+    "phq9_9": {
+      "en": "Thoughts that you would be better off dead or of hurting yourself in some way",
+      "fr": "Vous avez pensé que vous seriez mieux mort(e) ou pensé à vous blesser d’une façon ou d’une autre",
+      "es": "Pensamientos de que estaría mejor muerto(a) o de lastimarse de alguna manera",
+      "zh": "想到自己最好去死或者自残"
+    }
+  },
+  "options_phq9": {
+    "en": ["Not at all", "Several days", "More than half the days", "Nearly every day"],
+    "fr": ["Jamais", "Plusieurs jours", "Plus de sept jours", "Presque tous les jours"],
+    "es": ["Ningún día", "Varios días", "Más de la mitad de los días", "Casi todos los días"],
+    "zh": ["从来沒有", "有几天", "刚超过一半天数", "接近每天"]
+  },
+  "options_gad7": {
+    "en": ["Not at all", "Several days", "More than half the days", "Nearly every day"],
+    "fr": ["Jamais", "Plusieurs jours", "Plus de la moitié des jours", "Presque tous les jours"],
+    "es": ["Ningún día", "Varios días", "Más de la mitad de los días", "Casi todos los días"],
+    "zh": ["根本没有", "有几天", "超过一半天数", "几乎每天"]
+  },
+  "notes": [
+    "Stems are the question line only. The answer-marking instruction under each stem (for example '(Use “✔” to indicate your answer)') is left out, as is bold and underline formatting. Text that wraps across lines on the form is joined with one space (no space in Chinese).",
+    "en gad7_1: the uploaded GAD-7 English form reads 'Feeling nervous, anxious or on edge' (no comma before 'or'), unlike the brief's reference 'Feeling nervous, anxious, or on edge'. The form's wording is used.",
+    "en: the PHQ-9 and GAD-7 stems differ. PHQ-9: 'bothered by any of the following problems?'; GAD-7: 'bothered by the following problems?'. Both recorded exactly; do not merge. The four options are the same on both English forms.",
+    "attribution: this is the exact text given in the project brief. The English forms print two spaces between 'Pfizer Inc.' and 'No permission'; the attribution here has one.",
+    "fr: the PHQ-9 and GAD-7 forms differ. Stem: 'deux dernières semaines' (PHQ-9) vs '14 derniers jours' (GAD-7). Option 3: 'Plus de sept jours' (PHQ-9) vs 'Plus de la moitié des jours' (GAD-7). Both recorded exactly; do not merge.",
+    "fr: apostrophes are typographic (’, U+2019) and there is no space before '?', as printed on both forms.",
+    "fr gad7_2: the form's text has two space characters between 'contrôler' and 'vos'; recorded with a single space.",
+    "es: the PHQ-9 and GAD-7 forms use the same stem and the same four options.",
+    "zh: the PHQ-9 form (Simplified Chinese for Mainland China) and the GAD-7 form (Chinese for China) are different translations, so the stems and all options except '有几天' differ. Both recorded exactly; do not merge.",
+    "zh options_phq9[0] '从来沒有': the PHQ-9 form uses 沒 (U+6C92, the traditional form), not 没 (U+6CA1) as in the GAD-7 form's '根本没有'. The form's text uses 沒 consistently (also in item 4 and in a difficulty option), and a zoomed visual check of the printed form on 2026-12-05 confirmed 沒. Copied as printed; do not 'correct' it."
+  ]
+}
