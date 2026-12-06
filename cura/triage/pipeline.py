@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from .. import audit, clock
 from ..config import get_settings
 from ..db import transaction
+from ..gateway import is_stop_request
 from ..queue import escalate, switch_to_neutral
 from ..tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages, strictest
 from . import phq
@@ -274,6 +275,15 @@ def triage_message(
                     safety_note = SAFETY_MODEL_ONLY
                     ai_evidence.append("Model reported safety at home: neutral wording for this reply only, "
                                        "not switched to neutral mode; nurse to confirm or dismiss on the call")
+            if (rule.tier == GREEN and not rule.hits and screen_tier == GREEN and out.needs
+                    and set(out.needs) <= {"safety_at_home", "other"} and is_stop_request(reply)):
+                # "Please stop texting me": Granite read the request itself as a concern. She gets the
+                # STOP instructions and a yellow item; a safety_at_home is a note for the nurse.
+                model_tier, ai_actions = YELLOW, []
+                ai_needs = [n for n in ai_needs if n != "safety_at_home"]
+                safety_note = SAFETY_ASIDE_NOTE if "safety_at_home" in out.needs else None
+                ai_evidence.append("Asked to stop texts; Granite found nothing more than "
+                                   f"{', '.join(out.needs)}: yellow, STOP instructions sent")
             if ai_actions:
                 chosen = strictest(*ai_actions)
                 ai_evidence.append(f"Safety message chosen by {model_name}: {chosen} "

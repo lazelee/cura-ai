@@ -808,3 +808,35 @@ def test_r5_4_weather_and_prices_are_not_fevers(text):
                                   "我发烧38度，太热了"])
 def test_r5_4_body_temperatures_still_send_the_emergency_message(text):
     assert apply_rules(text).actions == ["emergency"]
+
+
+# --- Round 5, item 5: "please stop texting me" gets the STOP instructions again ----------------------------
+
+@pytest.mark.parametrize("needs", [["safety_at_home"], ["other"], ["safety_at_home", "other"]])
+@pytest.mark.parametrize("tier", ["red", "yellow", "green"])
+def test_r5_5_a_stop_request_with_only_safety_or_other_gets_stop_confirm_and_a_yellow_item(demo, needs, tier):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, "please stop texting me", classifier=Fake(tier, needs, 0.95, ["stop texting me"]))
+    assert _keys(demo, mid)[-1] == "stop_confirm" and "neutral_call" not in _keys(demo, mid)
+    item = queue.open_item(demo, mid)
+    assert item["tier"] == "yellow"
+    assert ("Granite also suggested a safety concern: ask discreetly" in item["reason"]) == ("safety_at_home" in needs)
+    assert _safe_to_text(demo, mid) == "yes"
+
+
+@pytest.mark.parametrize("needs", [["self_harm"], ["mood", "safety_at_home"], ["fever"]])
+def test_r5_5_a_real_concern_with_a_stop_request_still_wins(demo, needs):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, "please stop texting me", classifier=Fake("red", needs, 0.95, ["stop texting me"]))
+    assert "stop_confirm" not in _keys(demo, mid)
+    assert queue.open_item(demo, mid)["tier"] == "red"
+
+
+def test_r5_5_a_stop_request_with_a_rule_hit_is_not_lowered(demo):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, "please stop texting me, my husband hits me", classifier=Fake("red", ["safety_at_home"], 0.95, ["hits me"]))
+    assert "stop_confirm" not in _keys(demo, mid)
+    assert queue.open_item(demo, mid)["tier"] == "red" and _safe_to_text(demo, mid) == "neutral"

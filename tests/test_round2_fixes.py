@@ -279,8 +279,9 @@ def test_f4_a_yellow_review_model_still_confirms_but_a_safety_action_never_does(
     mid = scenarios.SARAH
     _send(demo, mid, "please stop texting me", classifier=Fake("yellow", ["other"], 0.6))
     assert _keys(demo, mid)[-1] == "stop_confirm"
+    # Round 5 (item 5): Granite's safety_at_home alone on a stop request no longer blocks the STOP text.
     other = scenarios.LUCIA
-    _send(demo, other, "please stop texting me", classifier=Fake("yellow", ["safety_at_home"], 0.9))
+    _send(demo, other, "please stop texting me", classifier=Fake("yellow", ["self_harm"], 0.9))
     assert "stop_confirm" not in _keys(demo, other)
 
 
