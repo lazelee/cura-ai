@@ -187,14 +187,42 @@ def _send_safety(conn, mother, outcome: TriageOutcome, checkin_id: int | None, m
                      message_id, kind=key, template=template)
 
 
+def _nurse_followup(conn, mother, outcome: TriageOutcome, checkin_id: int | None, message_id: int | None) -> None:
+    """After a rule-caught neutral safety message, once the model has answered (or failed):
+    "Thank you for telling us. Your nurse will contact you."
+
+    The neutral text went out before the model ran, in case it found abuse, so it leaves out
+    "nurse". Not sent if abuse was found (the reply closes with the neutral call message), if she
+    is in neutral mode, or if the full crisis text, which already says it, went out for this reply.
+    """
+    if message_id is None:
+        return
+    sent = [json.loads(r["details"]) for r in conn.execute(
+        "SELECT details FROM audit_log WHERE action = 'safety_reply_sent' AND ref_table = 'messages' AND ref_id = ?",
+        (str(message_id),)).fetchall()]
+    if not any(d.get("template", "").endswith("_neutral") for d in sent):
+        return
+    if any(d.get("template") == "crisis" for d in sent):
+        return
+    if conn.execute("SELECT 1 FROM audit_log WHERE action = 'nurse_followup_sent' AND ref_table = 'messages' "
+                    "AND ref_id = ?", (str(message_id),)).fetchone():
+        return   # already sent, before a crash
+    current = conn.execute("SELECT * FROM mothers WHERE id = ?", (mother["id"],)).fetchone()
+    if current["safe_to_text"] == "neutral" or _discreet(set(outcome.actions) | {outcome.safety_action}, outcome.needs):
+        return
+    gateway.send_template(conn, current, "nurse_followup", checkin_id)
+    audit.record(conn, "system", "nurse_followup_sent", mother["id"], "messages", message_id)
+
+
 def _send_rules_first(conn, mother, message_id: int, body: str, checkin_id: int | None) -> None:
     """Rule-caught emergencies and crises go out at once, before the (slow) model runs.
 
     Always the neutral variant: the model may yet find abuse in the same message, and the
     neutral text keeps every 911, 9-8-8 and 811 instruction while leaving out "nurse" and
-    "baby". The same message is not sent again after the model answers; if the model finds
-    abuse, the reply closes with the neutral call message. If the model adds a stricter or
-    extra message, that one is sent afterwards.
+    "baby". The same message is not sent again after the model answers. If the model finds
+    abuse, the reply closes with the neutral call message; otherwise "Your nurse will contact
+    you" follows (_nurse_followup). If the model adds a stricter or extra message, that one is
+    sent afterwards.
     """
     rule = apply_rules(body)
     keys = immediate_messages(rule.actions)
@@ -284,6 +312,7 @@ def _triage_step(conn, mother, message_id: int, body: str, checkin, step, struct
             _fyi_if_green(conn, mother, outcome)
         if outcome.safety_action in IMMEDIATE:
             _send_safety(conn, mother, outcome, checkin["id"] if checkin else None, message_id)
+        _nurse_followup(conn, mother, outcome, checkin["id"] if checkin else None, message_id)
         _set_status(conn, message_id, "done")
     return outcome, checkin
 
@@ -364,6 +393,7 @@ def handle_inbound(conn: sqlite3.Connection, mother: sqlite3.Row, message_id: in
             _fyi_if_green(conn, mother, outcome)
             if outcome.safety_action in IMMEDIATE:
                 _send_safety(conn, mother, outcome, None, message_id)
+            _nurse_followup(conn, mother, outcome, None, message_id)
             _set_status(conn, message_id, "done")
         return outcome
 
@@ -452,6 +482,7 @@ def recover_pending(conn: sqlite3.Connection, message: sqlite3.Row, classifier=N
             _fyi_if_green(conn, mother, outcome)
         if outcome.safety_action in IMMEDIATE:
             _send_safety(conn, mother, outcome, checkin_id, message["id"])
+        _nurse_followup(conn, mother, outcome, checkin_id, message["id"])
         _set_status(conn, message["id"], "done")
         audit.record(conn, "system", "triage_recovered", mother["id"], "messages", message["id"],
                      final_tier=outcome.final_tier, safety_action=outcome.safety_action)

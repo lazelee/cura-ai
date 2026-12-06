@@ -122,3 +122,85 @@ def test_a1_a_sealed_test_set_problem_names_no_row(tmp_path, monkeypatch, capsys
     assert cr.main(["--evidence-dir", str(ev), "--only", str(bad), "--sealed"]) == 2
     captured = capsys.readouterr()
     assert "secret" not in captured.out + captured.err and "1 problem" in captured.err
+
+
+# --- A2: "your nurse will contact you" after a rule-caught neutral message ------------------------------
+
+from cura import audit, scenarios, templates  # noqa: E402
+from cura.triage.normalize import normalize  # noqa: E402
+from tests.test_round2_fixes import Fake, _at_danger_signs, _keys, _send  # noqa: E402
+from tests.test_round3_fixes import _outside_checkin  # noqa: E402
+
+
+@pytest.mark.parametrize("mid, text", [(scenarios.SARAH, "I want to die"), (scenarios.CAMILLE, "je veux mourir"),
+                                       (scenarios.MEI, "我想死")])
+@pytest.mark.parametrize("inside", [True, False])
+def test_a2_rule_crisis_gets_the_neutral_message_then_nurse_followup(demo, mid, text, inside):
+    if not inside:
+        _outside_checkin(demo, mid)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, text, classifier=Fake("red", ["self_harm"], 0.9, [text]))
+    assert _keys(demo, mid)[before:] == ["crisis_neutral", "nurse_followup"]
+    last = demo.execute("SELECT body, language FROM messages WHERE mother_id = ? AND direction = 'out' "
+                        "ORDER BY id DESC", (mid,)).fetchone()
+    assert last["body"] == templates.render("nurse_followup", last["language"])
+
+
+def test_a2_followup_also_when_the_model_fails(demo):
+    class Broken:
+        model_name = "broken"
+
+        def classify(self, *a):
+            raise TimeoutError("model timed out")
+
+    mid = _at_danger_signs(demo)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, "I want to die", classifier=Broken())
+    assert _keys(demo, mid)[before:] == ["crisis_neutral", "nurse_followup"]
+
+
+def test_a2_followup_is_sent_once_for_a_reply(demo):
+    from cura.conversation import _nurse_followup
+    from cura.triage.pipeline import TriageOutcome
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "I want to die", classifier=Fake("green"))
+    msg = demo.execute("SELECT id FROM messages WHERE mother_id = ? AND direction = 'in' ORDER BY id DESC",
+                       (mid,)).fetchone()
+    mother = demo.execute("SELECT * FROM mothers WHERE id = ?", (mid,)).fetchone()
+    _nurse_followup(demo, mother, TriageOutcome("red", "crisis", actions=["crisis"]), None, msg["id"])   # a re-run
+    assert _keys(demo, mid).count("nurse_followup") == 1
+
+
+def test_a2_no_followup_when_abuse_is_found(demo):
+    mid = _at_danger_signs(demo)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, "I want to die", classifier=Fake("red", ["self_harm", "safety_at_home"], 0.9, ["want to die"]))
+    assert _keys(demo, mid)[before:] == ["crisis_neutral", "neutral_call"]
+
+
+def test_a2_no_followup_in_neutral_mode(demo):
+    from tests.test_round3_fixes import NEUTRAL_MOTHER
+    mid = NEUTRAL_MOTHER
+    assert demo.execute("SELECT safe_to_text FROM mothers WHERE id = ?", (mid,)).fetchone()[0] == "neutral"
+    before = len(_keys(demo, mid))
+    _send(demo, mid, "I want to die", classifier=Fake("green"))
+    assert "nurse_followup" not in _keys(demo, mid)[before:]
+    assert _keys(demo, mid)[before] == "crisis_neutral"
+
+
+def test_a2_nurse_followup_is_one_sms_in_every_language():
+    for lang in ("en", "fr", "es", "zh"):
+        text = templates.render("nurse_followup", lang)
+        assert templates.sms_segments(text) == 1
+    assert templates.render("nurse_followup", "en") == "Thank you for telling us. Your nurse will contact you."
+
+
+@pytest.mark.parametrize("key", ["emergency", "baby_emergency", "crisis"])
+@pytest.mark.parametrize("lang", ["en", "fr", "es", "zh"])
+def test_a2_neutral_texts_keep_the_interpreter_line_and_811(key, lang):
+    full, neutral = templates.render(key, lang), templates.render(f"{key}_neutral", lang)
+    health_line = templates.render("ack_review", "en").split("call ")[1].split(" ")[0]   # 811 by default
+    for marker in ("interpret", "interpre", "翻译", health_line):
+        if marker in normalize(full):
+            assert marker in normalize(neutral), (key, lang, marker)
+    assert templates.sms_segments(neutral) <= 4

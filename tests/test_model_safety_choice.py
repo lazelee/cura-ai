@@ -138,8 +138,9 @@ def test_baby_not_breathing_gets_911_at_once_and_tops_the_queue(played):
     mid = "M005"
     phone = scenarios.phone_of(played, mid)
     gateway.receive(played, phone, "My baby is not breathing")
-    out = messages(played, mid)[-1]
+    out = messages(played, mid)[-2]
     assert out["template_key"] == "baby_emergency_neutral"  # round 3 (G4): rule-caught, sent before the model, so neutral
+    assert messages(played, mid)[-1]["template_key"] == "nurse_followup"   # round 4 (A2)
     assert out["created_at"] == messages(played, mid, "in")[-1]["created_at"]   # same minute
     top = queue.ranked(played)[0]
     assert top["mother_id"] == mid and top["tier"] == "red" and top["safety_action"] == "baby_emergency"

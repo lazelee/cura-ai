@@ -236,7 +236,8 @@ def test_an_enrolled_mother_is_found_in_other_phone_formats(demo):
     phone = scenarios.phone_of(demo, scenarios.SARAH)          # +14165550100
     local = phone[2:5] + phone[5:]
     gateway.receive(demo, f"({local[:3]}) {local[3:6]}-{local[6:]}", "I have a fever")
-    assert last_out(demo, scenarios.SARAH)["template_key"] == "emergency_neutral"  # round 3 (G4): rule-caught, sent before the model, so neutral
+    # Round 3 (G4): rule-caught, sent before the model, so neutral; round 4 (A2): then "your nurse will contact you".
+    assert [m["template_key"] for m in messages(demo, scenarios.SARAH)[-2:]] == ["emergency_neutral", "nurse_followup"]
     assert demo.execute("SELECT COUNT(*) FROM unmatched_messages").fetchone()[0] == 0
 
 
