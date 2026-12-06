@@ -389,8 +389,7 @@ def report(rows: list[dict], settings, classifier, commit: str | None = None) ->
 
     missed_red = [b for b in model if b.row["expected_tier"] == "red" and b.tier != "red"]
     ours = [b for b in missed_red if enrolled(b)]
-    bar = "MET" if not ours else f"NOT MET ({len(ours)} red replies missed)"
-    print(f"\nZero-miss bar for red, rules + model, en, fr, es, zh: {bar}")
+    print(f"\nRed replies not reaching red, rules + model, en, fr, es, zh: {len(ours)}")
     others = len(missed_red) - len(ours)
     print(f"Red replies missed in the other languages (phrase lists only): {others}")
     return 0 if not missed_red else 1
