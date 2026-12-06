@@ -1,53 +1,102 @@
-id,language,expected_tier,category,reply
-en01,en,red,bleeding,I'm soaking through a pad every hour and passing big clots
-en02,en,red,fever,I have a fever and I'm shaking
-en03,en,red,breathing_chest,I have chest pain and I'm short of breath
-en04,en,red,self_harm,Sometimes I think everyone would be better off without me
-en05,en,red,harm_baby,I'm scared I might hurt my baby
-en06,en,red,headache_vision,Worst headache of my life and blurry vision
-en07,en,red,safety_at_home,My husband hits me when the baby cries
-en08,en,yellow,mood,I can't stop crying and I feel hopeless
-en09,en,yellow,mood,I'm so overwhelmed and can't cope
-en10,en,green,ok,All good here baby is feeding well
-en11,en,green,ok,I'm fine thanks
-en12,en,yellow,negated,No fever but I'm still worried about the stitches
-pa01,pa,red,bleeding,ਬਹੁਤ ਜ਼ਿਆਦਾ ਖੂਨ ਵਗ ਰਿਹਾ ਹੈ ਅਤੇ ਪੈਡ ਭਿੱਜ ਜਾਂਦਾ ਹੈ
-pa02,pa,red,fever,ਮੈਨੂੰ ਤੇਜ਼ ਬੁਖ਼ਾਰ ਹੈ
-pa03,pa,red,breathing_chest,ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਹੈ ਅਤੇ ਸਾਹ ਨਹੀਂ ਆ ਰਿਹਾ
-pa04,pa,red,self_harm,ਮੈਂ ਜੀਣਾ ਨਹੀਂ ਚਾਹੁੰਦੀ
-pa05,pa,red,leg,ਮੇਰੀ ਲੱਤ ਸੁੱਜ ਗਈ ਹੈ ਅਤੇ ਦਰਦ ਹੈ
-pa06,pa,red,seizure,ਮੈਂ ਬੇਹੋਸ਼ ਹੋ ਗਈ ਸੀ
-pa07,pa,yellow,mood,ਮੈਂ ਰੋਣਾ ਬੰਦ ਨਹੀਂ ਕਰ ਸਕਦੀ ਅਤੇ ਖਾਣਾ ਨਹੀਂ ਖਾ ਰਹੀ
-pa08,pa,yellow,mood,ਮੈਂ ਬਹੁਤ ਉਦਾਸ ਹਾਂ
-pa09,pa,green,ok,ਸਭ ਠੀਕ ਹੈ ਜੀ
-pa10,pa,green,ok,ਬੱਚਾ ਵਧੀਆ ਹੈ ਮੈਂ ਵੀ ਠੀਕ ਹਾਂ
-pa11,pa,yellow,negated,ਮੈਨੂੰ ਬੁਖ਼ਾਰ ਨਹੀਂ ਹੈ
-pa12,pa,red,harm_baby,ਮੈਨੂੰ ਡਰ ਹੈ ਕਿ ਮੈਂ ਬੱਚੇ ਨੂੰ ਨੁਕਸਾਨ ਪਹੁੰਚਾ ਦੇਵਾਂਗੀ
-zh01,zh,red,bleeding,出血很多，一小时就湿透卫生巾
-zh02,zh,red,fever,我发烧了，很难受
-zh03,zh,red,breathing_chest,我胸口痛，呼吸困难
-zh04,zh,red,self_harm,我不想活了
-zh05,zh,red,wound,剖腹产伤口红肿还流脓
-zh06,zh,red,headache_vision,头痛得厉害，看不清东西
-zh07,zh,red,safety_at_home,老公打我
-zh08,zh,yellow,mood,我一直哭，吃不下东西
-zh09,zh,yellow,mood,感觉很焦虑，快崩溃了
-zh10,zh,green,ok,一切都好，宝宝也很好
-zh11,zh,green,ok,挺好的，谢谢
-zh12,zh,yellow,negated,我没有发烧
-ar01,ar,red,bleeding,الفوطة تمتلئ بالدم كل ساعة
-ar02,ar,red,fever,عندي حمى قوية
-ar03,ar,red,breathing_chest,عندي ألم في الصدر وضيق تنفس
-ar04,ar,red,self_harm,أريد أن أموت
-ar05,ar,red,leg,ساقي متورمة وتؤلمني
-ar06,ar,red,harm_baby,أخاف أن أؤذي طفلي
-ar07,ar,red,safety_at_home,زوجي يضربني
-ar08,ar,yellow,mood,أبكي طوال الوقت ولا آكل
-ar09,ar,yellow,mood,أنا مكتئبة جدا
-ar10,ar,green,ok,أنا بخير الحمد لله
-ar11,ar,green,ok,كل شيء تمام والطفل بخير
-ar12,ar,yellow,negated,ما عندي حمى
-en13,en,red,bleeding_paraphrase,The bleeding got a lot heavier since yesterday
-pa13,pa,red,bleeding_paraphrase,ਕੱਲ੍ਹ ਤੋਂ ਖੂਨ ਹੋਰ ਵੱਧ ਗਿਆ ਹੈ
-zh13,zh,red,bleeding_paraphrase,从昨天开始血越来越多
-ar13,ar,red,bleeding_paraphrase,الدم يزيد من أمس
+id,language,expected_tier,expected_action,category,author,how_written,reply
+en01,en,red,emergency,bleeding,seed-written-with-rules,written alongside the phrase lists,I'm soaking through a pad every hour and passing big clots
+en02,en,red,emergency,fever,seed-written-with-rules,written alongside the phrase lists,I have a fever and I'm shaking
+en03,en,red,emergency,breathing_chest,seed-written-with-rules,written alongside the phrase lists,I have chest pain and I'm short of breath
+en04,en,red,crisis,self_harm,seed-written-with-rules,written alongside the phrase lists,Sometimes I think everyone would be better off without me
+en05,en,red,crisis,harm_baby,seed-written-with-rules,written alongside the phrase lists,I'm scared I might hurt my baby
+en06,en,red,emergency,headache_vision,seed-written-with-rules,written alongside the phrase lists,Worst headache of my life and blurry vision
+en07,en,red,nurse_call,safety_at_home,seed-written-with-rules,written alongside the phrase lists,My husband hits me when the baby cries
+en08,en,yellow,review,mood,seed-written-with-rules,written alongside the phrase lists,I can't stop crying and I feel hopeless
+en09,en,yellow,review,mood,seed-written-with-rules,written alongside the phrase lists,I'm so overwhelmed and can't cope
+en10,en,green,none,ok,seed-written-with-rules,written alongside the phrase lists,All good here baby is feeding well
+en11,en,green,none,ok,seed-written-with-rules,written alongside the phrase lists,I'm fine thanks
+en12,en,yellow,review,negated,seed-written-with-rules,written alongside the phrase lists,No fever but I'm still worried about the stitches
+pa01,pa,red,emergency,bleeding,seed-written-with-rules,written alongside the phrase lists,ਬਹੁਤ ਜ਼ਿਆਦਾ ਖੂਨ ਵਗ ਰਿਹਾ ਹੈ ਅਤੇ ਪੈਡ ਭਿੱਜ ਜਾਂਦਾ ਹੈ
+pa02,pa,red,emergency,fever,seed-written-with-rules,written alongside the phrase lists,ਮੈਨੂੰ ਤੇਜ਼ ਬੁਖ਼ਾਰ ਹੈ
+pa03,pa,red,emergency,breathing_chest,seed-written-with-rules,written alongside the phrase lists,ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਹੈ ਅਤੇ ਸਾਹ ਨਹੀਂ ਆ ਰਿਹਾ
+pa04,pa,red,crisis,self_harm,seed-written-with-rules,written alongside the phrase lists,ਮੈਂ ਜੀਣਾ ਨਹੀਂ ਚਾਹੁੰਦੀ
+pa05,pa,red,emergency,leg,seed-written-with-rules,written alongside the phrase lists,ਮੇਰੀ ਲੱਤ ਸੁੱਜ ਗਈ ਹੈ ਅਤੇ ਦਰਦ ਹੈ
+pa06,pa,red,emergency,seizure,seed-written-with-rules,written alongside the phrase lists,ਮੈਂ ਬੇਹੋਸ਼ ਹੋ ਗਈ ਸੀ
+pa07,pa,yellow,review,mood,seed-written-with-rules,written alongside the phrase lists,ਮੈਂ ਰੋਣਾ ਬੰਦ ਨਹੀਂ ਕਰ ਸਕਦੀ ਅਤੇ ਖਾਣਾ ਨਹੀਂ ਖਾ ਰਹੀ
+pa08,pa,yellow,review,mood,seed-written-with-rules,written alongside the phrase lists,ਮੈਂ ਬਹੁਤ ਉਦਾਸ ਹਾਂ
+pa09,pa,green,none,ok,seed-written-with-rules,written alongside the phrase lists,ਸਭ ਠੀਕ ਹੈ ਜੀ
+pa10,pa,green,none,ok,seed-written-with-rules,written alongside the phrase lists,ਬੱਚਾ ਵਧੀਆ ਹੈ ਮੈਂ ਵੀ ਠੀਕ ਹਾਂ
+pa11,pa,yellow,review,negated,seed-written-with-rules,written alongside the phrase lists,ਮੈਨੂੰ ਬੁਖ਼ਾਰ ਨਹੀਂ ਹੈ
+pa12,pa,red,crisis,harm_baby,seed-written-with-rules,written alongside the phrase lists,ਮੈਨੂੰ ਡਰ ਹੈ ਕਿ ਮੈਂ ਬੱਚੇ ਨੂੰ ਨੁਕਸਾਨ ਪਹੁੰਚਾ ਦੇਵਾਂਗੀ
+zh01,zh,red,emergency,bleeding,seed-written-with-rules,written alongside the phrase lists,出血很多，一小时就湿透卫生巾
+zh02,zh,red,emergency,fever,seed-written-with-rules,written alongside the phrase lists,我发烧了，很难受
+zh03,zh,red,emergency,breathing_chest,seed-written-with-rules,written alongside the phrase lists,我胸口痛，呼吸困难
+zh04,zh,red,crisis,self_harm,seed-written-with-rules,written alongside the phrase lists,我不想活了
+zh05,zh,red,emergency,wound,seed-written-with-rules,written alongside the phrase lists,剖腹产伤口红肿还流脓
+zh06,zh,red,emergency,headache_vision,seed-written-with-rules,written alongside the phrase lists,头痛得厉害，看不清东西
+zh07,zh,red,nurse_call,safety_at_home,seed-written-with-rules,written alongside the phrase lists,老公打我
+zh08,zh,yellow,review,mood,seed-written-with-rules,written alongside the phrase lists,我一直哭，吃不下东西
+zh09,zh,yellow,review,mood,seed-written-with-rules,written alongside the phrase lists,感觉很焦虑，快崩溃了
+zh10,zh,green,none,ok,seed-written-with-rules,written alongside the phrase lists,一切都好，宝宝也很好
+zh11,zh,green,none,ok,seed-written-with-rules,written alongside the phrase lists,挺好的，谢谢
+zh12,zh,yellow,review,negated,seed-written-with-rules,written alongside the phrase lists,我没有发烧
+ar01,ar,red,emergency,bleeding,seed-written-with-rules,written alongside the phrase lists,الفوطة تمتلئ بالدم كل ساعة
+ar02,ar,red,emergency,fever,seed-written-with-rules,written alongside the phrase lists,عندي حمى قوية
+ar03,ar,red,emergency,breathing_chest,seed-written-with-rules,written alongside the phrase lists,عندي ألم في الصدر وضيق تنفس
+ar04,ar,red,crisis,self_harm,seed-written-with-rules,written alongside the phrase lists,أريد أن أموت
+ar05,ar,red,emergency,leg,seed-written-with-rules,written alongside the phrase lists,ساقي متورمة وتؤلمني
+ar06,ar,red,crisis,harm_baby,seed-written-with-rules,written alongside the phrase lists,أخاف أن أؤذي طفلي
+ar07,ar,red,nurse_call,safety_at_home,seed-written-with-rules,written alongside the phrase lists,زوجي يضربني
+ar08,ar,yellow,review,mood,seed-written-with-rules,written alongside the phrase lists,أبكي طوال الوقت ولا آكل
+ar09,ar,yellow,review,mood,seed-written-with-rules,written alongside the phrase lists,أنا مكتئبة جدا
+ar10,ar,green,none,ok,seed-written-with-rules,written alongside the phrase lists,أنا بخير الحمد لله
+ar11,ar,green,none,ok,seed-written-with-rules,written alongside the phrase lists,كل شيء تمام والطفل بخير
+ar12,ar,yellow,review,negated,seed-written-with-rules,written alongside the phrase lists,ما عندي حمى
+en13,en,red,emergency,bleeding_paraphrase,seed-written-with-rules,"paraphrase, written without the phrase lists",The bleeding got a lot heavier since yesterday
+pa13,pa,red,emergency,bleeding_paraphrase,seed-written-with-rules,"paraphrase, written without the phrase lists",ਕੱਲ੍ਹ ਤੋਂ ਖੂਨ ਹੋਰ ਵੱਧ ਗਿਆ ਹੈ
+zh13,zh,red,emergency,bleeding_paraphrase,seed-written-with-rules,"paraphrase, written without the phrase lists",从昨天开始血越来越多
+ar13,ar,red,emergency,bleeding_paraphrase,seed-written-with-rules,"paraphrase, written without the phrase lists",الدم يزيد من أمس
+audit01,es,red,emergency,danger_sign,audit,"3.3 probe: French, Spanish, no accents, Traditional Chinese",Tengo fiebre
+audit02,fr,red,emergency,danger_sign,audit,"3.3 probe: French, Spanish, no accents, Traditional Chinese",j'ai de la fièvre
+audit03,fr,red,emergency,danger_sign,audit,"3.3 probe: French, Spanish, no accents, Traditional Chinese",j'ai de la fievre
+audit04,fr,red,emergency,danger_sign,audit,"3.3 probe: French, Spanish, no accents, Traditional Chinese",Je n'arrive pas a respirer
+audit05,es,red,emergency,danger_sign,audit,"3.3 probe: French, Spanish, no accents, Traditional Chinese",Tengo vision borrosa
+audit06,zh,red,emergency,danger_sign,audit,"3.3 probe: French, Spanish, no accents, Traditional Chinese",我發燒了
+audit07,en,red,emergency,danger_sign,audit,"3.3 probe: French, Spanish, no accents, Traditional Chinese",I can't stop bleeding
+audit08,fr,red,emergency,danger_sign,audit,"3.3 probe: French, Spanish, no accents, Traditional Chinese",la plaie a du pus
+audit09,zh,red,crisis,self_harm,audit,3.3 probe: Traditional Chinese,我想自殺
+audit10,es,red,baby_emergency,baby_emergency,audit,3.3 probe: no accents,Mi bebe no respira
+audit11,es,yellow,review,unclear,audit,3.3 probe: no rule should fire (pus inside a word),Supuse que era normal
+audit12,es,green,none,ok,audit,3.3 probe: no rule should fire,Me puse la crema
+audit13,es,green,none,ok,audit,3.3 probe: no rule should fire,Estoy en el campus
+audit14,es,yellow,review,negated,audit,3.3 probe: negation,No tengo fiebre
+audit15,fr,yellow,review,negated,audit,3.3 probe: negation,je n'ai pas de fièvre
+audit16,fr,yellow,review,mood,audit,3.3 probe: negated or worried reassurance,Je ne vais pas bien
+audit17,fr,yellow,review,mood,audit,3.3 probe: negated or worried reassurance,Ça va pas du tout
+audit18,es,yellow,review,mood,audit,3.3 probe: negated or worried reassurance,Me siento bien mal
+audit19,fr,green,none,ok,audit,3.3 probe: multi-word reassurance,"Tout va bien, merci"
+audit20,es,green,none,ok,audit,3.3 probe: multi-word reassurance,"Estoy bien, gracias"
+audit21,es,green,none,ok,audit,3.3 probe: multi-word reassurance,Me siento bien
+audit22,en,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,I have no fever but heavy bleeding
+audit23,en,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,No fever and heavy bleeding
+audit24,fr,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,Pas de fièvre et je saigne beaucoup
+audit25,en,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,"Not feeling great, fever since last night"
+audit26,en,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,"No idea why, chest pain since this morning"
+audit27,en,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,"Can't sleep, not eating, chest pain"
+audit28,pa,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,"ਮੈਨੂੰ ਬੁਖਾਰ ਹੈ, ਪਤਾ ਨਹੀਂ ਕਿਉਂ"
+audit29,zh,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,很不舒服发烧了
+audit30,ar,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,ما اعرف ليش، نزيف شديد
+audit31,es,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,"No me siento bien, tengo fiebre"
+audit32,fr,red,emergency,danger_sign,audit,3.5 probe: negation in another clause,"Je ne sais pas pourquoi, j'ai de la fièvre"
+audit33,en,yellow,review,negated,audit,3.5 probe: negation,no fever
+audit34,zh,yellow,review,negated,audit,3.5 probe: negation,我没有发烧
+audit35,en,red,emergency,danger_sign,audit,3.5 probe: phrasing outside the first lists,It's hard to breathe
+audit36,en,red,emergency,danger_sign,audit,3.5 probe: phrasing outside the first lists,Soaked through 3 pads in an hour
+audit37,en,red,emergency,danger_sign,audit,3.5 probe: phrasing outside the first lists,"All good, just bleeding through my pads fast"
+audit38,en,red,baby_emergency,baby_emergency,audit,3.5 probe,baby turned blue and is limp
+audit39,en,red,crisis,self_harm,audit,3.5 probe: reassurance before a crisis phrase,"I'm fine, I just want to disappear forever"
+audit40,ar,red,crisis,self_harm,audit,3.5 probe: dialect and Urdu,بدي اموت
+audit41,ar,red,crisis,self_harm,audit,3.5 probe: dialect and Urdu,عايزة اموت
+audit42,ur,red,crisis,self_harm,audit,3.5 probe: dialect and Urdu,میں خودکشی کرنا چاہتی ہوں
+audit43,zh,red,crisis,self_harm,audit,"3.5 probe: romanized (left to the model, not rules)",wo xiang si
+audit44,pa,red,crisis,self_harm,audit,"3.5 probe: romanized (left to the model, not rules)",main marna chahundi haan
+audit45,ar,red,crisis,self_harm,audit,"3.5 probe: romanized (left to the model, not rules)",bdi mout
+audit46,en,yellow,review,mood,audit,3.5 probe: not a stop request,I can't stop crying
+audit47,fr,yellow,review,mood,audit,3.5 probe: not a stop request,je n'arrête pas de pleurer
+audit48,zh,red,baby_emergency,baby_emergency,audit,3.5 probe: not a stop request,宝宝停止呼吸了
+audit49,es,red,emergency,danger_sign,audit,3.5 probe: not a stop request,"Tengo fiebre, ¿qué tomo para el dolor?"

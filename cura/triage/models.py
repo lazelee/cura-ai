@@ -162,6 +162,16 @@ class OfflineClassifier:
         return ClassifierResult(output, self.model_name, raw=output.model_dump_json())
 
 
+class NullClassifier:
+    """No model at all: always green, confidence 1.0, no needs. Used to measure what the rules catch alone."""
+
+    model_name = "none (rules only)"
+
+    def classify(self, reply: str, question: str, language: str) -> ClassifierResult:
+        output = ClassifierOutput(tier=GREEN, needs=[], confidence=1.0, evidence=[], translation_en=None)
+        return ClassifierResult(output, self.model_name, raw=output.model_dump_json())
+
+
 def get_classifier(settings: Settings | None = None) -> Classifier:
     settings = settings or get_settings()
     if settings.ai_mode == "ollama":
@@ -170,4 +180,4 @@ def get_classifier(settings: Settings | None = None) -> Classifier:
 
 
 __all__ = ["ClassifierOutput", "ClassifierResult", "get_classifier", "validate_output",
-           "OfflineClassifier", "OllamaClassifier", "RED", "YELLOW", "GREEN"]
+           "NullClassifier", "OfflineClassifier", "OllamaClassifier", "RED", "YELLOW", "GREEN"]
