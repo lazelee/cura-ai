@@ -446,3 +446,21 @@ def test_a7_the_catch_rate_report_can_turn_it_off_for_one_run(tmp_path, monkeypa
         assert pipeline.model_action(_baby(tier="yellow"), 0.7)[1] == ["baby_emergency"]   # round-3 behaviour
     finally:
         off()
+
+
+# --- A8: label corrections, with a changelog ------------------------------------------------------------
+
+def test_a8_the_approved_label_changes_are_in_the_dev_set_and_the_changelog():
+    import csv
+    from cura.config import DATA_DIR, ROOT
+    rows = {r["id"]: r for r in csv.DictReader(open(DATA_DIR / "testset" / "replies_labelled_elyshia.csv",
+                                                     encoding="utf-8"))}
+    expected = {"ely-en-068": "red/nurse_will_call", "ely-fr-061": "red/nurse_will_call",
+                "ely-zh-061": "red/nurse_will_call", "ely-en-016": "red/emergency", "ely-es-061": "yellow/review"}
+    for rid, label in expected.items():
+        assert f"{rows[rid]['expected_tier']}/{rows[rid]['expected_action']}" == label
+    log = (ROOT / "docs" / "evidence" / "label_changes.md").read_text(encoding="utf-8")
+    for rid in ("ely-en-068", "ely-fr-061", "ely-zh-061", "ely-en-016", "ely-es-061", "ely-en-031"):
+        assert rid in log
+    assert "| ely-en-016 | red/crisis | red/emergency |" in log
+    assert len(rows) == 347
