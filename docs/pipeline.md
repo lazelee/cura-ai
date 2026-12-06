@@ -68,7 +68,7 @@ All thresholds live in `cura/config.py` (`ClinicalSettings`). They are placehold
 |---|---|
 | Registry import, plans, scheduler, quiet hours, reminders, STOP, re-enrolment | Working and tested |
 | Phrase rules and number parsing | Working and tested, in English, French, Spanish and Mandarin (Simplified and Traditional), with baby emergencies, accent folding and clause-aware negation. All lists need native-speaker and clinical review. |
-| Mood screen | PHQ-4 plus item 9, working and tested. The English wording is official. The official French, Spanish and Simplified Chinese wording must be pasted in; until then those languages show a marked placeholder. It is never machine-translated. |
+| Mood screen | PHQ-4 plus item 9, working and tested. The English, French, Spanish and Chinese wording is the official wording of each form, copied verbatim (sources in `data/screens/phq4_item9.json`). It is never machine-translated. |
 | Granite classifier | Runs locally through Ollama, with schema-constrained output. It can choose stricter fixed safety messages. `python -m cura.demo check` confirms the setup. |
 | Offline stand-in | For tests and dry runs only. Never used for the demo video. |
 | Message translations | Machine-drafted. They need professional translation and back-translation. |
