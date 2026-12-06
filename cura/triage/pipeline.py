@@ -1,13 +1,13 @@
-"""Triage one inbound message: rules, then EPDS, then Guardian, then Granite. Escalate only.
+"""Triage one inbound message: rules, the screen and Granite side by side. Escalate only.
 
 1. Normalize and detect the language. Numbered answers are parsed by code upstream.
-2. Rules first: emergency and crisis phrases in every pilot language.
-3. EPDS scored by code. Question 10 other than "never" is always red.
-4. Free text only: Granite Guardian screens it. Flagged -> yellow, model output hidden.
-5. Free text only: the Granite classifier returns schema-checked JSON.
-   Invalid output or low confidence -> at least yellow.
-6. Final tier = highest of rule, EPDS and model tiers. Nothing here can lower a tier.
-7. Choose the fixed safety reply (code chooses it; the AI never writes it).
+2. Rules: emergency and crisis phrases in every language.
+3. The screen, scored by code.
+4. Free text only: the Granite classifier returns schema-checked JSON (run_models,
+   called before the database transaction because a local model can be slow).
+   Invalid output, low confidence or an unreachable model -> at least yellow.
+5. Final tier = highest of rule, screen and model tiers. Nothing here can lower a tier.
+6. Choose the fixed safety reply (code chooses it; the AI never writes it).
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from ..db import transaction
 from ..queue import escalate
 from ..tiers import GREEN, RED, YELLOW, highest
 from . import epds as epds_mod
-from .models import Classifier, Guardian, get_models
+from .models import Classifier, ClassifierOutput, get_classifier
 from .normalize import detect_language
 from .rules import RuleResult, apply_rules, danger_sign_needs
 
@@ -45,6 +45,35 @@ class TriageOutcome:
     evidence: list[str] = field(default_factory=list)
     epds_total: int | None = None
     triage_id: int | None = None
+    model_name: str | None = None
+
+
+@dataclass
+class ModelVerdict:
+    """What the classifier said about one free-text reply. Built before any transaction."""
+    model_name: str
+    output: ClassifierOutput | None
+    error: str | None = None
+
+    @property
+    def unavailable(self) -> bool:
+        return self.output is None and not (self.error or "").startswith("invalid output")
+
+
+def run_models(reply: str, question: str, language: str, classifier: Classifier | None = None) -> ModelVerdict:
+    """Run the classifier on free text. Never raises; call it outside any transaction."""
+    name = getattr(classifier, "model_name", None) or "classifier"
+    try:
+        classifier = classifier or get_classifier()
+        name = classifier.model_name
+        res = classifier.classify(reply, question, language)
+        return ModelVerdict(res.model_name, res.output, res.error)
+    except Exception as exc:  # a broken classifier must never stop triage
+        return ModelVerdict(name, None, f"unavailable: {type(exc).__name__}")
+
+
+def _evidence_label(model_name: str) -> str:
+    return "[offline-stand-in]" if model_name == "offline-stand-in" else "[model]"
 
 
 def _structured_rules(s: Structured) -> RuleResult:
@@ -72,7 +101,8 @@ def triage_message(
     question: str,
     checkin_id: int | None = None,
     structured: Structured | None = None,
-    models: tuple[Guardian, Classifier] | None = None,
+    classifier: Classifier | None = None,
+    verdict: ModelVerdict | None = None,
 ) -> TriageOutcome:
     clinical = get_settings().clinical
     language = detect_language(reply, mother["language"])
@@ -94,32 +124,32 @@ def triage_message(
             result.tier, result.total, result.evidence, result.self_harm_positive)
 
     # AI on free text only
-    guardian_flagged, model_tier, model_output, model_name, translation = False, None, None, None, None
+    model_tier, model_output, model_name, translation = None, None, None, None
     ai_evidence: list[str] = []
     ai_needs: list[str] = []
+    unavailable = False
     if structured is None:
-        guardian, classifier = models or get_models()
-        screen = guardian.screen(reply)
-        guardian_flagged = screen.flagged
-        if guardian_flagged:
-            model_tier, model_name = YELLOW, screen.model_name
-            ai_evidence.append("Guardian flagged this reply; model output hidden, nurse to read")
-        else:
-            res = classifier.classify(reply, question, mother["language"])
-            model_name = res.model_name
-            if res.output is None:
-                model_tier = YELLOW
-                ai_evidence.append(f"Model output unusable ({res.error}); nurse to read")
+        if verdict is None:
+            verdict = run_models(reply, question, mother["language"], classifier)
+        model_name = verdict.model_name
+        if verdict.output is None:
+            model_tier = YELLOW
+            unavailable = verdict.unavailable
+            if unavailable:
+                ai_evidence.append(f"Classifier unavailable ({verdict.error}); nurse to read")
             else:
-                out = res.output
-                model_output = out.model_dump_json()
-                translation = out.translation_en
-                model_tier = out.tier
-                if out.confidence < clinical.min_model_confidence:
-                    model_tier = highest(model_tier, YELLOW)
-                    ai_evidence.append(f"Low model confidence ({out.confidence:.2f}); nurse to read")
-                ai_evidence += [f'"{e}" [model]' for e in out.evidence]
-                ai_needs = out.needs
+                ai_evidence.append(f"Model output unusable ({verdict.error}); nurse to read")
+        else:
+            out = verdict.output
+            model_output = out.model_dump_json()
+            translation = out.translation_en
+            model_tier = out.tier
+            if out.confidence < clinical.min_model_confidence:
+                model_tier = highest(model_tier, YELLOW)
+                ai_evidence.append(f"Low model confidence ({out.confidence:.2f}); nurse to read")
+            label = _evidence_label(model_name)
+            ai_evidence += [f'"{e}" {label}' for e in out.evidence]
+            ai_needs = list(out.needs)
 
     final = highest(rule.tier, epds_tier, model_tier)
 
@@ -145,21 +175,24 @@ def triage_message(
     with transaction(conn):
         cur = conn.execute(
             "INSERT INTO triage_results (message_id, mother_id, detected_language, rule_tier, rule_hits, epds_tier, "
-            "epds_total, guardian_flagged, model_tier, model_output, model_name, final_tier, needs, evidence, "
-            "translation_en, safety_action, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "epds_total, model_tier, model_output, model_name, final_tier, needs, evidence, "
+            "translation_en, safety_action, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (message_id, mother["id"], language, rule.tier,
              json.dumps([h.__dict__ for h in rule.hits], ensure_ascii=False), epds_tier, epds_total,
-             int(guardian_flagged), model_tier, model_output, model_name, final,
+             model_tier, model_output, model_name, final,
              json.dumps(needs), json.dumps(evidence, ensure_ascii=False), translation, action,
              clock.iso(clock.now(conn))))
         triage_id = int(cur.lastrowid)
         audit.record(conn, "system", "reply_triaged", mother["id"], "triage_results", triage_id,
                      final_tier=final, rule_tier=rule.tier, epds_tier=epds_tier, model_tier=model_tier,
-                     guardian_flagged=guardian_flagged, safety_action=action, model=model_name)
+                     safety_action=action, model=model_name)
+        if unavailable:
+            audit.record(conn, "system", "classifier_unavailable", mother["id"], "triage_results", triage_id,
+                         model=model_name, error=verdict.error)
         if final != GREEN:
             escalate(conn, mother["id"], final, _reason(action, needs, epds_total))
 
-    return TriageOutcome(final, action, needs, evidence, epds_total, triage_id)
+    return TriageOutcome(final, action, needs, evidence, epds_total, triage_id, model_name)
 
 
 def _reason(action: str | None, needs: list[str], epds_total: int | None) -> str:

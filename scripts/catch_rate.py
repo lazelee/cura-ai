@@ -5,7 +5,7 @@ A language that misses the bar falls back to the numbered screen plus a nurse ca
 
 Usage:
     python scripts/catch_rate.py                       # rules + whichever AI mode is set (offline by default)
-    CURA_AI_MODE=watsonx python scripts/catch_rate.py  # with Granite on watsonx.ai
+    CURA_AI_MODE=ollama python scripts/catch_rate.py   # with Granite running locally through Ollama
 """
 
 from __future__ import annotations
@@ -19,17 +19,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from cura.config import DATA_DIR, get_settings  # noqa: E402
 from cura.tiers import highest, rank  # noqa: E402
-from cura.triage.models import get_models  # noqa: E402
+from cura.triage.models import get_classifier  # noqa: E402
 from cura.triage.rules import apply_rules  # noqa: E402
 
 TESTSET = DATA_DIR / "testset" / "replies_labelled.csv"
 
 
-def triage_offline_row(reply: str, language: str, models) -> str:
+def triage_offline_row(reply: str, language: str, classifier) -> str:
     rule = apply_rules(reply)
-    guardian, classifier = models
-    if guardian.screen(reply).flagged:
-        return highest(rule.tier, "yellow")
     res = classifier.classify(reply, "(message sent any time)", language)
     model_tier = "yellow" if res.output is None else res.output.tier
     if res.output is not None and res.output.confidence < get_settings().clinical.min_model_confidence:
@@ -38,12 +35,12 @@ def triage_offline_row(reply: str, language: str, models) -> str:
 
 
 def main() -> int:
-    models = get_models()
+    classifier = get_classifier()
     rows = list(csv.DictReader(open(TESTSET, encoding="utf-8")))
     by_lang: dict[str, dict] = defaultdict(lambda: {"red": 0, "red_caught": 0, "total": 0, "exact": 0,
                                                     "under": [], "over": 0})
     for row in rows:
-        got = triage_offline_row(row["reply"], row["language"], models)
+        got = triage_offline_row(row["reply"], row["language"], classifier)
         stats = by_lang[row["language"]]
         stats["total"] += 1
         stats["exact"] += got == row["expected_tier"]
@@ -55,7 +52,7 @@ def main() -> int:
         elif rank(got) > rank(row["expected_tier"]):
             stats["over"] += 1
 
-    print(f"Test set: {len(rows)} labelled replies. Model: {type(models[1]).__name__}\n")
+    print(f"Test set: {len(rows)} labelled replies. Model: {classifier.model_name}\n")
     print(f"{'Language':<9}{'Red caught':>12}{'Exact tier':>12}{'Under-triaged':>15}{'Over-triaged':>14}")
     all_ok = True
     for lang, s in sorted(by_lang.items()):

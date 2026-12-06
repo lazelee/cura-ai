@@ -75,7 +75,7 @@ def offline_summary(f: dict) -> str:
     if concerning:
         r = concerning[0]
         lines.append(f"Her words ({r['date']}): \"{r['text']}\"" +
-                     (f" (English: \"{r['translation_en']}\")" if r["translation_en"] else ""))
+                     (f" (Machine translation (Granite): \"{r['translation_en']}\")" if r["translation_en"] else ""))
     lines.append(f"Check-ins answered: {f['checkins_completed']} of {f['checkins_sent']}.")
     lines.append("Ask about: how she is feeling now, sleep and eating, support at home, and any danger signs.")
     return "\n".join(lines)
@@ -90,12 +90,12 @@ def precall_summary(conn: sqlite3.Connection, mother_id: str, actor: str = "syst
     facts = precall_facts(conn, mother_id)
     settings = get_settings()
     text, source = offline_summary(facts), "template"
-    if settings.ai_mode == "watsonx":
+    if settings.ai_mode == "ollama":
         try:
-            from .watsonx import WatsonxClient
-            text = WatsonxClient(settings).chat(settings.watsonx_classifier_model, SUMMARY_PROMPT,
-                                                json.dumps(facts, ensure_ascii=False), max_tokens=350)
-            source = settings.watsonx_classifier_model
+            from . import ollama
+            text = ollama.chat(settings.ollama_model, SUMMARY_PROMPT, json.dumps(facts, ensure_ascii=False),
+                               settings=settings).strip()
+            source = settings.model_name
         except Exception:
             pass  # fall back to the template note; the facts are the same
     audit.record(conn, actor, "summary_generated", mother_id, source=source)

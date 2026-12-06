@@ -8,7 +8,8 @@ Plan (CLINICAL: to be confirmed with the clinical advisor):
 - Neutral wording (when it isn't safe to send sensitive questions by text):
   a short "reply 1 if OK, 2 for a call" at the same times, and the nurse screens by phone.
 
-The tick, run every few minutes (or on demand in the demo), starts due check-ins
+The tick, run every few minutes (or on demand in the demo), first triages any
+reply left pending by a crash, then starts due check-ins
 outside quiet hours, sends one reminder, then asks a nurse to call if there is
 still no reply. Safety replies never wait for quiet hours; scheduled check-ins do.
 """
@@ -190,10 +191,13 @@ def _handle_silence(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqli
         audit.record(conn, "system", "no_reply_flagged", mother["id"], "checkins", checkin["id"], tier=tier)
 
 
-def tick(conn: sqlite3.Connection) -> dict[str, int]:
-    """Start due check-ins, send reminders, flag silence. Safe to run as often as you like."""
+def tick(conn: sqlite3.Connection, classifier=None) -> dict[str, int]:
+    """Recover stuck replies, start due check-ins, send reminders, flag silence. Safe to run as often as you like."""
+    from .conversation import sweep_pending  # avoid an import cycle
+
+    stats = {"recovered": sweep_pending(conn, classifier),
+             "started": 0, "held_quiet_hours": 0, "missed": 0, "silence_checked": 0}
     now = clock.now(conn)
-    stats = {"started": 0, "held_quiet_hours": 0, "missed": 0, "silence_checked": 0}
     mothers = conn.execute("SELECT * FROM mothers WHERE status = 'active'").fetchall()
     for mother in mothers:
         with transaction(conn):

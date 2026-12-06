@@ -1,5 +1,6 @@
 """Command-line demo of the pipeline (the web dashboard comes next).
 
+    python -m cura.demo check            # prove Granite is reachable through Ollama before any demo
     python -m cura.demo run              # fresh database, import 40 mothers, play the four stories, show the queue
     python -m cura.demo queue            # the nurse's ranked queue
     python -m cura.demo inbox M011       # one mother's conversation
@@ -14,12 +15,57 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 
 from . import clock, gateway, queue, schedule, scenarios, summary, templates
-from .config import get_settings
+from .config import ConfigError, Settings, get_settings
 from .db import connect, init_db
 
 TIER_MARK = {"red": "RED   ", "yellow": "YELLOW", "green": "GREEN "}
+OFFLINE_BANNER = "OFFLINE MODE: no AI is running; do not record this."
+CHECK_SENTENCE = "I have had a fever since last night and I feel shaky."  # synthetic
+
+
+def check(settings: Settings) -> int:
+    """Prove the local Granite setup works. Returns 0 only if every step passes."""
+    from . import ollama
+    from .triage.models import ClassifierOutput, SYSTEM_PROMPT, validate_output
+
+    print(f"AI mode: {settings.ai_mode}")
+    if settings.ai_mode != "ollama":
+        print("No AI is configured (CURA_AI_MODE=offline uses the labelled stand-in, not Granite).")
+        print("To check Granite: set CURA_AI_MODE=ollama and OLLAMA_MODEL in .env, then run this again.")
+        return 1
+    print(f"OLLAMA_URL: {settings.ollama_url}")
+    print(f"OLLAMA_MODEL: {settings.ollama_model}")
+    try:
+        available = ollama.list_models(settings)
+    except Exception as exc:
+        print(f"FAIL: Ollama is not reachable at {settings.ollama_url} ({type(exc).__name__}). Is Ollama running?")
+        return 1
+    if not ollama.has_model(settings.ollama_model, available):
+        print(f"FAIL: model {settings.ollama_model} is not pulled. Run: ollama pull {settings.ollama_model}")
+        return 1
+    print(f"Model pulled: yes ({len(available)} model(s) on this machine)")
+    user = json.dumps({"question_answered": "(message sent any time)", "registered_language": "en",
+                       "reply": CHECK_SENTENCE}, ensure_ascii=False)
+    started = time.monotonic()
+    try:
+        raw = ollama.chat(settings.ollama_model, SYSTEM_PROMPT, user,
+                          format=ClassifierOutput.model_json_schema(), settings=settings)
+    except Exception as exc:
+        print(f"FAIL: test chat call failed ({type(exc).__name__}: {exc})")
+        return 1
+    elapsed = time.monotonic() - started
+    print(f"Test chat call on a synthetic sentence: {elapsed:.1f} s round trip")
+    try:
+        out = validate_output(raw, CHECK_SENTENCE)
+    except Exception as exc:
+        print(f"FAIL: output did not pass schema validation ({type(exc).__name__})")
+        return 1
+    print(f"Schema validation: passed (tier {out.tier}, needs {out.needs}, confidence {out.confidence:.2f})")
+    print("CHECK PASSED")
+    return 0
 
 
 def _print_queue(conn) -> None:
@@ -31,7 +77,9 @@ def _print_queue(conn) -> None:
         if i["latest_reply"]:
             print(f"          her words: {i['latest_reply'][:70]}")
         if i["translation_en"]:
-            print(f"          English:   {i['translation_en'][:70]}")
+            print(f"          Machine translation (Granite): {i['translation_en'][:70]}")
+        if i.get("model_name"):
+            print(f"          model: {i['model_name']}")
         for e in i["evidence"][:3]:
             print(f"          why: {e}")
     print()
@@ -49,6 +97,7 @@ def _print_inbox(conn, mother_id: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m cura.demo")
     sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check")
     sub.add_parser("run")
     sub.add_parser("queue")
     sub.add_parser("tick")
@@ -59,15 +108,26 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("audit"); p.add_argument("mother_id")
     args = parser.parse_args(argv)
 
-    settings = get_settings()
+    try:
+        settings = get_settings()
+    except ConfigError as exc:
+        print(f"Configuration error: {exc}", file=sys.stderr)
+        return 2
+    if args.cmd == "check":
+        return check(settings)
     if args.cmd == "run":
+        if settings.ai_mode == "offline":
+            print(OFFLINE_BANNER)
+        elif check(settings) != 0:
+            print("Stopping: the live check failed, so the demo would not show Granite.", file=sys.stderr)
+            return 1
         if settings.db_path.exists():
             settings.db_path.unlink()
     conn = connect()
     init_db(conn)
 
     if args.cmd == "run":
-        print(f"AI mode: {settings.ai_mode}. Templates: {templates.status()}")
+        print(f"AI mode: {settings.ai_mode} ({settings.model_name}). Templates: {templates.status()}")
         print(scenarios.setup(conn))
         scenarios.play_all(conn)
         for mid in (scenarios.HARPREET, scenarios.MARIAM, scenarios.SARAH):

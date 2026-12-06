@@ -2,26 +2,42 @@
 
 The aim is a calm, short conversation:
 - one question at a time, answered with a number or in her own words;
-- if she writes in her own words instead of a number, we read it (rules, then AI)
+- if she writes in her own words instead of a number, we read it (rules and AI)
   and only then gently re-ask the question;
 - danger signs or self-harm get the fixed emergency or 9-8-8 message within
   seconds, and we stop asking questions;
 - every check-in ends with a clear next step: thanks, "your nurse will read
   this", or "your nurse will call you".
+
+How one inbound message is handled (so that nothing is lost if we crash):
+1. gateway.receive stores it as 'pending', with the active check-in and step, and commits.
+2. We read the active check-in and step (no transaction) and parse the reply.
+3. Free text goes to the classifier (run_models) outside any transaction.
+4. One transaction: re-read the check-in (if it moved on, the reply is read as
+   free text sent at any time), write the triage result, audit entry, escalation
+   and any safety message, and mark the message 'done'.
+5. A second transaction runs the conversation step (next question, or closing).
+STOP, invalid-number reprompts and "0" to the open question are marked 'skipped'.
+The scheduler tick sweeps 'pending' messages older than 5 minutes (steps 3-4 only).
 """
 
 from __future__ import annotations
 
 import sqlite3
+from datetime import timedelta
 
 from . import audit, clock, gateway, templates
 from .db import transaction
 from .schedule import STEPS, send_step, step_prompt
 from .tiers import GREEN, RED, YELLOW, highest
 from .triage.normalize import parse_numbers, parse_single_option
-from .triage.pipeline import Structured, TriageOutcome, triage_message
+from .triage.pipeline import ModelVerdict, Structured, TriageOutcome, run_models, triage_message
 
 IMMEDIATE = {"crisis": "crisis", "emergency": "emergency"}
+
+ANY_TIME_QUESTION = "(message sent any time)"
+AFTER_STOP_QUESTION = "(message after STOP)"
+SWEEP_AFTER = timedelta(minutes=5)
 
 
 def _active_checkin(conn: sqlite3.Connection, mother_id: str) -> sqlite3.Row | None:
@@ -29,14 +45,26 @@ def _active_checkin(conn: sqlite3.Connection, mother_id: str) -> sqlite3.Row | N
                         (mother_id,)).fetchone()
 
 
-def _question_text(conn, mother, checkin, step) -> str:
+def _current_step(checkin: sqlite3.Row | None) -> str | None:
+    return STEPS[checkin["kind"]][checkin["current_step"]] if checkin else None
+
+
+def _question_text(mother, checkin, step) -> str:
     """The English question, for the classifier's context (never shown to her)."""
+    if checkin is None or step is None:
+        return ANY_TIME_QUESTION
     return step_prompt(checkin, step, "en", mother["first_name"])[1]
 
 
-def _parse(step: str, body: str) -> tuple[Structured | None, bool]:
+def _set_status(conn: sqlite3.Connection, message_id: int, status: str) -> None:
+    conn.execute("UPDATE messages SET triage_status = ? WHERE id = ?", (status, message_id))
+
+
+def _parse(step: str | None, body: str) -> tuple[Structured | None, bool]:
     """Returns (structured answer or None, looked_like_a_number)."""
     looks_numeric = parse_numbers(body, range(0, 100)) is not None
+    if step is None:
+        return None, False
     if step == "danger_signs":
         codes = parse_numbers(body, range(0, 7))
         if codes is not None:
@@ -71,14 +99,16 @@ def _checkin_summary(conn: sqlite3.Connection, checkin_id: int) -> tuple[str, se
     return highest(*[r["final_tier"] for r in rows]), {r["safety_action"] for r in rows if r["safety_action"]}
 
 
-def _finish(conn, mother, checkin, ended_early: bool, reply_key: str | None = None) -> None:
-    now = clock.iso(clock.now(conn))
-    conn.execute("UPDATE checkins SET status = 'completed', completed_at = ? WHERE id = ?", (now, checkin["id"]))
+def _complete(conn, mother, checkin, ended_early: bool) -> None:
+    conn.execute("UPDATE checkins SET status = 'completed', completed_at = ? WHERE id = ?",
+                 (clock.iso(clock.now(conn)), checkin["id"]))
     audit.record(conn, "system", "checkin_completed", mother["id"], "checkins", checkin["id"], ended_early=ended_early)
-    if reply_key is None:
-        tier, actions = _checkin_summary(conn, checkin["id"])
-        reply_key = _closing_key(mother, tier, actions)
-    gateway.send_template(conn, mother, reply_key, checkin["id"])
+
+
+def _finish(conn, mother, checkin, ended_early: bool) -> None:
+    _complete(conn, mother, checkin, ended_early)
+    tier, actions = _checkin_summary(conn, checkin["id"])
+    gateway.send_template(conn, mother, _closing_key(mother, tier, actions), checkin["id"])
 
 
 def _send_safety(conn, mother, outcome: TriageOutcome, checkin_id: int | None) -> None:
@@ -86,74 +116,157 @@ def _send_safety(conn, mother, outcome: TriageOutcome, checkin_id: int | None) -
     audit.record(conn, "system", "safety_reply_sent", mother["id"], kind=outcome.safety_action)
 
 
-def handle_inbound(conn: sqlite3.Connection, mother: sqlite3.Row, message_id: int, body: str) -> TriageOutcome | None:
-    if gateway.is_stop(body):
-        gateway.stop(conn, mother)
-        return None
-    if mother["status"] == "stopped":
-        # She opted out but wrote anyway: read it so nothing urgent is missed, but only
-        # reply if it is an emergency or crisis. Otherwise her nurse follows up.
-        with transaction(conn):
-            outcome = triage_message(conn, mother, message_id, body, question="(message after STOP)")
-            if outcome.safety_action in IMMEDIATE:
-                _send_safety(conn, mother, outcome, None)
-        return outcome
+class _CheckinMoved(Exception):
+    """The check-in moved on while a numbered answer was being read: re-read it as free text."""
 
+
+def _triage_step(conn, mother, message_id: int, body: str, checkin, step, structured,
+                 verdict: ModelVerdict | None) -> tuple[TriageOutcome, sqlite3.Row | None]:
+    """Step 4: one transaction for the triage row, audit, escalation and safety message."""
     with transaction(conn):
-        checkin = _active_checkin(conn, mother["id"])
-        conn.execute("UPDATE messages SET checkin_id = ? WHERE id = ?",
-                     (checkin["id"] if checkin else None, message_id))
+        if checkin is not None:
+            current = _active_checkin(conn, mother["id"])
+            if current is None or current["id"] != checkin["id"] or current["current_step"] != checkin["current_step"]:
+                if verdict is None:
+                    raise _CheckinMoved()
+                checkin, step, structured = None, None, None   # read as a message sent any time
+        conn.execute("UPDATE messages SET checkin_id = ?, step_key = ? WHERE id = ?",
+                     (checkin["id"] if checkin else None, step, message_id))
+        outcome = triage_message(conn, mother, message_id, body,
+                                 question=_question_text(mother, checkin, step),
+                                 checkin_id=checkin["id"] if checkin else None,
+                                 structured=structured, verdict=verdict)
+        if outcome.safety_action in IMMEDIATE:
+            _send_safety(conn, mother, outcome, checkin["id"] if checkin else None)
+        _set_status(conn, message_id, "done")
+    return outcome, checkin
 
+
+def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageOutcome) -> None:
+    """Step 5: what she hears next. A crash here never loses the triage or safety message."""
+    with transaction(conn):
         if checkin is None:
-            outcome = triage_message(conn, mother, message_id, body, question="(message sent any time)")
-            if outcome.safety_action in IMMEDIATE:
-                _send_safety(conn, mother, outcome, None)
-            else:
+            if outcome.safety_action not in IMMEDIATE:
                 key = _closing_key(mother, outcome.final_tier, {outcome.safety_action} - {None})
                 gateway.send_template(conn, mother, "ack_review" if key == "thanks" else key)
-            return outcome
-
-        steps = STEPS[checkin["kind"]]
-        step = steps[checkin["current_step"]]
-        conn.execute("UPDATE messages SET step_key = ? WHERE id = ?", (step, message_id))
-        structured, looked_numeric = _parse(step, body)
-
-        if structured is None and looked_numeric:
-            # A number that isn't one of the choices: just ask again, kindly.
-            audit.record(conn, "system", "answer_not_understood", mother["id"], "checkins", checkin["id"], step=step)
-            send_step(conn, mother, checkin, prefix=templates.render("reprompt", mother["language"]))
-            return None
-
-        if structured is not None and structured.nothing_else:
-            outcome = TriageOutcome(GREEN, None)
-        else:
-            outcome = triage_message(conn, mother, message_id, body,
-                                     question=_question_text(conn, mother, checkin, step),
-                                     checkin_id=checkin["id"], structured=structured)
-
+            return
+        current = conn.execute("SELECT * FROM checkins WHERE id = ?", (checkin["id"],)).fetchone()
+        if current["status"] != "active" or current["current_step"] != checkin["current_step"]:
+            return  # something else moved the check-in on; don't ask twice
         if outcome.safety_action in IMMEDIATE:
-            _send_safety(conn, mother, outcome, checkin["id"])
-            conn.execute("UPDATE checkins SET status = 'completed', completed_at = ? WHERE id = ?",
-                         (clock.iso(clock.now(conn)), checkin["id"]))
-            audit.record(conn, "system", "checkin_completed", mother["id"], "checkins", checkin["id"],
-                         ended_early=True)
-            return outcome
-
+            _complete(conn, mother, current, ended_early=True)
+            return
         if structured is None and step != "open_question":
             # She wrote in her own words where we asked for a number.
             if outcome.final_tier == RED:
-                _finish(conn, mother, checkin, ended_early=True)
+                _finish(conn, mother, current, ended_early=True)
             else:
-                send_step(conn, mother, checkin,
-                          prefix=templates.render("reprompt_after_text", mother["language"]))
-            return outcome
-
+                send_step(conn, mother, current, prefix=templates.render("reprompt_after_text", mother["language"]))
+            return
         # An answer to this question: move to the next one, or finish.
-        next_step = checkin["current_step"] + 1
-        if next_step >= len(steps):
-            _finish(conn, mother, checkin, ended_early=False)
+        next_step = current["current_step"] + 1
+        if next_step >= len(STEPS[current["kind"]]):
+            _finish(conn, mother, current, ended_early=False)
         else:
-            conn.execute("UPDATE checkins SET current_step = ? WHERE id = ?", (next_step, checkin["id"]))
-            checkin = conn.execute("SELECT * FROM checkins WHERE id = ?", (checkin["id"],)).fetchone()
-            send_step(conn, mother, checkin)
+            conn.execute("UPDATE checkins SET current_step = ? WHERE id = ?", (next_step, current["id"]))
+            send_step(conn, mother, conn.execute("SELECT * FROM checkins WHERE id = ?", (current["id"],)).fetchone())
+
+
+def handle_inbound(conn: sqlite3.Connection, mother: sqlite3.Row, message_id: int, body: str,
+                   classifier=None) -> TriageOutcome | None:
+    if gateway.is_stop(body):
+        with transaction(conn):
+            gateway.stop(conn, mother)
+            _set_status(conn, message_id, "skipped")
+        return None
+    mother = conn.execute("SELECT * FROM mothers WHERE id = ?", (mother["id"],)).fetchone()
+    language = mother["language"]
+
+    if mother["status"] == "stopped":
+        # She opted out but wrote anyway: read it so nothing urgent is missed, but only
+        # reply if it is an emergency or crisis. Otherwise her nurse follows up.
+        verdict = run_models(body, AFTER_STOP_QUESTION, language, classifier)
+        with transaction(conn):
+            outcome = triage_message(conn, mother, message_id, body, question=AFTER_STOP_QUESTION, verdict=verdict)
+            if outcome.safety_action in IMMEDIATE:
+                _send_safety(conn, mother, outcome, None)
+            _set_status(conn, message_id, "done")
         return outcome
+
+    # Step 2: read the check-in and step, then parse. No transaction yet.
+    checkin = _active_checkin(conn, mother["id"])
+    step = _current_step(checkin)
+    structured, looked_numeric = _parse(step, body)
+
+    if checkin is not None and structured is None and looked_numeric:
+        # A number that isn't one of the choices: just ask again, kindly.
+        with transaction(conn):
+            audit.record(conn, "system", "answer_not_understood", mother["id"], "checkins", checkin["id"], step=step)
+            send_step(conn, mother, checkin, prefix=templates.render("reprompt", language))
+            _set_status(conn, message_id, "skipped")
+        return None
+
+    if structured is not None and structured.nothing_else:
+        with transaction(conn):
+            _set_status(conn, message_id, "skipped")
+        outcome = TriageOutcome(GREEN, None)
+        _conversation_step(conn, mother, checkin, step, structured, outcome)
+        return outcome
+
+    # Step 3: the classifier, outside any transaction (a local model can take seconds).
+    verdict = None
+    if structured is None:
+        verdict = run_models(body, _question_text(mother, checkin, step), language, classifier)
+
+    # Step 4.
+    try:
+        outcome, checkin = _triage_step(conn, mother, message_id, body, checkin, step, structured, verdict)
+    except _CheckinMoved:
+        verdict = run_models(body, ANY_TIME_QUESTION, language, classifier)
+        outcome, checkin = _triage_step(conn, mother, message_id, body, None, None, None, verdict)
+    if checkin is None:
+        step, structured = None, None
+
+    # Step 5.
+    _conversation_step(conn, mother, checkin, step, structured, outcome)
+    return outcome
+
+
+def recover_pending(conn: sqlite3.Connection, message: sqlite3.Row, classifier=None) -> TriageOutcome | None:
+    """Triage a message that was stored but never triaged (steps 3-4 only, never step 5)."""
+    mother = conn.execute("SELECT * FROM mothers WHERE id = ?", (message["mother_id"],)).fetchone()
+    body, step = message["body"], message["step_key"]
+    if gateway.is_stop(body):
+        with transaction(conn):
+            if mother["status"] != "stopped":
+                gateway.stop(conn, mother)
+            _set_status(conn, message["id"], "skipped")
+        return None
+    structured, looked_numeric = _parse(step, body)
+    if (structured is not None and structured.nothing_else) or (structured is None and looked_numeric):
+        with transaction(conn):
+            _set_status(conn, message["id"], "skipped")
+        return None
+    checkin = (conn.execute("SELECT * FROM checkins WHERE id = ?", (message["checkin_id"],)).fetchone()
+               if message["checkin_id"] else None)
+    question = _question_text(mother, checkin, step) if mother["status"] != "stopped" else AFTER_STOP_QUESTION
+    verdict = run_models(body, question, mother["language"], classifier) if structured is None else None
+    with transaction(conn):
+        outcome = triage_message(conn, mother, message["id"], body, question=question,
+                                 checkin_id=message["checkin_id"], structured=structured, verdict=verdict)
+        if outcome.safety_action in IMMEDIATE:
+            _send_safety(conn, mother, outcome, message["checkin_id"])
+        _set_status(conn, message["id"], "done")
+        audit.record(conn, "system", "triage_recovered", mother["id"], "messages", message["id"],
+                     final_tier=outcome.final_tier, safety_action=outcome.safety_action)
+    return outcome
+
+
+def sweep_pending(conn: sqlite3.Connection, classifier=None) -> int:
+    """Recover inbound messages left 'pending' for more than 5 minutes. Run by the scheduler tick."""
+    cutoff = clock.iso(clock.now(conn) - SWEEP_AFTER)
+    rows = conn.execute("SELECT * FROM messages WHERE direction = 'in' AND triage_status = 'pending' "
+                        "AND created_at <= ? ORDER BY id", (cutoff,)).fetchall()
+    for row in rows:
+        recover_pending(conn, row, classifier)
+    return len(rows)

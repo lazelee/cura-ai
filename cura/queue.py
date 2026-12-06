@@ -80,6 +80,7 @@ def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
             "waiting_since": row["escalated_at"],
             "latest_reply": _display_reply(latest) if latest else None,
             "translation_en": latest["translation_en"] if latest else None,
+            "model_name": latest["model_name"] if latest else None,
             "evidence": evidence,
             "safety_action": max(actions, key=lambda a: ACTION_PRIORITY.get(a, 0)) if actions else None,
         })

@@ -6,7 +6,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-os.environ["CURA_AI_MODE"] = "offline"  # tests never call watsonx.ai
+os.environ["CURA_AI_MODE"] = "offline"  # tests never call a live model
 
 from cura import clock, scenarios  # noqa: E402
 from cura.db import connect, init_db  # noqa: E402

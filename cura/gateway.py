@@ -27,11 +27,11 @@ def is_stop(body: str) -> bool:
 
 def _store(conn: sqlite3.Connection, mother_id: str, direction: str, body: str, language: str,
            status: str, checkin_id: int | None = None, template_key: str | None = None,
-           step_key: str | None = None) -> int:
+           step_key: str | None = None, triage_status: str | None = None) -> int:
     cur = conn.execute(
-        "INSERT INTO messages (mother_id, checkin_id, direction, template_key, step_key, body, language, status, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (mother_id, checkin_id, direction, template_key, step_key, body, language, status,
+        "INSERT INTO messages (mother_id, checkin_id, direction, template_key, step_key, body, language, status, "
+        "triage_status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (mother_id, checkin_id, direction, template_key, step_key, body, language, status, triage_status,
          clock.iso(clock.now(conn))),
     )
     return int(cur.lastrowid)
@@ -58,18 +58,27 @@ def find_mother_by_phone(conn: sqlite3.Connection, phone: str) -> sqlite3.Row | 
     return conn.execute("SELECT * FROM mothers WHERE phone = ?", (phone,)).fetchone()
 
 
-def receive(conn: sqlite3.Connection, phone: str, body: str) -> int | None:
-    """Store an inbound text and hand it to the conversation handler. Returns the message id."""
+def receive(conn: sqlite3.Connection, phone: str, body: str, classifier=None) -> int | None:
+    """Store an inbound text, commit, then hand it to the conversation handler. Returns the message id.
+
+    The message is committed as 'pending' first, with the check-in and step it
+    answers, so a crash later never loses it: the scheduler tick sweeps it up.
+    """
     from .conversation import handle_inbound  # avoid an import cycle
+    from .schedule import STEPS
 
     mother = find_mother_by_phone(conn, phone)
     if mother is None:
         audit.record(conn, "system", "unknown_sender")  # no number, no content
         return None
     with transaction(conn):
-        message_id = _store(conn, mother["id"], "in", body, mother["language"], "received")
+        checkin = conn.execute("SELECT * FROM checkins WHERE mother_id = ? AND status = 'active' "
+                               "AND kind != 'welcome'", (mother["id"],)).fetchone()
+        step = STEPS[checkin["kind"]][checkin["current_step"]] if checkin else None
+        message_id = _store(conn, mother["id"], "in", body, mother["language"], "received",
+                            checkin["id"] if checkin else None, step_key=step, triage_status="pending")
         audit.record(conn, "system", "message_received", mother["id"], "messages", message_id)
-    handle_inbound(conn, mother, message_id, body)
+    handle_inbound(conn, mother, message_id, body, classifier=classifier)
     return message_id
 
 
@@ -82,4 +91,4 @@ def stop(conn: sqlite3.Connection, mother: sqlite3.Row, actor: str = "mother") -
             (mother["id"],),
         )
         audit.record(conn, actor, "opted_out", mother["id"])
-    send_template(conn, mother, "stopped")
+        send_template(conn, mother, "stopped")

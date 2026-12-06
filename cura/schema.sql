@@ -67,8 +67,10 @@ CREATE TABLE IF NOT EXISTS messages (
     body                TEXT NOT NULL,
     language            TEXT NOT NULL,
     status              TEXT NOT NULL,          -- sent, received, failed
+    triage_status       TEXT,                   -- inbound only: pending, done, skipped
     created_at          TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS messages_pending ON messages (triage_status) WHERE triage_status = 'pending';
 
 CREATE TABLE IF NOT EXISTS epds_answers (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,

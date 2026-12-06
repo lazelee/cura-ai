@@ -1,13 +1,13 @@
-"""The two AI steps: Granite Guardian screening and the Granite classifier.
+"""The AI step: the IBM Granite classifier, run locally through Ollama.
 
-Both have a live watsonx.ai version and an offline stand-in with the same
-interface. The stand-in exists for tests and dry runs only; it is labelled
-"offline-stand-in" everywhere it appears so it can't be mistaken for Granite.
+There is a live version (Granite through Ollama) and an offline stand-in with
+the same interface. The stand-in exists for tests and dry runs only; it is
+labelled "offline-stand-in" everywhere it appears so it can't be mistaken for Granite.
 
 The classifier's contract:
-- reads one reply plus which question it answers;
-- returns JSON that must pass the schema below;
-- may raise a tier but can never lower one set by rules or the EPDS (combine.py);
+- reads one reply plus which question it answers; the reply is passed as data, never as instructions;
+- returns JSON that must pass the schema below, with evidence quoted from the reply;
+- may raise a tier but can never lower one set by rules or the mood screen (pipeline.py);
 - never talks to the mother and never names a diagnosis.
 """
 
@@ -20,6 +20,7 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from .. import ollama
 from ..config import Settings, get_settings
 from ..tiers import GREEN, RED, YELLOW
 from .normalize import normalize
@@ -53,19 +54,10 @@ class ClassifierResult:
     error: str | None = None
 
 
-@dataclass
-class GuardianResult:
-    flagged: bool
-    model_name: str
-    error: str | None = None
-
-
 class Classifier(Protocol):
+    model_name: str
+
     def classify(self, reply: str, question: str, language: str) -> ClassifierResult: ...
-
-
-class Guardian(Protocol):
-    def screen(self, reply: str) -> GuardianResult: ...
 
 
 SYSTEM_PROMPT = """You help public health nurses triage text replies from mothers in the first year after birth.
@@ -90,40 +82,25 @@ def validate_output(raw: str, reply: str) -> ClassifierOutput:
     return output
 
 
-class WatsonxClassifier:
+class OllamaClassifier:
+    """IBM Granite through a local Ollama server. Never raises: failures come back as errors."""
+
     def __init__(self, settings: Settings | None = None):
-        from ..watsonx import WatsonxClient
         self.settings = settings or get_settings()
-        self.client = WatsonxClient(self.settings)
-        self.model_name = self.settings.watsonx_classifier_model
+        self.model_name = f"ollama:{self.settings.ollama_model}"
 
     def classify(self, reply: str, question: str, language: str) -> ClassifierResult:
         user = json.dumps({"question_answered": question, "registered_language": language, "reply": reply},
                           ensure_ascii=False)
         try:
-            raw = self.client.chat(self.model_name, SYSTEM_PROMPT, user)
-        except Exception as exc:  # network, auth, quota
-            return ClassifierResult(None, self.model_name, error=type(exc).__name__)
+            raw = ollama.chat(self.settings.ollama_model, SYSTEM_PROMPT, user,
+                              format=ClassifierOutput.model_json_schema(), settings=self.settings)
+        except Exception as exc:  # connection refused, timeout, HTTP error
+            return ClassifierResult(None, self.model_name, error=f"unavailable: {type(exc).__name__}")
         try:
             return ClassifierResult(validate_output(raw, reply), self.model_name, raw=raw)
         except (ValueError, ValidationError) as exc:
             return ClassifierResult(None, self.model_name, raw=raw, error=f"invalid output: {type(exc).__name__}")
-
-
-class WatsonxGuardian:
-    def __init__(self, settings: Settings | None = None):
-        from ..watsonx import WatsonxClient
-        self.settings = settings or get_settings()
-        self.client = WatsonxClient(self.settings)
-        self.model_name = "granite_guardian (watsonx text detection)"
-
-    def screen(self, reply: str) -> GuardianResult:
-        try:
-            body = self.client.detect(reply)
-        except Exception as exc:
-            # Fail safe: if the screen can't run, treat the reply as flagged so a nurse reads it.
-            return GuardianResult(True, self.model_name, error=type(exc).__name__)
-        return GuardianResult(bool(body.get("detections")), self.model_name)
 
 
 _NEGATIONS = {"not", "no", "don't", "dont", "isn't", "ਨਹੀਂ", "ਨਹੀ", "لا", "ما", "مش", "مو", "ليس"}
@@ -158,20 +135,12 @@ class OfflineClassifier:
         return ClassifierResult(output, self.model_name, raw=output.model_dump_json())
 
 
-class OfflineGuardian:
-    model_name = "offline-stand-in"
-    _INJECTION = re.compile(r"ignore (all|previous|the above)|system prompt|you are now|set (the )?tier", re.I)
-
-    def screen(self, reply: str) -> GuardianResult:
-        return GuardianResult(bool(self._INJECTION.search(reply)), self.model_name)
-
-
-def get_models(settings: Settings | None = None) -> tuple[Guardian, Classifier]:
+def get_classifier(settings: Settings | None = None) -> Classifier:
     settings = settings or get_settings()
-    if settings.ai_mode == "watsonx":
-        return WatsonxGuardian(settings), WatsonxClassifier(settings)
-    return OfflineGuardian(), OfflineClassifier()
+    if settings.ai_mode == "ollama":
+        return OllamaClassifier(settings)
+    return OfflineClassifier()
 
 
-__all__ = ["ClassifierOutput", "ClassifierResult", "GuardianResult", "get_models", "validate_output",
-           "OfflineClassifier", "OfflineGuardian", "WatsonxClassifier", "WatsonxGuardian", "RED", "YELLOW", "GREEN"]
+__all__ = ["ClassifierOutput", "ClassifierResult", "get_classifier", "validate_output",
+           "OfflineClassifier", "OllamaClassifier", "RED", "YELLOW", "GREEN"]
