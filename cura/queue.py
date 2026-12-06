@@ -50,6 +50,26 @@ def escalate(conn: sqlite3.Connection, mother_id: str, tier: str, reason: str) -
         return int(item["id"])
 
 
+FYI_REASON = "FYI: message sent outside a check-in"
+PHONE_SCREEN_REASON = "Phone screen due (neutral mode)"
+
+
+def open_fyi(conn: sqlite3.Connection, mother_id: str) -> int | None:
+    """A green message sent outside a check-in: open a green FYI item so a nurse reads it.
+
+    The only way a green item is ever opened. If she already has an open item, it shows there.
+    """
+    now = clock.iso(clock.now(conn))
+    with transaction(conn):
+        if open_item(conn, mother_id) is not None:
+            return None
+        cur = conn.execute(
+            "INSERT INTO queue_items (mother_id, tier, reason, opened_at, escalated_at) VALUES (?, ?, ?, ?, ?)",
+            (mother_id, GREEN, FYI_REASON, now, now))
+        audit.record(conn, "system", "queue_opened", mother_id, "queue_items", cur.lastrowid, tier=GREEN)
+        return int(cur.lastrowid)
+
+
 def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
     """Open items, most urgent first, then longest waiting. Includes the evidence a nurse needs."""
     rows = conn.execute(
@@ -61,8 +81,9 @@ def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
     for row in rows:
         results = conn.execute(
             "SELECT t.*, msg.body, msg.step_key FROM triage_results t JOIN messages msg ON msg.id = t.message_id "
-            "WHERE t.mother_id = ? AND t.final_tier != 'green' AND t.created_at >= ? ORDER BY t.id DESC",
-            (row["mother_id"], row["opened_at"])).fetchall()
+            "WHERE t.mother_id = ? AND (t.final_tier != 'green' OR ? = 'green') AND t.created_at >= ? "
+            "ORDER BY t.id DESC",
+            (row["mother_id"], row["tier"], row["opened_at"])).fetchall()
         latest = results[0] if results else None
         evidence: list[str] = []
         for r in results:

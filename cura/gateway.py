@@ -14,8 +14,10 @@ Rules this module enforces:
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
+from datetime import timedelta
 
 from . import audit, clock, templates
 from .db import transaction
@@ -129,7 +131,7 @@ def receive(conn: sqlite3.Connection, phone: str, body: str, classifier=None) ->
 
     mother = find_mother_by_phone(conn, phone)
     if mother is None:
-        audit.record(conn, "system", "unknown_sender")  # no number, no content
+        receive_unknown(conn, phone, body)
         return None
     with transaction(conn):
         checkin = conn.execute("SELECT * FROM checkins WHERE mother_id = ? AND status = 'active' "
@@ -152,3 +154,52 @@ def stop(conn: sqlite3.Connection, mother: sqlite3.Row, actor: str = "mother") -
         )
         audit.record(conn, actor, "opted_out", mother["id"])
         send_template(conn, mother, "stopped")
+
+
+# Texts from numbers that are not in the registry.
+UNKNOWN_SAFETY_EVERY = timedelta(hours=1)     # each neutral safety message, per number
+UNKNOWN_REPLY_EVERY = timedelta(hours=24)     # the "automated number" reply, per number
+_CHINESE = re.compile(r"[\u3400-\u9fff]")
+
+
+def _sent_to_unknown(conn: sqlite3.Connection, phone: str, key: str, since) -> bool:
+    rows = conn.execute("SELECT replies FROM unmatched_messages WHERE phone = ? AND replied_at >= ?",
+                        (phone, clock.iso(since))).fetchall()
+    return any(key in json.loads(r["replies"]) for r in rows if r["replies"])
+
+
+def receive_unknown(conn: sqlite3.Connection, phone: str, body: str) -> int:
+    """A text from a number that is not enrolled. Rules only, no model, and no queue item.
+
+    A rule for baby_emergency, emergency or crisis always gets the neutral safety message
+    (at most once per message per number per hour). Anything else gets one short reply
+    that names no program, at most once per number per day. STOP gets no reply.
+    Returns the unmatched_messages row id.
+    """
+    from .tiers import immediate_messages
+    from .triage.rules import apply_rules
+
+    rule = apply_rules(body)
+    safety = immediate_messages(rule.actions)
+    now = clock.now(conn)
+    replies: list[str] = []
+    if safety:
+        replies = [f"{a}_neutral" for a in safety
+                   if not _sent_to_unknown(conn, phone, f"{a}_neutral", now - UNKNOWN_SAFETY_EVERY)]
+    elif not is_stop(body) and not _sent_to_unknown(conn, phone, "unknown_sender", now - UNKNOWN_REPLY_EVERY):
+        replies = ["unknown_sender"]
+    with transaction(conn):
+        cur = conn.execute(
+            "INSERT INTO unmatched_messages (phone, body, received_at, rule_tier, safety_action, replies, replied_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (phone, body, clock.iso(now), rule.tier, safety[0] if safety else None,
+             json.dumps(replies) if replies else None, clock.iso(now) if replies else None))
+        row_id = int(cur.lastrowid)
+        audit.record(conn, "system", "unknown_sender", None, "unmatched_messages", row_id)
+    # A real deployment hands templates.render(key, unknown_reply_language(body)) to the SMS provider here.
+    return row_id
+
+
+def unknown_reply_language(body: str) -> str:
+    """Replies to unknown numbers are in English, or in Chinese if the text is in Chinese script."""
+    return "zh" if _CHINESE.search(body) else "en"

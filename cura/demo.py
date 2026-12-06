@@ -86,6 +86,21 @@ def _print_queue(conn) -> None:
     print()
 
 
+def _print_unmatched(conn) -> None:
+    """Texts from numbers that are not enrolled. They never open a queue item."""
+    rows = conn.execute("SELECT * FROM unmatched_messages ORDER BY id").fetchall()
+    print(f"Texts from unknown numbers ({len(rows)}). Not in the nurse queue.")
+    for r in rows:
+        when = clock.to_local(clock.parse(r["received_at"])).strftime("%b %d %H:%M")
+        print(f"{when}  {r['phone']}  rules: {r['rule_tier']}"
+              + (f", {r['safety_action']}" if r["safety_action"] else "") + f"\n    they wrote: {r['body']}")
+        language = gateway.unknown_reply_language(r["body"])
+        for key in json.loads(r["replies"] or "[]"):
+            print(f"    we replied: {templates.render(key, language)}")
+        if not r["replies"]:
+            print("    no reply (already replied recently, or STOP)")
+
+
 def _print_inbox(conn, mother_id: str) -> None:
     rows = conn.execute("SELECT m.direction, m.body, m.created_at, m.template_key, t.final_tier, t.safety_action, "
                         "t.model_name FROM messages m LEFT JOIN triage_results t ON t.message_id = m.id "
@@ -111,6 +126,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("advance"); p.add_argument("hours", type=float)
     p = sub.add_parser("summary"); p.add_argument("mother_id")
     p = sub.add_parser("audit"); p.add_argument("mother_id")
+    sub.add_parser("unmatched")
+    p = sub.add_parser("text-from"); p.add_argument("phone"); p.add_argument("text")
     args = parser.parse_args(argv)
 
     try:
@@ -159,6 +176,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Clock now {clock.to_local(clock.now(conn)):%a %b %d %H:%M}; check-ins started: {started}")
     elif args.cmd == "summary":
         print(summary.precall_summary(conn, args.mother_id, actor="N-01")["note"])
+    elif args.cmd == "unmatched":
+        _print_unmatched(conn)
+    elif args.cmd == "text-from":
+        gateway.receive(conn, args.phone, args.text)
+        _print_unmatched(conn)
     elif args.cmd == "audit":
         for e in conn.execute("SELECT * FROM audit_log WHERE mother_id = ? ORDER BY id", (args.mother_id,)):
             print(e["ts"], e["actor"], e["action"], e["details"])

@@ -28,7 +28,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from . import audit, clock, gateway
+from . import audit, clock, gateway, queue
 from .db import transaction
 from .schedule import STEPS, send_step, step_prompt
 from .tiers import ACTIONS, GREEN, RED, YELLOW, highest
@@ -176,6 +176,12 @@ def _late_answer(conn, mother, message_id: int, body: str) -> tuple[sqlite3.Row,
     return checkin, step, structured
 
 
+def _fyi_if_green(conn, mother, outcome: TriageOutcome) -> None:
+    """Outside a check-in we tell her a nurse will read her message, so a green one opens an FYI item."""
+    if outcome.final_tier == GREEN:
+        queue.open_fyi(conn, mother["id"])
+
+
 def _handle_late(conn, mother, message_id: int, body: str, checkin, step: str,
                  structured: Structured) -> TriageOutcome:
     """A late numbered answer: triaged against her last question. The check-in stays closed."""
@@ -184,6 +190,7 @@ def _handle_late(conn, mother, message_id: int, body: str, checkin, step: str,
         outcome = triage_message(conn, mother, message_id, body, question=_question_text(mother, checkin, step),
                                  checkin_id=checkin["id"], structured=structured)
         audit.record(conn, "system", "late_answer", mother["id"], "checkins", checkin["id"], step=step)
+        _fyi_if_green(conn, mother, outcome)
         if outcome.safety_action in IMMEDIATE:
             _send_safety(conn, mother, outcome, checkin["id"])
         _set_status(conn, message_id, "done")
@@ -214,6 +221,8 @@ def _triage_step(conn, mother, message_id: int, body: str, checkin, step, struct
                                  question=_question_text(mother, checkin, step),
                                  checkin_id=checkin["id"] if checkin else None,
                                  structured=structured, verdict=verdict)
+        if checkin is None:
+            _fyi_if_green(conn, mother, outcome)
         if outcome.safety_action in IMMEDIATE:
             _send_safety(conn, mother, outcome, checkin["id"] if checkin else None)
         _set_status(conn, message_id, "done")
@@ -272,6 +281,7 @@ def handle_inbound(conn: sqlite3.Connection, mother: sqlite3.Row, message_id: in
         verdict = run_models(body, AFTER_STOP_QUESTION, language, classifier)
         with transaction(conn):
             outcome = triage_message(conn, mother, message_id, body, question=AFTER_STOP_QUESTION, verdict=verdict)
+            _fyi_if_green(conn, mother, outcome)
             if outcome.safety_action in IMMEDIATE:
                 _send_safety(conn, mother, outcome, None)
             _set_status(conn, message_id, "done")
@@ -332,6 +342,7 @@ def recover_pending(conn: sqlite3.Connection, message: sqlite3.Row, classifier=N
             _set_status(conn, message["id"], "skipped")
         return None
     checkin_id = message["checkin_id"]
+    outside = checkin_id is None
     if step is None and mother["status"] != "stopped":
         late = _late_answer(conn, mother, message["id"], body)
         if late is not None:   # a late numbered answer, read against her last question
@@ -351,6 +362,8 @@ def recover_pending(conn: sqlite3.Connection, message: sqlite3.Row, classifier=N
     with transaction(conn):
         outcome = triage_message(conn, mother, message["id"], body, question=question,
                                  checkin_id=checkin_id, structured=structured, verdict=verdict)
+        if outside:
+            _fyi_if_green(conn, mother, outcome)
         if outcome.safety_action in IMMEDIATE:
             _send_safety(conn, mother, outcome, checkin_id)
         _set_status(conn, message["id"], "done")

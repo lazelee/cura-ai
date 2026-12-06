@@ -160,6 +160,12 @@
       "fr": "Pour arrêter tous les messages de suivi, répondez STOP.",
       "es": "Para dejar de recibir los mensajes de seguimiento, responda STOP.",
       "zh": "如需停止所有问候短信，请回复 STOP。"
+    },
+    "unknown_sender": {
+      "en": "This is an automated number. If someone is in danger, call 911. For health advice, call {health_line}.",
+      "fr": "Ceci est un numéro automatisé. Si quelqu'un est en danger, composez le 911. Pour un conseil santé, appelez le {health_line}.",
+      "es": "Este es un número automático. Si alguien está en peligro, llame al 911. Para consejos de salud, llame al {health_line}.",
+      "zh": "这是自动发送短信的号码。如有人处于危险中，请拨打 911。如需健康咨询，请拨打 {health_line}。"
     }
   },
   "safety_templates": [

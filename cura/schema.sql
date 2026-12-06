@@ -39,6 +39,21 @@ CREATE TABLE IF NOT EXISTS mothers (
     UNIQUE (unit_id, phone)
 );
 
+-- Texts from numbers that are not in the registry. Rules only, never the model.
+-- Same access rules as mothers: it holds phone numbers and message text, so only the
+-- unit's nurses may read it, and neither the number nor the text goes in the audit log.
+CREATE TABLE IF NOT EXISTS unmatched_messages (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    phone               TEXT NOT NULL,
+    body                TEXT NOT NULL,
+    received_at         TEXT NOT NULL,
+    rule_tier           TEXT NOT NULL,
+    safety_action       TEXT,                   -- baby_emergency, emergency or crisis from the rules, or NULL
+    replies             TEXT,                   -- JSON list of the template keys sent back, if any
+    replied_at          TEXT
+);
+CREATE INDEX IF NOT EXISTS unmatched_by_phone ON unmatched_messages (phone, replied_at);
+
 -- One row per scheduled check-in. A check-in is a short conversation of steps.
 CREATE TABLE IF NOT EXISTS checkins (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,

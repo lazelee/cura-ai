@@ -24,10 +24,11 @@ from datetime import date, datetime, time, timedelta
 from . import audit, clock, gateway, templates
 from .config import get_settings
 from .db import transaction
-from .queue import escalate
+from .queue import PHONE_SCREEN_REASON, escalate
 from .tiers import RED, YELLOW, rank
 from .triage import phq
 
+NEUTRAL_PHONE_SCREENS = ("Week 2", "Week 6")   # neutral-mode check-ins that open a phone-screen item
 MOOD_STEPS = [f"mood_{i}" for i in range(1, phq.ITEM_COUNT + 1)]
 STEPS: dict[str, list[str]] = {
     "welcome": ["welcome"],
@@ -153,6 +154,9 @@ def _start(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqlite3.Row) 
     checkin = conn.execute("SELECT * FROM checkins WHERE id = ?", (checkin["id"],)).fetchone()
     audit.record(conn, "system", "checkin_started", mother["id"], "checkins", checkin["id"], label=checkin["label"])
     send_step(conn, mother, checkin)
+    if checkin["kind"] == "neutral" and checkin["label"] in NEUTRAL_PHONE_SCREENS:
+        # Neutral mode gets no mood screen by text, so a nurse gives it by phone.
+        escalate(conn, mother["id"], YELLOW, PHONE_SCREEN_REASON)
     if checkin["kind"] == "welcome":  # nothing to answer
         conn.execute("UPDATE checkins SET status = 'completed', completed_at = ? WHERE id = ?", (now, checkin["id"]))
 
