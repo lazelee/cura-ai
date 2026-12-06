@@ -279,13 +279,19 @@ def _triage_step(conn, mother, message_id: int, body: str, checkin, step, struct
     return outcome, checkin
 
 
+def _only_review(outcome: TriageOutcome) -> bool:
+    """Green, or yellow with "review" as the only action: no safety message of any kind."""
+    actions = set(outcome.actions) | {outcome.safety_action}
+    return outcome.final_tier in (GREEN, YELLOW) and actions <= {None, "review"}
+
+
 def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageOutcome, body: str = "",
                        message_id: int | None = None) -> None:
     """Step 5: what she hears next. A crash here never loses the triage or safety message."""
     with transaction(conn):
-        if (structured is None and outcome.final_tier == GREEN and outcome.safety_action is None
-                and gateway.is_stop_request(body)):
-            # "Please stop texting me": checked only after triage found nothing of concern.
+        if structured is None and _only_review(outcome) and gateway.is_stop_request(body):
+            # "Please stop texting me": checked only after triage found no safety concern. Models read
+            # such a request as yellow (a reply to read), so yellow with only "review" counts too.
             gateway.send_template(conn, mother, "stop_confirm", checkin["id"] if checkin else None)
             audit.record(conn, "system", "stop_request_seen", mother["id"])
             if message_id is not None:

@@ -226,3 +226,28 @@ def test_f3_the_shipped_file_has_both_sets():
     from cura.triage import phq
     data = phq.load_wording().data
     assert all(name in data for name in phq.WORDING_FIELDS) and "stem" not in data and "options" not in data
+
+
+# --- F4: "please stop texting me" works with real models ----------------------------------------------
+
+@pytest.mark.parametrize("text", ["please stop texting me", "dejen de enviarme mensajes"])
+def test_f4_a_stop_request_gets_stop_confirm_with_the_offline_stand_in(demo, text):
+    mid = scenarios.SARAH
+    _send(demo, mid, text, classifier=OfflineClassifier())
+    assert _keys(demo, mid)[-1] == "stop_confirm"
+
+
+def test_f4_a_yellow_review_model_still_confirms_but_a_safety_action_never_does(demo):
+    mid = scenarios.SARAH
+    _send(demo, mid, "please stop texting me", classifier=Fake("yellow", ["other"], 0.6))
+    assert _keys(demo, mid)[-1] == "stop_confirm"
+    other = scenarios.LUCIA
+    _send(demo, other, "please stop texting me", classifier=Fake("yellow", ["safety_at_home"], 0.9))
+    assert "stop_confirm" not in _keys(demo, other)
+
+
+def test_f4_cant_stop_bleeding_is_still_an_emergency(demo):
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "I can't stop bleeding", classifier=OfflineClassifier())
+    keys = _keys(demo, mid)
+    assert "emergency" in keys and "stop_confirm" not in keys

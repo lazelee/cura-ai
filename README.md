@@ -104,7 +104,7 @@ In the demo, Granite runs locally, so no message data leaves the machine. A pilo
 - **Evidence is checked.** Model evidence must be words that are actually in her reply.
 - **Truthful crisis wording.** 9-8-8 texting is offered only in English and French. Spanish and Mandarin speakers are told to call 911 and say their language if in danger, or to call 9-8-8 and ask for an interpreter, or 811.
 - **Neutral mode.** Mothers whose phone isn't safe for health texts still get every safety message, in neutral wording.
-- **STOP** works in all four languages. "Please stop texting me" inside a sentence gets "reply STOP to stop", but only after triage finds nothing of concern.
+- **STOP** works in all four languages. "Please stop texting me" inside a sentence gets "reply STOP to stop", but only after triage finds no safety concern (green, or yellow with nothing more than "read her message").
 - **No message is lost.** A reply stored but not yet triaged is picked up by the scheduler; one that still can't be read automatically opens a yellow item for a nurse to read. Texts from unknown numbers are read by rules only: emergencies and crises always get the neutral safety message, anything else gets one short reply a day that names no program, and nothing goes to the queue. A green message sent outside a check-in opens a green FYI item, so "your nurse will read your message" is true.
 
 ## Privacy
