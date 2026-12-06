@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+import unicodedata
 from datetime import timedelta
 
 from . import audit, clock, templates
@@ -27,12 +28,27 @@ from .db import transaction
 from .triage.normalize import normalize
 
 STOP_WORDS = {normalize(w) for w in (
-    "stop", "unsubscribe", "ਬੰਦ", "ਬੰਦ ਕਰੋ", "停止", "退订", "توقف", "إيقاف", "الغاء",
-    "arrêt", "arrêter", "alto", "parar", "baja")}
+    "stop", "end", "cancel", "quit", "unsubscribe", "ਬੰਦ", "ਬੰਦ ਕਰੋ", "停止", "退订", "退订短信",
+    "توقف", "إيقاف", "الغاء", "arrêt", "arrêter", "arrêtez", "alto", "parar", "baja")}
+
+
+def _without_marks(text: str) -> str:
+    """Punctuation, symbols and emoji removed ("STOP 🙏", "Stop?"), spaces collapsed.
+
+    Letters and their combining marks are kept, so Punjabi and Arabic words survive."""
+    kept = []
+    for ch in text:
+        cat = unicodedata.category(ch)
+        if cat[0] in "PS" or cat == "Cf" or "\ufe00" <= ch <= "\ufe0f":   # Cf: zero-width joiners
+            kept.append(" ")
+        else:
+            kept.append(ch)
+    return " ".join("".join(kept).split())
 
 
 def is_stop(body: str) -> bool:
-    return normalize(body).strip(" .!") in STOP_WORDS
+    """The whole message is a stop word, once punctuation and emoji are set aside."""
+    return _without_marks(normalize(body)) in STOP_WORDS
 
 
 # An explicit request to stop, inside a sentence. Matched on normalized text (accents folded,

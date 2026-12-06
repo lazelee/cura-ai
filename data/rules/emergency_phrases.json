@@ -32,17 +32,27 @@
           "baby wont wake up"
         ],
         "fr": [
-          "ne respire pas",
-          "ne respire plus",
           "est tout bleu",
-          "ne se réveille pas"
+          "bébé ne respire pas",
+          "bébé ne respire plus",
+          "il ne respire pas",
+          "il ne respire plus",
+          "elle ne respire pas",
+          "elle ne respire plus",
+          "bébé ne se réveille pas",
+          "il ne se réveille pas",
+          "elle ne se réveille pas"
         ],
         "es": [
           "no respira",
           "dejó de respirar",
           "se puso morado",
           "está morado",
-          "no despierta"
+          "bebé no despierta",
+          "mi bebé no despierta",
+          "bebé no se despierta",
+          "niño no despierta",
+          "niña no despierta"
         ],
         "zh": [
           "不呼吸",
@@ -390,7 +400,9 @@
           "mal à la poitrine",
           "j'arrive pas à respirer",
           "j'arrive plus à respirer",
-          "je n'arrive plus à respirer"
+          "je n'arrive plus à respirer",
+          "je ne respire pas",
+          "je ne respire plus"
         ],
         "es": [
           "no puedo respirar",
@@ -567,13 +579,26 @@
       "need": "safety_at_home",
       "phrases": {
         "en": [
-          "hits me",
-          "hit me",
           "he hurts me",
           "afraid of my partner",
           "afraid of my husband",
           "scared of my husband",
-          "scared of my partner"
+          "scared of my partner",
+          "he hit me",
+          "he hits me",
+          "she hit me",
+          "she hits me",
+          "he's hitting me",
+          "he is hitting me",
+          "my husband hits me",
+          "my husband hit me",
+          "my partner hits me",
+          "my partner hit me",
+          "my boyfriend hits me",
+          "my boyfriend hit me",
+          "husband hits me",
+          "partner hits me",
+          "boyfriend hits me"
         ],
         "fr": [
           "il me frappe",

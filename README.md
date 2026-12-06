@@ -34,7 +34,7 @@ registry CSV ──► validated import ──► check-in plan (from discharge 
           │ final tier = highest of the above; nothing but a nurse can lower it    │
           └────────────────────────────────────────────────────────────────────────┘
                      │                                         │
-     fixed safety reply in seconds                 ranked nurse queue
+     fixed safety reply (rules: at once)           ranked nurse queue
      (911 / 9-8-8 / 811 / "your nurse            (crisis first, then emergency;
       will call you")                              evidence + machine translation)
                                                             │
@@ -58,7 +58,7 @@ By text, mothers answer the **PHQ-4** (GAD-2 for anxiety: GAD-7 items 1 and 2; P
 
 All thresholds are placeholders until a clinical reviewer signs them off. The EPDS is not sent by text: the nurse gives it by phone and records only the total and whether question 10 was positive (`queue.record_epds_result`).
 
-The English wording is copied from the official PHQ-9 and GAD-7 forms (`data/screens/phq4_item9.json`). The French, Spanish and Chinese wording must be the official translations, pasted in verbatim; validated wording is never machine-translated. Until they are pasted in, those languages show a marked placeholder and `python -m cura.demo run` prints a warning.
+The English wording is copied from the official PHQ-9 and GAD-7 forms (`data/screens/phq4_item9.json`). The French, Spanish and Chinese wording must be the official translations, pasted in verbatim; validated wording is never machine-translated. Official translations of the two forms differ, so each keeps its own stem and answer labels: the two anxiety questions use the GAD-7 ones, the other three the PHQ-9 ones. To install the official wording, run `python scripts/build_phq_wording.py phq_official_wording.json`; it refuses to write anything while a value is empty or still marked `[CHECK]`. Until then, those languages show a marked placeholder and `python -m cura.demo run` prints a warning.
 
 *PHQ-9 and GAD-7 (the source of the PHQ-4 items): developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues, with an educational grant from Pfizer Inc. No permission required to reproduce, translate, display or distribute.*
 
@@ -66,7 +66,7 @@ The English wording is copied from the official PHQ-9 and GAD-7 forms (`data/scr
 
 | Mother | Language | What happens |
 |---|---|---|
-| Lucía, day 3 | Spanish | She writes that her bleeding has got much heavier since yesterday, in words no rule matches. Granite flags a danger sign, and she gets the emergency message within seconds. |
+| Lucía, day 3 | Spanish | She writes that her bleeding has got much heavier since yesterday, in words no rule matches. Granite flags a danger sign, and she gets the emergency message once Granite has read it (about 5–15 s on a laptop). |
 | Camille, month 3 | French | Her mood screen is fine, but she writes "Parfois je me dis que mon bébé serait mieux sans moi" ("Sometimes I think my baby would be better off without me"). Granite recognises passive suicidal thoughts, and she gets the 9-8-8 message in French. |
 | Mei, week 2 | Mandarin | Her mood screen is positive (GAD-2 = 4, PHQ-2 = 6), and she writes in mixed Traditional Chinese and English: "我一直哭, can't sleep, 吃不下東西". She turns red, is told her nurse will call, and the queue shows Granite's translation. |
 | Sarah, week 4 | English | No danger signs, every mood answer "not at all", "All good, baby is feeding well". She is thanked and not queued. |
@@ -79,19 +79,21 @@ The Lucía and Camille stories can only be caught by the AI: tests make sure no 
 python -m pip install -r requirements.txt
 python -m pytest -q            # unit and end-to-end tests
 python -m cura.demo run        # import the fictional mothers, play the demo stories, show the nurse queue
-python scripts/catch_rate.py   # rules alone vs rules + model, by language and by who wrote the test rows
+python scripts/catch_rate.py   # rules alone vs rules + model, by language, by who wrote the rows and how
 ```
 
 More demo commands: `python -m cura.demo queue | inbox <id> | reply <id> "text" | advance 24 | summary <id> | audit <id> | unmatched | text-from <phone> "text"`.
 
-The catch-rate report runs each labelled reply through the real triage pipeline and scores both the tier and the fixed message she would receive. In offline mode its model column is labelled "rules + offline stand-in (not AI)". The seed rows were written alongside the phrase lists, so their score is not evidence; an independently written set is the real test.
+The catch-rate report runs each labelled reply through the real triage pipeline and scores both the tier and the fixed message she would receive. In offline mode its model column is labelled "rules + offline stand-in (not AI)". The seed rows were written alongside the phrase lists, so their score is not evidence; an independently written set is the real test. It reads `data/testset/replies_labelled.csv` and every `replies_labelled_*.csv` beside it (the independent set arrives as `replies_labelled_elyshia.csv`). The headline "All" row counts English, French, Spanish and Chinese only; Punjabi, Arabic and Urdu rows test the phrase lists and are counted apart. Each run saves its output, dated, in `docs/evidence/`, next to the saved `check` and `run` outputs.
 
 ## Run with Granite locally
 
 1. Install Ollama from ollama.com/download and open it.
-2. Download the model: `ollama pull granite4.1:8b`. On lower-memory laptops, use `ibm/granite4:3b`.
+2. Download the model: `ollama pull granite4.1:8b`. On lower-memory laptops, `ibm/granite4:3b` may work, but it is untested: run `python -m cura.demo check` and the catch-rate report with it before relying on it.
 3. Copy `.env.example` to `.env` and set `CURA_AI_MODE=ollama` and `OLLAMA_MODEL=granite4.1:8b`.
 4. Run `python -m cura.demo check` to confirm Ollama is reachable, the model is downloaded and its output passes the schema.
+
+Timing: rule-caught messages get their safety reply immediately, before Granite runs; Granite reads free text in about 5–15 s on a laptop, and a stricter message it chooses follows then. Granite is kept loaded for 30 minutes between replies, so a pause in the demo doesn't bring a slow cold start.
 
 In the demo, Granite runs locally, so no message data leaves the machine. A pilot would run the same open-source model on the health unit's own servers or in Canadian cloud. Without Ollama, the pipeline runs in `offline` mode with a clearly labelled stand-in, so tests work. **The stand-in is not the product.**
 
@@ -104,7 +106,7 @@ In the demo, Granite runs locally, so no message data leaves the machine. A pilo
 - **Evidence is checked.** Model evidence must be words that are actually in her reply.
 - **Truthful crisis wording.** 9-8-8 texting is offered only in English and French. Spanish and Mandarin speakers are told to call 911 and say their language if in danger, or to call 9-8-8 and ask for an interpreter, or 811.
 - **Neutral mode.** Mothers whose phone isn't safe for health texts still get every safety message, in neutral wording.
-- **STOP** works in all four languages. "Please stop texting me" inside a sentence gets "reply STOP to stop", but only after triage finds nothing of concern.
+- **STOP** works in all four languages, with or without punctuation or emoji ("Stop?", "STOP 🙏"), and so do END, CANCEL, QUIT, UNSUBSCRIBE, ARRÊTEZ and 退订短信. "Please stop texting me" inside a sentence gets "reply STOP to stop", but only after triage finds no safety concern (green, or yellow with nothing more than "read her message").
 - **No message is lost.** A reply stored but not yet triaged is picked up by the scheduler; one that still can't be read automatically opens a yellow item for a nurse to read. Texts from unknown numbers are read by rules only: emergencies and crises always get the neutral safety message, anything else gets one short reply a day that names no program, and nothing goes to the queue. A green message sent outside a check-in opens a green FYI item, so "your nurse will read your message" is true.
 
 ## Privacy

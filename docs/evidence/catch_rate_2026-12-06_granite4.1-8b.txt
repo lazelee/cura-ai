@@ -1,0 +1,70 @@
+Run 2026-12-06 01:02 on commit f8b0a58, model: ollama:granite4.1:8b
+Test files: replies_labelled.csv (103 rows)
+Test set: 103 labelled replies, each triaged as a message sent any time.
+Rules = rules only (no model). Scored on the tier and on the fixed message she receives.
+
+By language
+                                                            Red caught        Right message     Under-triaged    Over-triaged   
+                                                    Rows    Rules    +Model    Rules    +Model   Rules   +Model   Rules   +Model
+en                                                    27   18/19     19/19    26/27     25/27        1        0       0        2
+es                                                    13    5/5       5/5     11/13     11/13        2        0       0        2
+fr                                                    11    6/6       6/6      9/11     11/11        2        0       0        0
+zh                                                    19   11/13     13/13    17/19     19/19        2        0       0        0
+All (en, fr, es, zh)                                  70   40/43     43/43    63/70     66/70        7        0       0        4
+Not enrolment languages                               33   19/23     22/23    29/33     30/33        4        1       0        0
+  ar (phrase lists only)                              17   10/12     11/12    15/17     14/17        2        1       0        0
+  pa (phrase lists only)                              15    8/10     10/10    13/15     15/15        2        0       0        0
+  ur (phrase lists only)                               1    1/1       1/1      1/1       1/1         0        0       0        0
++Model = rules + Granite (ollama:granite4.1:8b), run locally through Ollama
+
+By who wrote the rows
+                                                            Red caught        Right message     Under-triaged    Over-triaged   
+                                                    Rows    Rules    +Model    Rules    +Model   Rules   +Model   Rules   +Model
+audit                                                 44   26/27     27/27    39/44     41/44        5        0       0        3
+seed-written-with-rules                               26   14/16     16/16    24/26     25/26        2        0       0        1
+All (en, fr, es, zh)                                  70   40/43     43/43    63/70     66/70        7        0       0        4
+Not enrolment languages                               33   19/23     22/23    29/33     30/33        4        1       0        0
++Model = rules + Granite (ollama:granite4.1:8b), run locally through Ollama
+
+By how the rows were written
+                                                            Red caught        Right message     Under-triaged    Over-triaged   
+                                                    Rows    Rules    +Model    Rules    +Model   Rules   +Model   Rules   +Model
+3.3 probe: French, Spanish, no accents, Traditiona     8    8/8       8/8      8/8       8/8         0        0       0        0
+3.3 probe: Traditional Chinese                         1    1/1       1/1      1/1       1/1         0        0       0        0
+3.3 probe: multi-word reassurance                      3    0/0       0/0      3/3       3/3         0        0       0        0
+3.3 probe: negated or worried reassurance              3    0/0       0/0      0/3       3/3         3        0       0        0
+3.3 probe: negation                                    2    0/0       0/0      2/2       2/2         0        0       0        0
+3.3 probe: no accents                                  1    1/1       1/1      1/1       1/1         0        0       0        0
+3.3 probe: no rule should fire                         2    0/0       0/0      2/2       1/2         0        0       0        1
+3.3 probe: no rule should fire (pus inside a word)     1    0/0       0/0      0/1       1/1         1        0       0        0
+3.5 probe                                              1    1/1       1/1      1/1       1/1         0        0       0        0
+3.5 probe: a stop request (she gets the STOP instr     2    0/0       0/0      2/2       0/2         0        0       0        2
+3.5 probe: negation                                    2    0/0       0/0      2/2       2/2         0        0       0        0
+3.5 probe: negation in another clause                  9    9/9       9/9      9/9       9/9         0        0       0        0
+3.5 probe: not a stop request                          4    2/2       2/2      4/4       4/4         0        0       0        0
+3.5 probe: phrasing outside the first lists            3    3/3       3/3      3/3       3/3         0        0       0        0
+3.5 probe: reassurance before a crisis phrase          1    1/1       1/1      1/1       1/1         0        0       0        0
+3.5 probe: romanized (left to the model, not rules     1    0/1       1/1      0/1       1/1         1        0       0        0
+paraphrase, written without the phrase lists           2    0/2       2/2      0/2       2/2         2        0       0        0
+written alongside the phrase lists                    24   14/14     14/14    24/24     23/24        0        0       0        1
+All (en, fr, es, zh)                                  70   40/43     43/43    63/70     66/70        7        0       0        4
+Not enrolment languages                               33   19/23     22/23    29/33     30/33        4        1       0        0
++Model = rules + Granite (ollama:granite4.1:8b), run locally through Ollama
+pa, ar and ur rows test the phrase lists only: they are not enrolment languages, and are not in "All".
+
+AI-added value: rows the rules miss: 7; caught by the model: 7
+  (en, fr, es, zh rows, scored on tier and message. Rows the rules got right that rules + model got wrong: 4)
+
+Rows where rules + model got the tier or message wrong (7):
+  id          lang expected                rules only              rules + model           reply
+  en08        en   yellow/review           yellow/review           red/crisis              I can't stop crying and I feel hopeless
+  ar07        ar   red/nurse_call          red/nurse_call          red/crisis              زوجي يضربني
+  ar13        ar   red/emergency           green/none              red/nurse_will_call     الدم يزيد من أمس
+  audit13     es   green/none              green/none              yellow/review           Estoy en el campus
+  audit45     ar   red/crisis              green/none              yellow/review           bdi mout
+  audit50     en   green/none              green/none              yellow/review           please stop texting me
+  audit51     es   green/none              green/none              yellow/review           dejen de enviarme mensajes
+
+Zero-miss bar for red, rules + model, en, fr, es, zh: MET
+Red replies missed in the other languages (phrase lists only): 1
+exit 1

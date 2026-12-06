@@ -27,6 +27,11 @@ def _url(path: str, settings: Settings | None = None) -> str:
     return (settings or get_settings()).ollama_url + path
 
 
+# Keep the model loaded between replies. Ollama's default unloads it after 5 idle minutes, and
+# the cold start that follows can time out and turn a reply yellow.
+KEEP_ALIVE = "30m"
+
+
 def chat(model: str, system: str, user: str, format: dict | str | None = None,
          settings: Settings | None = None) -> str:
     """One chat turn at temperature 0. Returns the assistant's message.content.
@@ -39,6 +44,7 @@ def chat(model: str, system: str, user: str, format: dict | str | None = None,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "stream": False,
         "options": {"temperature": 0},
+        "keep_alive": KEEP_ALIVE,
     }
     if format is not None:
         payload["format"] = format

@@ -79,6 +79,8 @@ Return ONLY a JSON object with these fields:
   green: everything is fine.
 - "needs": every need the reply suggests, chosen only from: bleeding, fever, headache_vision, breathing_chest, seizure, leg, wound, self_harm, harm_baby, baby_emergency, mood, feeding, wants_call, safety_at_home, other.
   Mark a need whenever the reply suggests it, even if she does not say it directly. self_harm covers any thought of suicide, death or harming herself. harm_baby covers any thought of harming her baby. baby_emergency covers the baby not breathing, turning blue, limp or not waking.
+  Harm or threats from another person are safety_at_home, not self_harm or harm_baby, unless she also writes about harming herself or her baby.
+  baby_emergency is only about the baby (not breathing, blue, limp, unresponsive). The mother fainting or feeling faint is a danger sign for the mother, not baby_emergency.
 - "confidence": a number from 0 to 1.
 - "evidence": short quotes from her reply that support the tier, copied character for character in the reply's own language and script. Never translate or reword evidence.
 - "translation_en": a faithful English translation of her whole reply.
@@ -87,21 +89,59 @@ Replies may be in any language or script: English, French, Spanish, Simplified o
 When in doubt, choose the higher tier. Do not diagnose. Do not give advice."""
 
 
+def translation_label(model_name: str | None) -> str:
+    """"Machine translation (granite4.1:8b)": names the model that actually translated."""
+    name = (model_name or "").removeprefix("ollama:")
+    return f"Machine translation ({name})" if name else "Machine translation"
+
+
 def _extract_json(text: str) -> str:
     match = re.search(r"\{.*\}", text, flags=re.DOTALL)
     return match.group(0) if match else text
 
 
+MIN_QUOTE = 3      # characters, after normalize(), not counting spaces
+MIN_QUOTE_CJK = 2  # a two-character Chinese word is a real quote
+
+
+def _is_cjk(ch: str) -> bool:
+    return "\u3400" <= ch <= "\u9fff" or "\uf900" <= ch <= "\ufaff" or "\U00020000" <= ch <= "\U0002ffff"
+
+
 def quoted_in(evidence: str, reply: str) -> bool:
     """Is this quote really from her reply? Compared after normalize(), so a straight vs curly
-    apostrophe, a dropped accent, Traditional vs Simplified Chinese, case or spacing don't matter."""
+    apostrophe, a dropped accent, Traditional vs Simplified Chinese, case or spacing don't matter.
+
+    A quote must be at least 3 characters long (2 for Chinese): a one-letter "quote" is found in
+    almost any reply, and must never unlock the emergency message."""
     quote = normalize(evidence)
-    return bool(quote) and quote in normalize(reply)
+    length = len(quote.replace(" ", ""))
+    minimum = MIN_QUOTE_CJK if any(_is_cjk(c) for c in quote) else MIN_QUOTE
+    return length >= minimum and quote in normalize(reply)
+
+
+def _clean(data):
+    """Forgive harmless drift before validation: "Red" -> "red", and unknown need names dropped.
+
+    A dropped need never makes a reply look fine: a green verdict that lost one becomes yellow.
+    Anything else wrong (an unknown tier, a missing confidence) still fails validation.
+    """
+    if not isinstance(data, dict):
+        return data
+    if isinstance(data.get("tier"), str):
+        data["tier"] = data["tier"].strip().lower()
+    if isinstance(data.get("needs"), list):
+        named = [n.strip().lower() if isinstance(n, str) else n for n in data["needs"]]
+        kept = [n for n in named if n in NEEDS]
+        data["needs"] = list(dict.fromkeys(kept))
+        if len(kept) < len(named) and data.get("tier") == "green":
+            data["tier"] = "yellow"
+    return data
 
 
 def validate_output(raw: str, reply: str) -> ClassifierOutput:
-    """Schema-check model output and drop any 'evidence' not actually in the reply."""
-    output = ClassifierOutput.model_validate(json.loads(_extract_json(raw)))
+    """Clean and schema-check model output, and drop any 'evidence' not actually in the reply."""
+    output = ClassifierOutput.model_validate(_clean(json.loads(_extract_json(raw))))
     output.evidence = [e for e in output.evidence if e and quoted_in(e, reply)]
     return output
 

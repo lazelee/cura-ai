@@ -26,18 +26,21 @@ The scheduler tick sweeps 'pending' messages older than 5 minutes (steps 3-4 onl
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import timedelta
 
 from . import audit, clock, gateway, queue
 from .db import transaction
 from .schedule import STEPS, send_step, step_prompt
-from .tiers import ACTIONS, GREEN, RED, YELLOW, highest
+from .tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages
 from .triage import phq
 from .triage.normalize import normalize, parse_numbers, parse_single_option
 from .triage.pipeline import ModelVerdict, Structured, TriageOutcome, run_models, triage_message
+from .triage.rules import apply_rules
 
-# Fixed messages sent within seconds, never waiting for a nurse (the first three of tiers.ACTIONS).
+# Fixed messages sent at once, never waiting for a nurse (the first three of tiers.ACTIONS).
+# A rule-caught one goes before the model runs; one the model adds follows when it has read the reply.
 IMMEDIATE = {a: a for a in ACTIONS if a in ("baby_emergency", "crisis", "emergency")}
 
 ANY_TIME_QUESTION = "(message sent any time)"
@@ -110,19 +113,37 @@ def _parse(step: str | None, body: str) -> tuple[Structured | None, bool]:
     return None, looks_numeric
 
 
-def _closing_key(mother: sqlite3.Row, tier: str, actions: set[str]) -> str:
+def _discreet(actions, needs) -> bool:
+    """Safety at home: someone else may read her phone, so every reply is neutral."""
+    return "nurse_call" in actions or "safety_at_home" in needs
+
+
+def _closing_key(mother: sqlite3.Row, tier: str, actions: set[str], needs=frozenset()) -> str:
     if mother["safe_to_text"] == "neutral":
         return "neutral_ok" if tier == GREEN and "neutral_call" not in actions else "neutral_call"
-    if "nurse_call" in actions:      # safety at home: nothing alarming on her screen
-        return "ack_review"
+    if _discreet(actions, needs):    # nothing alarming on her screen: "Thanks. Someone will call you."
+        return "neutral_call"
     return {RED: "nurse_will_call", YELLOW: "ack_review", GREEN: "thanks"}[tier]
 
 
-def _checkin_summary(conn: sqlite3.Connection, checkin_id: int) -> tuple[str, set[str]]:
+def _close_any_time(conn, mother, outcome: TriageOutcome, checkin_id: int | None) -> None:
+    """The reply to a message outside a check-in (or a late answer), after any safety message."""
+    actions = {outcome.safety_action} - {None}
+    if outcome.safety_action not in IMMEDIATE:
+        key = _closing_key(mother, outcome.final_tier, actions, outcome.needs)
+        gateway.send_template(conn, mother, "ack_review" if key == "thanks" else key, checkin_id)
+    elif _discreet(actions, outcome.needs):
+        # The neutral safety message has no "your nurse will contact you": say it neutrally.
+        gateway.send_template(conn, mother, "neutral_call", checkin_id)
+
+
+def _checkin_summary(conn: sqlite3.Connection, checkin_id: int) -> tuple[str, set[str], set[str]]:
     rows = conn.execute(
-        "SELECT t.final_tier, t.safety_action FROM triage_results t JOIN messages m ON m.id = t.message_id "
+        "SELECT t.final_tier, t.safety_action, t.needs FROM triage_results t JOIN messages m ON m.id = t.message_id "
         "WHERE m.checkin_id = ?", (checkin_id,)).fetchall()
-    return highest(*[r["final_tier"] for r in rows]), {r["safety_action"] for r in rows if r["safety_action"]}
+    needs = {n for r in rows for n in json.loads(r["needs"] or "[]")}
+    return (highest(*[r["final_tier"] for r in rows]), {r["safety_action"] for r in rows if r["safety_action"]},
+            needs)
 
 
 def _complete(conn, mother, checkin, ended_early: bool) -> None:
@@ -133,15 +154,46 @@ def _complete(conn, mother, checkin, ended_early: bool) -> None:
 
 def _finish(conn, mother, checkin, ended_early: bool) -> None:
     _complete(conn, mother, checkin, ended_early)
-    tier, actions = _checkin_summary(conn, checkin["id"])
-    gateway.send_template(conn, mother, _closing_key(mother, tier, actions), checkin["id"])
+    tier, actions, needs = _checkin_summary(conn, checkin["id"])
+    gateway.send_template(conn, mother, _closing_key(mother, tier, actions, needs), checkin["id"])
 
 
-def _send_safety(conn, mother, outcome: TriageOutcome, checkin_id: int | None) -> None:
-    """The 911 message first, then 9-8-8 if crisis also applies to the same reply."""
-    for key in outcome.immediate:
-        gateway.send_template(conn, mother, IMMEDIATE[key], checkin_id)
-        audit.record(conn, "system", "safety_reply_sent", mother["id"], kind=key)
+def _already_sent(conn, message_id: int | None, key: str) -> bool:
+    """Was this safety message already sent for this reply (rules first, before the model ran)?"""
+    if message_id is None:
+        return False
+    rows = conn.execute("SELECT details FROM audit_log WHERE action = 'safety_reply_sent' AND ref_table = 'messages' "
+                        "AND ref_id = ?", (str(message_id),)).fetchall()
+    return any(json.loads(r["details"]).get("kind") == key for r in rows)
+
+
+def _send_safety(conn, mother, outcome: TriageOutcome, checkin_id: int | None, message_id: int | None = None,
+                 keys: list[str] | None = None) -> None:
+    """The 911 message first, then 9-8-8 if crisis also applies to the same reply.
+
+    Safety at home: the neutral variants, because someone else may read her phone. 9-8-8 is
+    kept, because abuse and suicidal thoughts often occur together.
+    A message already sent for this reply (rules first, before the model ran) is never sent twice.
+    """
+    neutral = "safety_at_home" in outcome.needs
+    for key in (outcome.immediate if keys is None else keys):
+        if _already_sent(conn, message_id, key):
+            continue
+        gateway.send_template(conn, mother, f"{key}_neutral" if neutral else IMMEDIATE[key], checkin_id)
+        audit.record(conn, "system", "safety_reply_sent", mother["id"], "messages" if message_id else None,
+                     message_id, kind=key)
+
+
+def _send_rules_first(conn, mother, message_id: int, body: str, checkin_id: int | None) -> None:
+    """Rule-caught emergencies and crises go out at once, before the (slow) model runs.
+
+    Triage then runs as usual; if the model adds a stricter or extra message, it is sent afterwards.
+    """
+    rule = apply_rules(body)
+    keys = immediate_messages(rule.actions)
+    if keys:
+        with transaction(conn):
+            _send_safety(conn, mother, TriageOutcome(RED, keys[0], needs=rule.needs), checkin_id, message_id, keys=keys)
 
 
 def _late_question(conn: sqlite3.Connection, mother_id: str, before_id: int) -> tuple[sqlite3.Row, str] | None:
@@ -193,12 +245,10 @@ def _handle_late(conn, mother, message_id: int, body: str, checkin, step: str,
         audit.record(conn, "system", audit_action, mother["id"], "checkins", checkin["id"], step=step)
         _fyi_if_green(conn, mother, outcome)
         if outcome.safety_action in IMMEDIATE:
-            _send_safety(conn, mother, outcome, checkin["id"])
+            _send_safety(conn, mother, outcome, checkin["id"], message_id)
         _set_status(conn, message_id, "done")
     with transaction(conn):
-        if outcome.safety_action not in IMMEDIATE:
-            key = _closing_key(mother, outcome.final_tier, {outcome.safety_action} - {None})
-            gateway.send_template(conn, mother, "ack_review" if key == "thanks" else key, checkin["id"])
+        _close_any_time(conn, mother, outcome, checkin["id"])
     return outcome
 
 
@@ -225,33 +275,39 @@ def _triage_step(conn, mother, message_id: int, body: str, checkin, step, struct
         if checkin is None:
             _fyi_if_green(conn, mother, outcome)
         if outcome.safety_action in IMMEDIATE:
-            _send_safety(conn, mother, outcome, checkin["id"] if checkin else None)
+            _send_safety(conn, mother, outcome, checkin["id"] if checkin else None, message_id)
         _set_status(conn, message_id, "done")
     return outcome, checkin
+
+
+def _only_review(outcome: TriageOutcome) -> bool:
+    """Green, or yellow with "review" as the only action: no safety message of any kind."""
+    actions = set(outcome.actions) | {outcome.safety_action}
+    return outcome.final_tier in (GREEN, YELLOW) and actions <= {None, "review"}
 
 
 def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageOutcome, body: str = "",
                        message_id: int | None = None) -> None:
     """Step 5: what she hears next. A crash here never loses the triage or safety message."""
     with transaction(conn):
-        if (structured is None and outcome.final_tier == GREEN and outcome.safety_action is None
-                and gateway.is_stop_request(body)):
-            # "Please stop texting me": checked only after triage found nothing of concern.
+        if structured is None and _only_review(outcome) and gateway.is_stop_request(body):
+            # "Please stop texting me": checked only after triage found no safety concern. Models read
+            # such a request as yellow (a reply to read), so yellow with only "review" counts too.
             gateway.send_template(conn, mother, "stop_confirm", checkin["id"] if checkin else None)
             audit.record(conn, "system", "stop_request_seen", mother["id"])
             if message_id is not None:
                 _set_status(conn, message_id, "skipped")
             return
         if checkin is None:
-            if outcome.safety_action not in IMMEDIATE:
-                key = _closing_key(mother, outcome.final_tier, {outcome.safety_action} - {None})
-                gateway.send_template(conn, mother, "ack_review" if key == "thanks" else key)
+            _close_any_time(conn, mother, outcome, None)
             return
         current = conn.execute("SELECT * FROM checkins WHERE id = ?", (checkin["id"],)).fetchone()
         if current["status"] != "active" or current["current_step"] != checkin["current_step"]:
             return  # something else moved the check-in on; don't ask twice
         if outcome.safety_action in IMMEDIATE:
             _complete(conn, mother, current, ended_early=True)
+            if _discreet({outcome.safety_action}, outcome.needs):
+                gateway.send_template(conn, mother, "neutral_call", current["id"])
             return
         if structured is None and step != "open_question":
             # She wrote in her own words where we asked for a number.
@@ -283,12 +339,13 @@ def handle_inbound(conn: sqlite3.Connection, mother: sqlite3.Row, message_id: in
     if mother["status"] == "stopped":
         # She opted out but wrote anyway: read it so nothing urgent is missed, but only
         # reply if it is an emergency or crisis. Otherwise her nurse follows up.
+        _send_rules_first(conn, mother, message_id, body, None)
         verdict = run_models(body, AFTER_STOP_QUESTION, language, classifier)
         with transaction(conn):
             outcome = triage_message(conn, mother, message_id, body, question=AFTER_STOP_QUESTION, verdict=verdict)
             _fyi_if_green(conn, mother, outcome)
             if outcome.safety_action in IMMEDIATE:
-                _send_safety(conn, mother, outcome, None)
+                _send_safety(conn, mother, outcome, None, message_id)
             _set_status(conn, message_id, "done")
         return outcome
 
@@ -320,6 +377,7 @@ def handle_inbound(conn: sqlite3.Connection, mother: sqlite3.Row, message_id: in
     # Step 3: the classifier, outside any transaction (a local model can take seconds).
     verdict = None
     if structured is None:
+        _send_rules_first(conn, mother, message_id, body, checkin["id"] if checkin else None)
         verdict = run_models(body, _question_text(mother, checkin, step), language, classifier)
 
     # Step 4.
@@ -365,14 +423,17 @@ def recover_pending(conn: sqlite3.Connection, message: sqlite3.Row, classifier=N
     checkin = (conn.execute("SELECT * FROM checkins WHERE id = ?", (checkin_id,)).fetchone()
                if checkin_id else None)
     question = _question_text(mother, checkin, step) if mother["status"] != "stopped" else AFTER_STOP_QUESTION
-    verdict = run_models(body, question, mother["language"], classifier) if structured is None else None
+    verdict = None
+    if structured is None:
+        _send_rules_first(conn, mother, message["id"], body, checkin_id)   # not twice if sent before the crash
+        verdict = run_models(body, question, mother["language"], classifier)
     with transaction(conn):
         outcome = triage_message(conn, mother, message["id"], body, question=question,
                                  checkin_id=checkin_id, structured=structured, verdict=verdict)
         if outside:
             _fyi_if_green(conn, mother, outcome)
         if outcome.safety_action in IMMEDIATE:
-            _send_safety(conn, mother, outcome, checkin_id)
+            _send_safety(conn, mother, outcome, checkin_id, message["id"])
         _set_status(conn, message["id"], "done")
         audit.record(conn, "system", "triage_recovered", mother["id"], "messages", message["id"],
                      final_tier=outcome.final_tier, safety_action=outcome.safety_action)

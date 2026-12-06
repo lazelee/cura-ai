@@ -78,13 +78,13 @@ def test_danger_sign_numbers_are_red(demo, mother):
     assert set(out.needs) == {"bleeding", "breathing_chest"}
 
 
-def test_output_validation_drops_made_up_evidence_and_rejects_unknown_needs():
+def test_output_validation_drops_made_up_evidence_and_unknown_needs():
     reply = "I can't stop crying"
     out = validate_output(json.dumps({"tier": "yellow", "needs": ["mood"], "confidence": 0.9,
                                       "evidence": ["can't stop crying", "wants to die"]}), reply)
     assert out.evidence == ["can't stop crying"]
-    with pytest.raises(Exception):
-        validate_output(json.dumps({"tier": "yellow", "needs": ["diagnosis"], "confidence": 0.9}), reply)
+    # Round 2 (F6): an unknown need name is dropped instead of throwing the whole verdict away.
+    assert validate_output(json.dumps({"tier": "yellow", "needs": ["diagnosis"], "confidence": 0.9}), reply).needs == []
     with pytest.raises(Exception):
         validate_output(json.dumps({"tier": "orange", "confidence": 0.9}), reply)
 

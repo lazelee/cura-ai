@@ -13,6 +13,7 @@ from datetime import date
 
 from . import audit, clock
 from .config import LANGUAGE_NAMES, get_settings
+from .triage.models import translation_label
 
 
 def precall_facts(conn: sqlite3.Connection, mother_id: str) -> dict:
@@ -31,7 +32,7 @@ def precall_facts(conn: sqlite3.Connection, mother_id: str) -> dict:
     phone_epds = conn.execute("SELECT total, q10_positive, entered_at FROM epds_phone_results WHERE mother_id = ? "
                               "ORDER BY id", (mother_id,)).fetchall()
     replies = conn.execute(
-        "SELECT m.created_at, m.body, t.final_tier, t.translation_en, t.evidence, t.safety_action "
+        "SELECT m.created_at, m.body, t.final_tier, t.translation_en, t.model_name, t.evidence, t.safety_action "
         "FROM messages m LEFT JOIN triage_results t ON t.message_id = m.id "
         "WHERE m.mother_id = ? AND m.direction = 'in' ORDER BY m.id DESC LIMIT 5", (mother_id,)).fetchall()
     item = conn.execute("SELECT * FROM queue_items WHERE mother_id = ? AND status = 'open'", (mother_id,)).fetchone()
@@ -57,6 +58,7 @@ def precall_facts(conn: sqlite3.Connection, mother_id: str) -> dict:
                            "q10_positive": bool(r["q10_positive"])} for r in phone_epds],
         "recent_replies": [{"date": f"{clock.to_local(clock.parse(r['created_at'])):%b %d %H:%M}", "tier": r["final_tier"], "text": r["body"],
                             "translation_en": r["translation_en"],
+                            "translated_by": r["model_name"] if r["translation_en"] else None,
                             "evidence": json.loads(r["evidence"]) if r["evidence"] else []} for r in replies],
         "recent_outcomes": [{"outcome": r["outcome"], "date": r["created_at"][:10]} for r in outcomes],
     }
@@ -86,7 +88,8 @@ def offline_summary(f: dict) -> str:
     if concerning:
         r = concerning[0]
         lines.append(f"Her words ({r['date']}): \"{r['text']}\"" +
-                     (f" (Machine translation (Granite): \"{r['translation_en']}\")" if r["translation_en"] else ""))
+                     (f" ({translation_label(r.get('translated_by'))}: \"{r['translation_en']}\")"
+                      if r["translation_en"] else ""))
     lines.append(f"Check-ins answered: {f['checkins_completed']} of {f['checkins_sent']}.")
     lines.append("Ask about: how she is feeling now, sleep and eating, support at home, and any danger signs.")
     return "\n".join(lines)
@@ -97,11 +100,12 @@ Use ONLY the facts in the JSON. Do not add numbers, diagnoses or advice that are
 Cover: what changed, open concerns (quote her words), and 2-3 questions the nurse might ask."""
 
 
-def precall_summary(conn: sqlite3.Connection, mother_id: str, actor: str = "system") -> dict:
+def precall_summary(conn: sqlite3.Connection, mother_id: str, actor: str = "system", use_model: bool = True) -> dict:
+    """The pre-call note. use_model=False always gives the template note (the demo run uses it)."""
     facts = precall_facts(conn, mother_id)
     settings = get_settings()
     text, source = offline_summary(facts), "template"
-    if settings.ai_mode == "ollama":
+    if use_model and settings.ai_mode == "ollama":
         try:
             from . import ollama
             text = ollama.chat(settings.ollama_model, SUMMARY_PROMPT, json.dumps(facts, ensure_ascii=False),

@@ -1,0 +1,9 @@
+$ python -m cura.demo check   (2026-12-06 01:02, commit f8b0a58)
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 5.2 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+exit 0

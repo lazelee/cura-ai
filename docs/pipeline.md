@@ -13,7 +13,7 @@ Languages: English, French, Spanish and Mandarin Chinese (Simplified and Traditi
 | Months 2-12 | Mood questions plus the open question, monthly | Same as weeks 2-6 |
 | Any time | She texts in her own words. | Rules and Granite read it side by side. Code picks the strictest fixed reply. If it is green, a green FYI item opens so a nurse still reads it. |
 | A late answer | She answers a number after the check-in closed (within 7 days) | It is read against her last question: a late "1" to danger signs gets the emergency message, a late "2" to the self-harm question gets 9-8-8. |
-| She writes words where we asked for a number | "Thank you, your nurse can read your message", then the question again | Her words are triaged first. A red reply ends the check-in with "your nurse will call you". |
+| She writes words where we asked for a number | "Thank you for your message. To finish this check-in, please reply with a number from the list.", then the question again (no promise that a nurse reads it) | Her words are triaged first. A red reply ends the check-in with "your nurse will call you"; a yellow one opens a queue item, so a nurse does read it. |
 | Something is wrong | **Emergency:** "go to emergency now or call 911". **Baby not breathing:** "call 911 now, phone on speaker". **Crisis:** 9-8-8 (English and French: call or text; Spanish and Mandarin: call 911 and say your language if in danger, or call 9-8-8 for an interpreter, or 811). **Otherwise:** "your nurse will call you" or "your nurse will read your message", always with "call 811 any time, or 911 in an emergency". | A red or yellow item in the nurse queue |
 | She goes quiet | One gentle reminder after a day | After two days, a nurse is asked to call. |
 | Any time | STOP, in any of the four languages | Everything stops. Her nurse can restart it, with a logged reason (`queue.reenrol`). |
@@ -26,7 +26,7 @@ Languages: English, French, Spanish and Mandarin Chinese (Simplified and Traditi
 |---|---|---|
 | Import | Uploads the registry and gets a plain list of rejected rows and why | `registry.py` |
 | Queue | Red first (baby emergency, crisis, emergency, then the rest), then yellow, then green FYI items; longest waiting first | `queue.ranked` |
-| Evidence | Her original words (numbered answers shown with their question), Granite's machine translation, the phrase or score that set the tier, and which model chose a safety message | `triage_results.evidence` |
+| Evidence | Her original words (numbered answers shown with their question), the machine translation labelled with the model that made it, the phrase or score that set the tier, and which model chose a safety message | `triage_results.evidence` |
 | Pre-call summary | Weeks postpartum, mood-screen trend, her words and what to ask. Numbers come from the database only. | `summary.py` |
 | Call and outcome | Records what happened: reached, referred, no answer, and so on. When the screen is red, the nurse also gives the EPDS by phone and records the total and question 10 only; a positive question 10 raises the item to red. | `queue.record_outcome`, `queue.record_epds_result` |
 | Close | Only after an outcome is recorded | `queue.close` |
@@ -50,13 +50,15 @@ The strictest applicable message wins.
 | Granite says green but reports a danger sign | Yellow | "Your nurse will read your message" |
 | Granite says red otherwise | Red | "Your nurse will call you" |
 | Danger-sign phrase that is negated ("no fever", "je n'ai pas de fièvre"): the negation must govern the phrase, in the same clause | Yellow | "Your nurse will read your message" |
-| Safety at home ("he hits me"), from a phrase or from Granite | Red | Neutral "your nurse will read your message" |
+| Safety at home ("he hits me"), from a phrase or from Granite | Red | "Thanks. Someone will call you." Any safety message for the same reply uses its neutral wording (9-8-8 is kept), and the queue reason adds "safety at home: call with care" |
 | PHQ-2 or GAD-2 score of 3 or more (placeholder) | Red | "Your nurse will call you" at the end of the check-in |
 | PHQ-2 or GAD-2 score of exactly 2 (placeholder) | Yellow | "Your nurse will read your message" |
 | Mood words, or Granite says yellow | Yellow | Same |
 | Bad model output, low confidence, or Ollama unreachable | At least yellow | Same |
 
 Crisis and emergency together send both: the emergency message first, then 9-8-8.
+"Quoting her words" means a quote found in her reply after normalization, at least 3 characters long (2 for Chinese); a shorter quote doesn't count.
+A rule-caught emergency or crisis is sent before Granite reads the reply; anything stricter or extra that Granite finds is sent afterwards, and no safety message is sent twice for one reply.
 
 All thresholds live in `cura/config.py` (`ClinicalSettings`). They are placeholders until a clinical reviewer signs off.
 

@@ -22,6 +22,7 @@ import time
 from . import clock, gateway, queue, schedule, scenarios, summary, templates
 from .config import ConfigError, Settings, get_settings
 from .db import connect, init_db
+from .triage.models import translation_label
 
 TIER_MARK = {"red": "RED   ", "yellow": "YELLOW", "green": "GREEN "}
 OFFLINE_BANNER = "OFFLINE MODE: no AI is running; do not record this."
@@ -81,7 +82,7 @@ def _print_queue(conn) -> None:
         for text in i.get("also_wrote", []):
             print(f"          also wrote: {text}")
         if i["translation_en"]:
-            print(f"          Machine translation (Granite): {i['translation_en'][:70]}")
+            print(f"          {translation_label(i.get('model_name'))}: {i['translation_en'][:70]}")
         if i.get("model_name"):
             print(f"          model: {i['model_name']}")
         chosen = [e for e in i["evidence"] if e.startswith("Safety message chosen by")]
@@ -158,13 +159,21 @@ def main(argv: list[str] | None = None) -> int:
         missing = phq.load_wording().placeholders()
         if missing:
             print(f"WARNING: the mood screen still has placeholder wording for: {', '.join(missing)}. "
-                  "Paste the official translations into data/screens/phq4_item9.json.")
+                  "Build it from the official wording: python scripts/build_phq_wording.py phq_official_wording.json")
         print(scenarios.setup(conn))
         scenarios.play_all(conn)
         for mid in (scenarios.LUCIA, scenarios.CAMILLE, scenarios.MEI, scenarios.SARAH):
             print(f"\n=== Conversation with {mid} ===")
             _print_inbox(conn, mid)
         _print_queue(conn)
+        top = queue.ranked(conn)[:1]
+        if top:
+            # The template note: every fact comes from the database. A model-written note is not
+            # shown in the demo until its numbers are checked against the facts.
+            note = summary.precall_summary(conn, top[0]["mother_id"], actor="N-01", use_model=False)
+            print(f"Pre-call summary for {top[0]['first_name']} (template from the database, not AI-written)")
+            print("-" * 78)
+            print(note["note"])
     elif args.cmd == "queue":
         _print_queue(conn)
     elif args.cmd == "tick":
@@ -179,7 +188,9 @@ def main(argv: list[str] | None = None) -> int:
         started = sum(r["started"] for r in results)
         print(f"Clock now {clock.to_local(clock.now(conn)):%a %b %d %H:%M}; check-ins started: {started}")
     elif args.cmd == "summary":
-        print(summary.precall_summary(conn, args.mother_id, actor="N-01")["note"])
+        note = summary.precall_summary(conn, args.mother_id, actor="N-01")
+        print(note["note"])
+        print(f"\n(Written by: {'template from the database' if note['source'] == 'template' else note['source']})")
     elif args.cmd == "unmatched":
         _print_unmatched(conn)
     elif args.cmd == "text-from":
