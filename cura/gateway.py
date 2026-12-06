@@ -14,6 +14,7 @@ Rules this module enforces:
 
 from __future__ import annotations
 
+import re
 import sqlite3
 
 from . import audit, clock, templates
@@ -27,6 +28,22 @@ STOP_WORDS = {normalize(w) for w in (
 
 def is_stop(body: str) -> bool:
     return normalize(body).strip(" .!") in STOP_WORDS
+
+
+# An explicit request to stop, inside a sentence. Matched on normalized text (accents folded,
+# Traditional Chinese mapped to Simplified). A bare "stop", "arrête", "para" or "停止" never matches:
+# "I can't stop bleeding" and "宝宝停止呼吸了" are emergencies, not opt-outs.
+_STOP_REQUESTS = re.compile("|".join([
+    r"\bstop texting me\b", r"\bstop texting\b", r"\bstop messaging me\b",
+    r"\bstop sending (?:me )?(?:texts|messages)\b", r"\bdon'?t text me\b", r"\bunsubscribe me\b",
+    r"\barretez (?:de m'envoyer (?:des )?|les )(?:messages|textos)\b", r"\bne m'ecrivez plus\b",
+    r"\bdejen de (?:enviarme|mandarme) (?:mensajes|textos)\b", r"\bno me (?:escriban|manden) mas\b",
+    r"不要再发(?:短信|信息)", r"别再发(?:短信|信息)了", r"取消短信",
+]))
+
+
+def is_stop_request(body: str) -> bool:
+    return bool(_STOP_REQUESTS.search(normalize(body)))
 
 
 def _store(conn: sqlite3.Connection, mother_id: str, direction: str, body: str, language: str,

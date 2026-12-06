@@ -109,13 +109,34 @@ def detect_language(text: str, fallback: str) -> str:
     return best
 
 
+# Answer formats accepted only here, never in normalize(): "1)", "#2", "option 3",
+# "opción 3", keycap emoji ("3️⃣") and, as the whole reply, Chinese numerals 零 to 六.
+_KEYCAP = re.compile("([0-9])\ufe0f?\u20e3")
+_OPTION_WORD = re.compile(r"(?:^|(?<=[\s,]))(?:option|opcion|opción)\s*")
+_HASH = re.compile(r"#\s*(?=\d)")
+_PAREN = re.compile(r"(?<=\d)\s*\)")
+_ZH_NUMERALS = {"零": 0, "〇": 0, "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6}
+
+
+def _clean_answer(text: str) -> str:
+    cleaned = normalize_digits(text).strip().casefold()
+    whole = cleaned.strip(" .。!！")
+    if whole in _ZH_NUMERALS:
+        return str(_ZH_NUMERALS[whole])
+    cleaned = _KEYCAP.sub(r"\1", cleaned)
+    cleaned = _OPTION_WORD.sub("", cleaned)
+    cleaned = _HASH.sub("", cleaned)
+    return _PAREN.sub("", cleaned)
+
+
 def parse_numbers(text: str, allowed: range) -> list[int] | None:
     """Return the numbers if the reply is only numbers (plus separators and 'and').
 
     '1, 4', '1 and 4', '١ و ٤' and '14' (for single-digit codes) all give [1, 4].
+    So do '1) 4)', '#1 #4', 'option 1', '1️⃣ 4️⃣'; a lone '三' gives [3].
     Returns None for anything else, so free text goes to triage instead.
     """
-    cleaned = normalize_digits(text).strip().casefold()
+    cleaned = _clean_answer(text)
     if not cleaned:
         return None
     tokens = [t for t in re.split(r"[\s,.;/+&\-،、，。]+", cleaned) if t]

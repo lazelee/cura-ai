@@ -9,6 +9,9 @@ How matches become tiers:
 - crisis (self-harm, harming the baby): always red and the 9-8-8 message, even if negated.
 - emergency (WHO danger signs): red and the emergency message; if every match is
   negated ("no fever"), yellow for a nurse to check instead. Never ignored.
+  A negation only counts inside the same clause: it stops at a comma, period or
+  semicolon, and at "but" or "and" in any language ("no fever but heavy bleeding"
+  is red). In Chinese, only 没, 没有, 不 or 无 directly before the phrase negates it.
 - nurse_call (safety at home): red, with a neutral reply so nothing alarming shows on her phone.
 - review (mood words): yellow.
 """
@@ -64,11 +67,30 @@ class _Pattern:
     regex: re.Pattern
 
 
+# Where a negation stops: punctuation, and "but" / "and" in each language.
+_CLAUSE_WORDS = ("but", "and", "pero", "y", "mais", "et", "لكن", "و", "ਪਰ", "ਅਤੇ")
+_CLAUSE_BREAK = re.compile(
+    r"[,.;!?،؛。，；！？]"
+    r"|(?:^|(?<=\s))(?:" + "|".join(map(re.escape, _CLAUSE_WORDS)) + r")(?=\s|$)"
+    r"|但是|但|可是|和|还有")
+
+
+def _compile_pattern(regex: str, language: str) -> re.Pattern:
+    """A hand-written regex over normalized text, with word boundaries for spaced languages."""
+    if language in _SPACED:
+        return re.compile(rf"(?:^|(?<={_SEP})){regex}(?=$|{_SEP})")
+    return re.compile(regex)
+
+
 @lru_cache(maxsize=1)
 def load_rules(path: Path = RULES_PATH) -> tuple[dict, list[_Pattern]]:
     data = json.loads(path.read_text(encoding="utf-8"))
     patterns: list[_Pattern] = []
     for category, spec in data["categories"].items():
+        for language, regexes in spec.get("patterns", {}).items():
+            for regex in regexes:
+                patterns.append(_Pattern(category, spec["action"], spec["need"], regex, language,
+                                         _compile_pattern(regex, language)))
         for language, phrases in spec["phrases"].items():
             for phrase in phrases:
                 norm = normalize(phrase)
@@ -90,13 +112,28 @@ def _negation_cues(data: dict) -> dict[str, list[str]]:
     return {lang: [normalize(c) for c in cues] for lang, cues in data.get("negation_cues", {}).items()}
 
 
+def _clause_before(text: str, start: int) -> str:
+    before = text[:start]
+    last = None
+    for last in _CLAUSE_BREAK.finditer(before):
+        pass
+    return before[last.end():] if last else before
+
+
+def _clause_after(text: str, end: int) -> str:
+    after = text[end:]
+    m = _CLAUSE_BREAK.search(after)
+    return after[:m.start()] if m else after
+
+
 def _is_negated(text: str, start: int, end: int, language: str, cues: dict[str, list[str]]) -> bool:
-    """Look for a negation word near the match but outside it."""
+    """Look for a negation word near the match, outside it, and in the same clause."""
     if language == "zh":
-        before = text[max(0, start - 3):start]
-        return any(c in before for c in cues.get("zh", []))
-    words_before = text[:start].split()[-3:]
-    words_after = text[end:].split()[:3] if language == "pa" else []  # Punjabi puts ਨਹੀਂ after the verb
+        before = text[:start]
+        return any(before.endswith(c) for c in cues.get("zh", []))
+    words_before = _clause_before(text, start).split()[-3:]
+    # Punjabi puts ਨਹੀਂ after the verb.
+    words_after = _clause_after(text, end).split()[:3] if language == "pa" else []
     window = [w.strip(".,!?;:\"()") for w in words_before + words_after]
     for cue in cues.get(language, []):
         if cue.endswith("'"):   # French elision: n'ai, n'est

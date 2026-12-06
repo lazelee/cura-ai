@@ -12,6 +12,8 @@ The aim is a calm, short conversation:
 How one inbound message is handled (so that nothing is lost if we crash):
 1. gateway.receive stores it as 'pending', with the active check-in and step, and commits.
 2. We read the active check-in and step (no transaction) and parse the reply.
+   With no check-in open, a lone number (or an accepted word) may be a late answer
+   to her last question, if it was sent within 7 days and nothing has answered it since.
 3. Free text goes to the classifier (run_models) outside any transaction.
 4. One transaction: re-read the check-in (if it moved on, the reply is read as
    free text sent at any time), write the triage result, audit entry, escalation
@@ -30,7 +32,7 @@ from . import audit, clock, gateway
 from .db import transaction
 from .schedule import STEPS, send_step, step_prompt
 from .tiers import ACTIONS, GREEN, RED, YELLOW, highest
-from .triage.normalize import parse_numbers, parse_single_option
+from .triage.normalize import normalize, parse_numbers, parse_single_option
 from .triage.pipeline import ModelVerdict, Structured, TriageOutcome, run_models, triage_message
 
 # Fixed messages sent within seconds, never waiting for a nurse (the first three of tiers.ACTIONS).
@@ -39,6 +41,22 @@ IMMEDIATE = {a: a for a in ACTIONS if a in ("baby_emergency", "crisis", "emergen
 ANY_TIME_QUESTION = "(message sent any time)"
 AFTER_STOP_QUESTION = "(message after STOP)"
 SWEEP_AFTER = timedelta(minutes=5)
+LATE_ANSWER_WITHIN = timedelta(days=7)
+
+# Whole-reply words, ignoring punctuation.
+_DANGER_NONE_WORDS = {normalize(w) for w in (
+    "no", "none", "nothing", "non", "aucun", "rien", "ninguno", "nada", "没有", "無", "无", "لا")}
+_OPEN_NONE_WORDS = {normalize(w) for w in (
+    "0", "٠", "۰", "੦", "０", "no", "none", "nothing", "non", "rien", "nada", "没有", "无")}
+_PUNCT = " .,!?;:¡¿。，！？、"
+
+
+def _whole(body: str) -> str:
+    return normalize(body).strip(_PUNCT)
+
+
+def _is_late_step(step: str | None) -> bool:
+    return bool(step) and (step in ("danger_signs", "neutral_checkin") or step.startswith(("mood_", "epds_")))
 
 
 def _active_checkin(conn: sqlite3.Connection, mother_id: str) -> sqlite3.Row | None:
@@ -67,6 +85,8 @@ def _parse(step: str | None, body: str) -> tuple[Structured | None, bool]:
     if step is None:
         return None, False
     if step == "danger_signs":
+        if _whole(body) in _DANGER_NONE_WORDS:
+            return Structured(danger_codes=[]), True
         codes = parse_numbers(body, range(0, 7))
         if codes is not None:
             return Structured(danger_codes=[c for c in codes if c != 0]), True
@@ -79,7 +99,7 @@ def _parse(step: str | None, body: str) -> tuple[Structured | None, bool]:
         if choice is not None:
             return Structured(neutral_choice=choice), True
     elif step == "open_question":
-        if body.strip().casefold() in {"0", "no", "none", "nothing", "٠", "۰", "੦", "０"}:
+        if _whole(body) in _OPEN_NONE_WORDS:
             return Structured(nothing_else=True), True
         return None, False  # anything else here is her own words
     return None, looks_numeric
@@ -119,6 +139,57 @@ def _send_safety(conn, mother, outcome: TriageOutcome, checkin_id: int | None) -
         audit.record(conn, "system", "safety_reply_sent", mother["id"], kind=key)
 
 
+def _late_question(conn: sqlite3.Connection, mother_id: str, before_id: int) -> tuple[sqlite3.Row, str] | None:
+    """Her last question, if a lone number now could still be answering it.
+
+    It must be the most recent outbound message with a step, sent within 7 days,
+    for a step that takes a numbered answer, with nothing handled against it since.
+    """
+    row = conn.execute("SELECT * FROM messages WHERE mother_id = ? AND direction = 'out' AND step_key IS NOT NULL "
+                       "AND id < ? ORDER BY id DESC LIMIT 1", (mother_id, before_id)).fetchone()
+    if row is None or row["checkin_id"] is None or not _is_late_step(row["step_key"]):
+        return None
+    if clock.now(conn) - clock.parse(row["created_at"]) > LATE_ANSWER_WITHIN:
+        return None
+    answered = conn.execute(
+        "SELECT 1 FROM messages WHERE mother_id = ? AND direction = 'in' AND id > ? AND id < ? AND checkin_id = ? "
+        "AND step_key = ? AND triage_status IN ('done', 'skipped')",
+        (mother_id, row["id"], before_id, row["checkin_id"], row["step_key"])).fetchone()
+    if answered:
+        return None
+    checkin = conn.execute("SELECT * FROM checkins WHERE id = ?", (row["checkin_id"],)).fetchone()
+    return checkin, row["step_key"]
+
+
+def _late_answer(conn, mother, message_id: int, body: str) -> tuple[sqlite3.Row, str, Structured] | None:
+    late = _late_question(conn, mother["id"], message_id)
+    if late is None:
+        return None
+    checkin, step = late
+    structured, _ = _parse(step, body)
+    if structured is None or structured.nothing_else:
+        return None
+    return checkin, step, structured
+
+
+def _handle_late(conn, mother, message_id: int, body: str, checkin, step: str,
+                 structured: Structured) -> TriageOutcome:
+    """A late numbered answer: triaged against her last question. The check-in stays closed."""
+    with transaction(conn):
+        conn.execute("UPDATE messages SET checkin_id = ?, step_key = ? WHERE id = ?", (checkin["id"], step, message_id))
+        outcome = triage_message(conn, mother, message_id, body, question=_question_text(mother, checkin, step),
+                                 checkin_id=checkin["id"], structured=structured)
+        audit.record(conn, "system", "late_answer", mother["id"], "checkins", checkin["id"], step=step)
+        if outcome.safety_action in IMMEDIATE:
+            _send_safety(conn, mother, outcome, checkin["id"])
+        _set_status(conn, message_id, "done")
+    with transaction(conn):
+        if outcome.safety_action not in IMMEDIATE:
+            key = _closing_key(mother, outcome.final_tier, {outcome.safety_action} - {None})
+            gateway.send_template(conn, mother, "ack_review" if key == "thanks" else key, checkin["id"])
+    return outcome
+
+
 class _CheckinMoved(Exception):
     """The check-in moved on while a numbered answer was being read: re-read it as free text."""
 
@@ -145,9 +216,15 @@ def _triage_step(conn, mother, message_id: int, body: str, checkin, step, struct
     return outcome, checkin
 
 
-def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageOutcome) -> None:
+def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageOutcome, body: str = "") -> None:
     """Step 5: what she hears next. A crash here never loses the triage or safety message."""
     with transaction(conn):
+        if (structured is None and outcome.final_tier == GREEN and outcome.safety_action is None
+                and gateway.is_stop_request(body)):
+            # "Please stop texting me": checked only after triage found nothing of concern.
+            gateway.send_template(conn, mother, "stop_confirm", checkin["id"] if checkin else None)
+            audit.record(conn, "system", "stop_request_seen", mother["id"])
+            return
         if checkin is None:
             if outcome.safety_action not in IMMEDIATE:
                 key = _closing_key(mother, outcome.final_tier, {outcome.safety_action} - {None})
@@ -201,6 +278,11 @@ def handle_inbound(conn: sqlite3.Connection, mother: sqlite3.Row, message_id: in
     step = _current_step(checkin)
     structured, looked_numeric = _parse(step, body)
 
+    if checkin is None:
+        late = _late_answer(conn, mother, message_id, body)
+        if late is not None:
+            return _handle_late(conn, mother, message_id, body, *late)
+
     if checkin is not None and structured is None and looked_numeric:
         # A number that isn't one of the choices: just ask again, kindly.
         with transaction(conn):
@@ -231,7 +313,7 @@ def handle_inbound(conn: sqlite3.Connection, mother: sqlite3.Row, message_id: in
         step, structured = None, None
 
     # Step 5.
-    _conversation_step(conn, mother, checkin, step, structured, outcome)
+    _conversation_step(conn, mother, checkin, step, structured, outcome, body)
     return outcome
 
 
@@ -245,20 +327,28 @@ def recover_pending(conn: sqlite3.Connection, message: sqlite3.Row, classifier=N
                 gateway.stop(conn, mother)
             _set_status(conn, message["id"], "skipped")
         return None
+    checkin_id = message["checkin_id"]
+    if step is None and mother["status"] != "stopped":
+        late = _late_answer(conn, mother, message["id"], body)
+        if late is not None:   # a late numbered answer, read against her last question
+            checkin_id, step = late[0]["id"], late[1]
+            with transaction(conn):
+                conn.execute("UPDATE messages SET checkin_id = ?, step_key = ? WHERE id = ?",
+                             (checkin_id, step, message["id"]))
     structured, looked_numeric = _parse(step, body)
     if (structured is not None and structured.nothing_else) or (structured is None and looked_numeric):
         with transaction(conn):
             _set_status(conn, message["id"], "skipped")
         return None
-    checkin = (conn.execute("SELECT * FROM checkins WHERE id = ?", (message["checkin_id"],)).fetchone()
-               if message["checkin_id"] else None)
+    checkin = (conn.execute("SELECT * FROM checkins WHERE id = ?", (checkin_id,)).fetchone()
+               if checkin_id else None)
     question = _question_text(mother, checkin, step) if mother["status"] != "stopped" else AFTER_STOP_QUESTION
     verdict = run_models(body, question, mother["language"], classifier) if structured is None else None
     with transaction(conn):
         outcome = triage_message(conn, mother, message["id"], body, question=question,
-                                 checkin_id=message["checkin_id"], structured=structured, verdict=verdict)
+                                 checkin_id=checkin_id, structured=structured, verdict=verdict)
         if outcome.safety_action in IMMEDIATE:
-            _send_safety(conn, mother, outcome, message["checkin_id"])
+            _send_safety(conn, mother, outcome, checkin_id)
         _set_status(conn, message["id"], "done")
         audit.record(conn, "system", "triage_recovered", mother["id"], "messages", message["id"],
                      final_tier=outcome.final_tier, safety_action=outcome.safety_action)

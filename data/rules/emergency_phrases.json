@@ -1,7 +1,7 @@
 {
   "version": "0.2-draft",
   "status": "Not yet clinically reviewed. Drafted from WHO postpartum danger signs. Needs native-speaker review: the French, Spanish, Mandarin, Punjabi and Arabic lists. Punjabi and Arabic are kept because rules match in every language at once and catch mixed-language texts; they are not enrolment languages.",
-  "how_it_works": "Phrases are matched after normalization in every language, not just the mother's own. 'baby_emergency' always goes red and sends the 911 baby message, and is never downgraded by negation, because its phrases contain negations. 'crisis' categories always go red and send the 9-8-8 message, even if negated. 'emergency' categories go red and send the emergency message; if every match is negated ('no fever') they go yellow for a nurse instead. 'nurse_call' goes red with a neutral reply. 'review' goes yellow.",
+  "how_it_works": "Phrases are matched after normalization in every language, not just the mother's own. 'baby_emergency' always goes red and sends the 911 baby message, and is never downgraded by negation, because its phrases contain negations. 'crisis' categories always go red and send the 9-8-8 message, even if negated. 'emergency' categories go red and send the emergency message; if every match is negated ('no fever') they go yellow for a nurse instead. 'nurse_call' goes red with a neutral reply. 'review' goes yellow. 'patterns' are regular expressions over normalized text (lower case, Latin accents folded, Traditional Chinese mapped to Simplified), with the same negation rules as phrases.",
   "danger_sign_codes": {
     "1": "bleeding",
     "2": "fever",
@@ -76,7 +76,9 @@
           "killing myself",
           "ending my life",
           "end it all",
-          "thoughts of dying"
+          "thoughts of dying",
+          "want to disappear",
+          "disappear forever"
         ],
         "fr": [
           "envie de mourir",
@@ -125,7 +127,10 @@
           "ما ابي اعيش",
           "اريد ان اموت",
           "ابغى اموت",
-          "بدي موت"
+          "بدي موت",
+          "بدي اموت",
+          "عايزة اموت",
+          "خودکشی"
         ]
       }
     },
@@ -193,7 +198,8 @@
           "can't stop bleeding",
           "cant stop bleeding",
           "won't stop bleeding",
-          "bleeding won't stop"
+          "bleeding won't stop",
+          "bleeding through"
         ],
         "fr": [
           "saignement abondant",
@@ -244,6 +250,22 @@
           "امتلات الفوطه",
           "دم كثير",
           "جلطات كبيره"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "soak(?:ed|ing|s)? through (?:\\w+ ){0,3}pads?",
+          "bleed(?:ing|s)? through (?:\\w+ ){0,3}pads?",
+          "(?:fill|fills|filled|filling|soak|soaks|soaked|soaking) (?:a|one|\\d+|two|three) pads? (?:in|every|each) (?:an|one|1|half an) hour"
+        ],
+        "fr": [
+          "(?:imbibe|imbibee|imbibees|trempe|trempee|tremper) (?:\\w+ ){0,3}serviettes?"
+        ],
+        "es": [
+          "empap(?:o|e|a|ando|ado|ada|e) (?:\\w+ ){0,3}toallas?"
+        ],
+        "zh": [
+          "(?:湿透|浸透)了?(?:一|两|几|\\d+)?(?:片|个)?卫生巾"
         ]
       }
     },
@@ -345,7 +367,9 @@
           "shortness of breath",
           "chest pain",
           "chest hurts",
-          "pain in my chest"
+          "pain in my chest",
+          "hard to breathe",
+          "struggling to breathe"
         ],
         "fr": [
           "je n'arrive pas à respirer",
@@ -383,6 +407,11 @@
           "صعوبه في التنفس",
           "الم في الصدر",
           "الم في صدري"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "(?:hard|difficult|struggling) to (?:breathe|catch my breath)"
         ]
       }
     },

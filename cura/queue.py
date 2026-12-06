@@ -173,3 +173,26 @@ def set_plan_paused(conn: sqlite3.Connection, nurse_id: str, mother_id: str, pau
                          (mother_id,))
         _action(conn, None, nurse_id, "pause" if paused else "resume", mother_id=mother_id, reason=reason.strip())
         audit.record(conn, nurse_id, "plan_paused" if paused else "plan_resumed", mother_id)
+
+
+def reenrol(conn: sqlite3.Connection, nurse_id: str, mother_id: str, reason: str) -> int:
+    """Restart check-ins for a mother who stopped them (she asked her nurse). Returns check-ins planned.
+
+    This is what makes "your nurse can restart them" true. A reason is required and logged.
+    """
+    from .schedule import build_plan  # avoid an import cycle
+
+    if not reason or not reason.strip():
+        raise ValueError("re-enrolment needs a reason")
+    with transaction(conn):
+        mother = conn.execute("SELECT * FROM mothers WHERE id = ?", (mother_id,)).fetchone()
+        if mother is None:
+            raise LookupError(f"no mother {mother_id}")
+        now = clock.iso(clock.now(conn))
+        conn.execute("UPDATE mothers SET status = 'active', updated_at = ? WHERE id = ?", (now, mother_id))
+        # Future check-ins that STOP cancelled before they started are planned again.
+        conn.execute("DELETE FROM checkins WHERE mother_id = ? AND kind != 'welcome' AND started_at IS NULL "
+                     "AND status IN ('scheduled', 'cancelled') AND due_at >= ?", (mother_id, now))
+        _action(conn, None, nurse_id, "reenrol", mother_id=mother_id, reason=reason.strip())
+        audit.record(conn, nurse_id, "mother_reenrolled", mother_id)
+        return build_plan(conn, conn.execute("SELECT * FROM mothers WHERE id = ?", (mother_id,)).fetchone())
