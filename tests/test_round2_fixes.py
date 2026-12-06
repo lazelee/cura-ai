@@ -251,3 +251,22 @@ def test_f4_cant_stop_bleeding_is_still_an_emergency(demo):
     _send(demo, mid, "I can't stop bleeding", classifier=OfflineClassifier())
     keys = _keys(demo, mid)
     assert "emergency" in keys and "stop_confirm" not in keys
+
+
+# --- F5: baby emergencies are about the baby -----------------------------------------------------------
+
+def test_f5_system_prompt_keeps_baby_emergency_for_the_baby():
+    from cura.triage.models import SYSTEM_PROMPT
+    assert ("baby_emergency is only about the baby (not breathing, blue, limp, unresponsive). The mother fainting "
+            "or feeling faint is a danger sign for the mother, not baby_emergency.") in SYSTEM_PROMPT
+
+
+def test_f5_a_model_that_says_baby_emergency_for_her_fainting_still_sends_her_emergency_first(demo):
+    mid = _at_danger_signs(demo)
+    spy = Fake("red", ["baby_emergency"], 0.9, ["fainted"])
+    spy.conn, spy.mother_id = demo, mid
+    _send(demo, mid, "I fainted this morning", classifier=spy)
+    assert spy.outbound_when_called[-1] == "emergency"           # hers, before the model answered
+    keys = _keys(demo, mid)
+    safety = [k for k in keys if k in ("emergency", "baby_emergency", "crisis")]
+    assert safety[0] == "emergency" and safety.count("emergency") == 1

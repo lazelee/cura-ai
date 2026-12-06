@@ -80,6 +80,7 @@ Return ONLY a JSON object with these fields:
 - "needs": every need the reply suggests, chosen only from: bleeding, fever, headache_vision, breathing_chest, seizure, leg, wound, self_harm, harm_baby, baby_emergency, mood, feeding, wants_call, safety_at_home, other.
   Mark a need whenever the reply suggests it, even if she does not say it directly. self_harm covers any thought of suicide, death or harming herself. harm_baby covers any thought of harming her baby. baby_emergency covers the baby not breathing, turning blue, limp or not waking.
   Harm or threats from another person are safety_at_home, not self_harm or harm_baby, unless she also writes about harming herself or her baby.
+  baby_emergency is only about the baby (not breathing, blue, limp, unresponsive). The mother fainting or feeling faint is a danger sign for the mother, not baby_emergency.
 - "confidence": a number from 0 to 1.
 - "evidence": short quotes from her reply that support the tier, copied character for character in the reply's own language and script. Never translate or reword evidence.
 - "translation_en": a faithful English translation of her whole reply.
