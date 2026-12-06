@@ -376,3 +376,26 @@ def test_f8_hero_texts_are_still_ai_only():
     from cura.triage.rules import apply_rules
     assert apply_rules(scenarios.LUCIA_TEXT).hits == []
     assert apply_rules(scenarios.CAMILLE_TEXT).hits == []
+
+
+# --- F9: keep the model warm -----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("status_first", [200, 400])
+def test_f9_every_chat_call_asks_ollama_to_keep_the_model_loaded(monkeypatch, status_first):
+    from cura import ollama
+    sent = []
+
+    class Resp:
+        def __init__(self, status):
+            self.status_code = status
+
+        def json(self):
+            return {"message": {"content": "{}"}}
+
+    def fake_post(url, json=None, timeout=None):
+        sent.append(dict(json))
+        return Resp(status_first if len(sent) == 1 else 200)
+
+    monkeypatch.setattr("cura.ollama.requests.post", fake_post)
+    ollama.chat("granite4.1:8b", "system", "user", format={"type": "object"})
+    assert sent and all(p["keep_alive"] == "30m" for p in sent)      # the json-mode retry too
