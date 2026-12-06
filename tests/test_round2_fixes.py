@@ -399,3 +399,15 @@ def test_f9_every_chat_call_asks_ollama_to_keep_the_model_loaded(monkeypatch, st
     monkeypatch.setattr("cura.ollama.requests.post", fake_post)
     ollama.chat("granite4.1:8b", "system", "user", format={"type": "object"})
     assert sent and all(p["keep_alive"] == "30m" for p in sent)      # the json-mode retry too
+
+
+# --- F10: "say your language" in Spanish and Chinese emergencies ---------------------------------------
+
+@pytest.mark.parametrize("key", ["emergency", "emergency_neutral"])
+@pytest.mark.parametrize("lang, line", [("es", "Diga su idioma para tener un intérprete."),
+                                        ("zh", "请说出您的语言以获得翻译。")])
+def test_f10_spanish_and_chinese_emergencies_say_how_to_get_an_interpreter(key, lang, line):
+    from cura import templates
+    text = templates.render(key, lang)
+    assert line in text and "911" in text
+    assert templates.sms_segments(text) <= 4                    # the safety limit

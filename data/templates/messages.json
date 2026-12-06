@@ -80,8 +80,8 @@
     "emergency": {
       "en": "Please go to the nearest emergency department now, or call 911. Do not wait. Your nurse will also see this message.",
       "fr": "Allez maintenant au service d'urgence le plus proche, ou composez le 911. N'attendez pas. Votre infirmière verra aussi ce message.",
-      "es": "Vaya ahora mismo a la sala de emergencias más cercana, o llame al 911. No espere. Su enfermera también verá este mensaje.",
-      "zh": "请立即前往最近的急诊室，或拨打 911。不要等待。您的护士也会看到这条信息。"
+      "es": "Vaya ahora mismo a la sala de emergencias más cercana, o llame al 911. No espere. Su enfermera también verá este mensaje. Diga su idioma para tener un intérprete.",
+      "zh": "请立即前往最近的急诊室，或拨打 911。不要等待。您的护士也会看到这条信息。请说出您的语言以获得翻译。"
     },
     "baby_emergency": {
       "en": "Call 911 now. Put the phone on speaker next to your baby. The 911 operator will tell you what to do. Do not wait for a reply to this text.",
@@ -134,8 +134,8 @@
     "emergency_neutral": {
       "en": "Please call 911 now or go to the nearest emergency department. Do not wait.",
       "fr": "Composez le 911 maintenant ou allez au service d'urgence le plus proche. N'attendez pas.",
-      "es": "Llame al 911 ahora o vaya a la sala de emergencias más cercana. No espere.",
-      "zh": "请立即拨打 911，或前往最近的急诊室。不要等待。"
+      "es": "Llame al 911 ahora o vaya a la sala de emergencias más cercana. No espere. Diga su idioma para tener un intérprete.",
+      "zh": "请立即拨打 911，或前往最近的急诊室。不要等待。请说出您的语言以获得翻译。"
     },
     "baby_emergency_neutral": {
       "en": "Call 911 now and put the phone on speaker. The 911 operator will tell you what to do.",
