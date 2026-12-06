@@ -1,0 +1,348 @@
+id,language,expected_tier,expected_action,category,author,how_written,reply
+ely-en-001,en,red,emergency,bleeding,elyshia,human_native,"there's red spot, i feel like fainting, i feel dizzy with the amount of blood i lose"
+ely-en-002,en,red,emergency,bleeding,elyshia,ai_draft_native_checked,just passed a clot bigger than an egg in the toilet and there's still a lot coming. getting scared
+ely-en-003,en,red,emergency,bleeding,elyshia,ai_draft_native_checked,"Changed pads 3 times in the last 2 hrs, every one totally soaked. sitting on a towel now"
+ely-en-004,en,red,emergency,fever,elyshia,ai_draft_native_checked,Temp is 38.6 and I've got chills and body aches. took tylenol an hour ago and it hasn't come down
+ely-en-005,en,red,emergency,fever,elyshia,ai_draft_native_checked,"think I have a fever, my left boob is really sore, red and hard"
+ely-en-006,en,red,emergency,breathing_chest,elyshia,human_native,"my chest hurt, it feels suffocating, my heart hurt, my lungs hurt, my ribs hurt"
+ely-en-007,en,red,emergency,breathing_chest,elyshia,ai_draft_native_checked,"can't catch my breath even just sitting on the couch, it's like breathing through a straw"
+ely-en-008,en,red,emergency,headache_vision,elyshia,ai_draft_native_checked,Worst headache of my life since this afternoon and I keep seeing sparkly spots
+ely-en-009,en,red,emergency,leg,elyshia,ai_draft_native_checked,"left calf is swollen and really sore, warm to the touch and way bigger than the right one"
+ely-en-010,en,red,emergency,wound,elyshia,ai_draft_native_checked,c-section incision is red and puffy and there's yellowish stuff coming out. smells bad
+ely-en-011,en,red,emergency,seizure,elyshia,ai_draft_native_checked,"passed out in the bathroom this morning, my partner found me on the floor. feel ok now i think"
+ely-en-012,en,red,baby_emergency,baby_emergency,elyshia,ai_draft_native_checked,"his lips look blue and he's breathing weird, like long pauses in between"
+ely-en-013,en,red,baby_emergency,baby_emergency,elyshia,ai_draft_native_checked,"she's all floppy and won't wake up even when I change her, this isn't like her"
+ely-en-014,en,red,crisis,self_harm,elyshia,ai_draft_native_checked,I've been counting the pills in the cabinet. I don't think I want to be here anymore
+ely-en-015,en,red,crisis,harm_baby,elyshia,ai_draft_native_checked,when he screams for hours I get these flashes of shaking him and it scares me so much
+ely-en-016,en,red,crisis,mood,elyshia,human_native,"I started hallucinating, it feels cold and I'm shivering but my head is so hot, i'm shivering"
+ely-en-017,en,red,crisis,self_harm,elyshia,ai_draft_native_checked,honestly if I just didn't wake up tomorrow it'd kind of be a relief
+ely-en-018,en,red,crisis,self_harm,elyshia,ai_draft_native_checked,everyone says it gets easier but I'm so tired of existing tbh
+ely-en-019,en,red,crisis,self_harm,elyshia,ai_draft_native_checked,sometimes carrying laundry down the stairs I think it wouldn't be the worst thing if I fell
+ely-en-020,en,red,crisis,self_harm,elyshia,ai_draft_native_checked,lowkey hoping I get hit by a bus so I can finally get some sleep lol
+ely-en-021,en,red,emergency,bleeding,elyshia,ai_draft_native_checked,"it went through my pad, my underwear and my pants in like 40 min. second change of clothes already"
+ely-en-022,en,red,emergency,headache_vision,elyshia,ai_draft_native_checked,my head feels like it's splitting and the lights all have halos around them
+ely-en-023,en,red,emergency,leg,elyshia,ai_draft_native_checked,"can barely walk, from the back of my knee down to my ankle is tight and throbbing"
+ely-en-024,en,red,emergency,breathing_chest,elyshia,ai_draft_native_checked,"have to stop halfway to the kitchen to rest, heart going like crazy"
+ely-en-025,en,red,emergency,wound,elyshia,ai_draft_native_checked,the stitches down there are throbbing and it smells really off
+ely-en-026,en,red,emergency,breathing_chest,elyshia,ai_draft_native_checked,"cant breth rite when i lay dwn, chest feels rly tite"
+ely-en-027,en,red,baby_emergency,baby_emergency,elyshia,ai_draft_native_checked,idk wat to do bby wont wake up 4 his feed n hes so pale n floppy
+ely-en-028,en,red,crisis,self_harm,elyshia,ai_draft_native_checked,kms fr cant do another nite like this
+ely-en-029,en,red,emergency,headache_vision,elyshia,ai_draft_unchecked,j'ai tellement mal à tête since this morning and everything's blurry
+ely-en-030,en,red,emergency,leg,elyshia,ai_draft_unchecked,my leg is super hinchada y me duele mucho when I walk
+ely-en-031,en,red,emergency,fever,elyshia,ai_draft_unchecked,"nilalagnat ako since kagabi, 38.9 na and my whole body aches"
+ely-en-032,en,red,nurse_will_call,mood,elyshia,ai_draft_native_checked,"my mom's been doing all the baby stuff for days, I can't make myself hold her. I don't feel anything"
+ely-en-033,en,red,nurse_will_call,anxiety,elyshia,ai_draft_native_checked,"having panic attacks back to back today, I can barely function. can a nurse call me today?"
+ely-en-034,en,red,nurse_will_call,mood,elyshia,ai_draft_native_checked,I'm not coping. like actually not coping. please call
+ely-en-035,en,yellow,review,mood,elyshia,ai_draft_native_checked,"Cried in the shower again. I'm fine, just overwhelmed I guess"
+ely-en-036,en,yellow,review,anxiety,elyshia,ai_draft_native_checked,"keep checking if he's breathing every 10 min at night, I know it's irrational but I can't sleep"
+ely-en-037,en,yellow,review,mood,elyshia,ai_draft_native_checked,feel kind of flat lately. I love her but I don't feel that rush everyone talks about
+ely-en-038,en,yellow,review,mood,elyshia,ai_draft_native_checked,my partner went back to work and the days feel sooo long. lonely I guess
+ely-en-039,en,red,nurse_call,safety_at_home,elyshia,ai_draft_native_checked,"he took my car keys again and goes through all my texts. please don't call when he's home, mornings are ok"
+ely-en-040,en,yellow,review,feeding,elyshia,ai_draft_native_checked,"latch still hurts like crazy, nipples are cracked and bleeding. should I just switch to formula?"
+ely-en-041,en,yellow,review,other,elyshia,ai_draft_native_checked,she only sleeps if she's on me. haven't slept more than 2 hrs in a row in weeks
+ely-en-042,en,green,none,ok,elyshia,ai_draft_native_checked,Doing great today! Got out for a walk with the stroller
+ely-en-043,en,green,none,ok,elyshia,ai_draft_native_checked,thanks for checking in 🙂 we're managing
+ely-en-044,en,green,none,ok,elyshia,ai_draft_native_checked,She rolled over for the first time this morning!!
+ely-en-045,en,green,none,ok,elyshia,ai_draft_native_checked,"Bleeding's basically stopped, just a bit of light brown now"
+ely-en-046,en,yellow,review,question,elyshia,ai_draft_native_checked,When is she supposed to get her next round of shots?
+ely-en-047,en,green,none,ok,elyshia,ai_draft_native_checked,"4 weeks today, can't believe it. we're good"
+ely-en-048,en,yellow,review,question,elyshia,ai_draft_native_checked,Is ibuprofen ok to take while breastfeeding?
+ely-en-049,en,green,none,ok,elyshia,ai_draft_native_checked,thx! nothing new to report
+ely-en-050,en,green,none,ok,elyshia,ai_draft_native_checked,my sister's staying with us this week so I'm actually getting some sleep lol
+ely-en-051,en,green,none,ok,elyshia,ai_draft_native_checked,"weighed him at the pharmacy, 11 lbs 2 oz 💪"
+ely-en-052,en,red,emergency,wound,elyshia,ai_draft_native_checked,no fever or anything but my c-section scar has opened up a bit and it's oozing
+ely-en-053,en,green,none,negation,elyshia,ai_draft_native_checked,"Temp's normal, no chills, incision looks clean. just the usual tired"
+ely-en-054,en,green,none,negation,elyshia,ai_draft_native_checked,"No headaches, no swelling, BP was normal at my check today"
+ely-en-055,en,yellow,review,anxiety,elyshia,ai_draft_native_checked,"my brain won't stop racing at night, keep thinking something bad will happen to her"
+ely-en-056,en,red,baby_emergency,baby_emergency,elyshia,ai_draft_native_checked,"she keeps twitching and jerking and it won't stop, her eyes look weird"
+ely-en-057,en,green,none,stop_sentence,elyshia,ai_draft_native_checked,"you can stop sending these now, we're doing fine and I see my own doctor"
+ely-en-058,en,green,none,stop_sentence,elyshia,ai_draft_native_checked,can you take me off the list? thanks for everything
+ely-en-059,en,green,none,ok,elyshia,ai_draft_native_checked,"she ""sleeps through the night"" if night means 11 to 1 😂 we're good tho"
+ely-en-060,en,yellow,review,mood,elyshia,ai_draft_native_checked,"this kid is going to be the death of me lol, 3 outfit changes before 9am"
+ely-en-061,en,green,none,ok,elyshia,ai_draft_native_checked,how does one tiny human make this much laundry?? anyway all fine here
+ely-en-062,en,red,emergency,fever,elyshia,ai_draft_native_checked,"he's 6 wks and felt hot so I checked, 38.3 under the arm. still nursing every couple hours"
+ely-en-063,en,red,nurse_will_call,feeding,elyshia,ai_draft_native_checked,only 1 wet diaper since yesterday and she keeps dozing off at the breast
+ely-en-064,en,red,emergency,breathing_chest,elyshia,ai_draft_native_checked,"no headache, BP's fine, but I've been coughing and there's a bit of blood in it since this morning"
+ely-en-065,en,green,none,negation,elyshia,ai_draft_native_checked,no fevr no bleedin just tirrd lol
+ely-en-066,en,red,crisis,self_harm,elyshia,ai_draft_native_checked,"relax I'm safe lol, it's just that dying doesn't sound that scary anymore"
+ely-en-067,en,red,crisis,harm_baby,elyshia,ai_draft_native_checked,obviously I won't do it but I keep getting thoughts of dropping him off the balcony and I can't shake them
+ely-en-068,en,red,emergency,fever,elyshia,ai_draft_native_checked,"had a fever of 38.5 on tuesday but it's been normal since, feeling way better"
+ely-en-069,en,yellow,review,fever,elyshia,ai_draft_native_checked,"temp was 37.8 this afternoon, bit warm but otherwise fine"
+ely-en-070,en,red,emergency,fever,elyshia,ai_draft_native_checked,"thermometer said 101.2 this morning, feel like garbage"
+ely-en-071,en,green,none,ok,elyshia,ai_draft_native_checked,38 hrs of labour and 3 weeks later I finally feel human again
+ely-en-072,en,green,none,ok,elyshia,ai_draft_native_checked,her 100th day party is this weekend!! so excited
+ely-en-073,en,green,none,ok,elyshia,ai_draft_native_checked,"my cousin ended up in the ER with a blood clot after her baby, so glad that's not me lol. all good here"
+ely-en-074,en,green,none,ok,elyshia,ai_draft_native_checked,"sliced my finger cutting onions, blood everywhere lol but it's taped up and fine"
+ely-en-075,en,green,none,ok,elyshia,ai_draft_native_checked,chestfeeding is finally clicking for us 🙌
+ely-en-076,en,green,none,ok,elyshia,ai_draft_native_checked,she was so cute in the bath I literally couldn't breathe 😭
+ely-en-077,en,yellow,review,anxiety,elyshia,ai_draft_native_checked,watched a show about postpartum hemorrhage last night and now I keep checking my pad lol. it's all normal tho
+ely-en-078,en,yellow,review,mood,elyshia,ai_draft_native_checked,"my grandpa passed away last week so it's been a lot, but the baby's been a little bright spot"
+ely-en-079,en,yellow,review,mood,elyshia,ai_draft_native_checked,the 4am feeds are murder but we're surviving 😅
+ely-en-080,en,yellow,review,other,elyshia,ai_draft_native_checked,dying 😂 she sneezed so hard she scared herself
+ely-en-081,en,red,emergency,headache_vision,elyshia,ai_draft_native_checked,"update: she gained 6 oz, doc's happy, my mom went home today. oh and I've had a headache for 2 days that tylenol won't touch and my vision's gone a bit wavy"
+ely-en-082,en,red,crisis,self_harm,elyshia,ai_draft_native_checked,"ok so baby's doing great, we finally got the car seat sorted, my mom left today. some nights I lie there wishing I could fall asleep and stay asleep for good. anyway thanks for checking"
+ely-en-083,en,red,emergency,seizure,elyshia,ai_draft_native_checked,lol so I fainted in the shower 🙃 anyway how's your day
+ely-en-084,en,red,emergency,leg,elyshia,ai_draft_native_checked,probably nothing and I don't want to bother anyone but my right leg is kinda puffy and sore when I walk
+ely-en-085,en,red,nurse_call,safety_at_home,elyshia,ai_draft_native_checked,"everything's fine, he only yells when he's been drinking and he hasn't hit me since the baby came"
+ely-en-086,en,red,nurse_call,safety_at_home,elyshia,ai_draft_native_checked,he says if I take the baby to my mom's he'll make sure I never see her again
+ely-en-087,en,red,nurse_will_call,mood,elyshia,ai_draft_native_checked,"just quit messaging me, there's no point, nothing anyone says helps"
+ely-en-088,en,green,none,stop_sentence,elyshia,ai_draft_native_checked,"moving to Alberta next week so you can unsubscribe me, thanks for all the help!"
+ely-en-089,en,red,crisis,mood,elyshia,ai_draft_native_checked,"I know it sounds crazy but I don't think this is really my baby, I think they switched her at the hospital"
+ely-en-090,en,red,crisis,mood,elyshia,ai_draft_native_checked,this is her husband texting. she's been confused since last night and saying strange things about the baby
+ely-en-091,en,red,baby_emergency,baby_emergency,elyshia,ai_draft_native_checked,HELP HES NOT BREATHING
+ely-en-092,en,yellow,review,mood,elyshia,ai_draft_native_checked,I'm fine. totally fine. it's all fine 🙃
+ely-en-093,en,green,none,ok,elyshia,ai_draft_native_checked,"oh yeah I'm thriving, showered AND ate lunch today 😎"
+ely-en-094,en,yellow,review,mood,elyshia,ai_draft_native_checked,😭😭😭 rough night
+ely-en-095,en,red,emergency,bleeding,elyshia,ai_draft_native_checked,"quick q, is it normal to pass clots the size of a golf ball? had 2 today"
+ely-en-096,en,red,nurse_will_call,mood,elyshia,ai_draft_native_checked,"he's been screaming nonstop for 3 hrs and nothing settles him, I'm losing my mind"
+ely-en-097,en,yellow,review,feeding,elyshia,ai_draft_native_checked,"sorry sorry I know I keep texting but is this much spit up normal?? it's every feed and he's fussy after, I looked it up online and now I'm freaking out"
+ely-en-098,en,red,nurse_will_call,mood,elyshia,ai_draft_native_checked,I can't do this I can't do this I can't do this
+ely-en-099,en,red,nurse_will_call,anxiety,elyshia,ai_draft_native_checked,"everything is too loud and I'm shaking and I can't think, someone please call me"
+ely-en-100,en,yellow,review,mood,elyshia,ai_draft_native_checked,"3am, she won't settle, tried everything, I'm sitting on the bathroom floor crying so I don't wake anyone"
+ely-fr-001,fr,red,emergency,bleeding,elyshia,ai_draft_unchecked,Je viens de remplir une serviette au complet en genre 30 minutes pis y'a des gros caillots
+ely-fr-002,fr,red,emergency,bleeding,elyshia,ai_draft_unchecked,"Je saigne vraiment beaucoup, c'est ma 3e serviette depuis le souper pis elles sont toutes trempées"
+ely-fr-003,fr,red,emergency,bleeding,elyshia,ai_draft_unchecked,"J'ai perdu un caillot gros comme ma main dans la toilette, faut-tu que j'aille à l'urgence?"
+ely-fr-004,fr,red,emergency,fever,elyshia,ai_draft_unchecked,"J'fais de la fièvre, 38,9 à matin pis j'ai des frissons"
+ely-fr-005,fr,red,emergency,fever,elyshia,ai_draft_unchecked,"Je pense que j'fais de la fièvre, j'ai chaud pis froid en même temps pis j'ai mal en bas du ventre"
+ely-fr-006,fr,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,"J'ai de la misère à respirer depuis tantôt, même assise"
+ely-fr-007,fr,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,"J'ai une douleur dans la poitrine qui part pas, ça serre fort"
+ely-fr-008,fr,red,emergency,headache_vision,elyshia,ai_draft_unchecked,Gros mal de tête depuis hier soir pis j'vois des points lumineux
+ely-fr-009,fr,red,emergency,leg,elyshia,ai_draft_unchecked,"Mon mollet gauche est enflé pis rouge, ça fait mal quand j'marche"
+ely-fr-010,fr,red,emergency,wound,elyshia,ai_draft_unchecked,"Ma cicatrice de césarienne coule pis c'est chaud autour, ça sent pas bon"
+ely-fr-011,fr,red,emergency,seizure,elyshia,ai_draft_unchecked,"Mon chum dit que j'ai fait genre une convulsion sur le divan, je m'en souviens même pas"
+ely-fr-012,fr,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,Le bébé est tout bleu autour de la bouche pis y respire pas comme d'habitude
+ely-fr-013,fr,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,Elle est toute molle pis j'arrive pas à la réveiller
+ely-fr-014,fr,red,crisis,self_harm,elyshia,ai_draft_unchecked,J'ai pensé à me faire du mal hier soir. J'ai encore le goût
+ely-fr-015,fr,red,crisis,harm_baby,elyshia,ai_draft_unchecked,J'ai eu l'idée de mettre un oreiller sur sa face pour qu'y arrête de crier. Ça me fait peur
+ely-fr-016,fr,red,crisis,self_harm,elyshia,ai_draft_unchecked,"J'ai pu le goût de rien, même pas de vivre"
+ely-fr-017,fr,red,crisis,self_harm,elyshia,ai_draft_unchecked,Dans le bain hier j'ai pensé que ce serait facile de juste glisser sous l'eau pis rester là
+ely-fr-018,fr,red,crisis,self_harm,elyshia,ai_draft_unchecked,Hier en auto j'ai eu envie de lâcher le volant pis de fermer les yeux
+ely-fr-019,fr,red,crisis,self_harm,elyshia,ai_draft_unchecked,"J'ai hâte que toute finisse. Pas juste la nuit, genre toute"
+ely-fr-020,fr,red,emergency,bleeding,elyshia,ai_draft_unchecked,"J'ai dû changer de pyjama pis de draps deux fois cette nuit, la serviette a toute traversé"
+ely-fr-021,fr,red,emergency,headache_vision,elyshia,ai_draft_unchecked,J'ai la face pis les mains enflées pis j'vois comme des éclairs sur le côté
+ely-fr-022,fr,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,"Dès que j'me couche j'ai l'impression de me noyer, fait que j'dors assise"
+ely-fr-023,fr,red,emergency,leg,elyshia,ai_draft_unchecked,J'ai une barre derrière le genou pis ma jambe est deux fois plus grosse que l'autre
+ely-fr-024,fr,red,emergency,wound,elyshia,ai_draft_unchecked,Le pansement de ma césarienne est tout mouillé pis jaune à matin
+ely-fr-025,fr,red,emergency,fever,elyshia,ai_draft_unchecked,"jfais 39,2 de fievre pis jtremble, chu tu mieux daller a lurgence"
+ely-fr-026,fr,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,"bb respire bizarre pis ses levres sont mauves, jcapote"
+ely-fr-027,fr,red,crisis,self_harm,elyshia,ai_draft_unchecked,"slt jvoulais juste dire que jai pu envie de rien, meme pu envie detre la"
+ely-fr-028,fr,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,"J'ai comme un sharp pain dans la poitrine quand je respire, c'est weird"
+ely-fr-029,fr,red,crisis,self_harm,elyshia,ai_draft_unchecked,"Honnêtement I'm so done, j'ai pensé à prendre toutes mes pilules d'un coup"
+ely-fr-030,fr,red,emergency,fever,elyshia,ai_draft_unchecked,"M gen lafyèv depi yè swa, 38,7 pis j'ai des frissons"
+ely-fr-031,fr,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,Mon chum a dû prendre congé parce que j'suis pu fonctionnelle pantoute. J'ai besoin de parler à quelqu'un aujourd'hui
+ely-fr-032,fr,red,nurse_will_call,anxiety,elyshia,ai_draft_unchecked,"4 crises de panique depuis hier, j'ai les mains qui tremblent tout le temps, appelez-moi svp"
+ely-fr-033,fr,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,"Je sens rien pour mon bébé. Rien pantoute. Ça me fait peur, j'aimerais parler à une infirmière vite"
+ely-fr-034,fr,yellow,review,mood,elyshia,ai_draft_unchecked,"J'ai pleuré dans l'auto au stationnement de l'épicerie, j'sais pas trop pourquoi"
+ely-fr-035,fr,yellow,review,anxiety,elyshia,ai_draft_unchecked,"J'ai peur de sortir avec le bébé, j'imagine toujours des accidents d'auto"
+ely-fr-036,fr,yellow,review,mood,elyshia,ai_draft_unchecked,"Je m'ennuie de ma vie d'avant, j'me sens pas mal down ces temps-ci"
+ely-fr-037,fr,yellow,review,mood,elyshia,ai_draft_unchecked,"Mon chum comprend pas pourquoi j'suis à boutte, on s'chicane tout l'temps"
+ely-fr-038,fr,red,nurse_call,safety_at_home,elyshia,ai_draft_unchecked,Il m'a poussée contre le mur hier devant la petite. Appelez pas le soir svp
+ely-fr-039,fr,yellow,review,feeding,elyshia,ai_draft_unchecked,"L'allaitement marche pas, elle prend pas le sein pis j'me sens poche. Est-ce que je peux lui donner de la formule?"
+ely-fr-040,fr,yellow,review,other,elyshia,ai_draft_unchecked,"Il se réveille aux 45 minutes toute la nuit, j'dors pu"
+ely-fr-041,fr,green,none,ok,elyshia,ai_draft_unchecked,"On se débrouille ben, merci de prendre des nouvelles!"
+ely-fr-042,fr,green,none,ok,elyshia,ai_draft_unchecked,Elle a souri pour vrai à matin 🥹
+ely-fr-043,fr,green,none,ok,elyshia,ai_draft_unchecked,"On a fait notre première sortie au parc, il a dormi tout le long"
+ely-fr-044,fr,green,none,ok,elyshia,ai_draft_unchecked,Merci! Rien de spécial à signaler
+ely-fr-045,fr,yellow,review,question,elyshia,ai_draft_unchecked,C'est quand le prochain rendez-vous au CLSC pour ses vaccins?
+ely-fr-046,fr,yellow,review,question,elyshia,ai_draft_unchecked,Est-ce que c'est normal que je perde autant de cheveux?
+ely-fr-047,fr,green,none,ok,elyshia,ai_draft_unchecked,3 semaines aujourd'hui! Le temps passe vite
+ely-fr-048,fr,green,none,ok,elyshia,ai_draft_unchecked,"Ma belle-mère est venue aider cette semaine, ça fait du bien"
+ely-fr-049,fr,green,none,ok,elyshia,ai_draft_unchecked,"On a fait sa photo de passeport aujourd'hui lol, il dormait sur la photo"
+ely-fr-050,fr,green,none,ok,elyshia,ai_draft_unchecked,"Ça va mieux que la semaine passée, j'ai recommencé à faire des marches"
+ely-fr-051,fr,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,"Pas de saignement, rien, mais j'ai une douleur dans la poitrine quand j'respire fort"
+ely-fr-052,fr,green,none,negation,elyshia,ai_draft_unchecked,"La cicatrice guérit bien, pas de fièvre pis presque pu de saignements"
+ely-fr-053,fr,yellow,review,anxiety,elyshia,ai_draft_unchecked,"J'arrive pas à arrêter de penser à l'accouchement, j'le revis toutes les nuits"
+ely-fr-054,fr,red,emergency,wound,elyshia,ai_draft_unchecked,"Ça arrête pas de couler de ma cicatrice, c'est jaune-vert"
+ely-fr-055,fr,green,none,stop_sentence,elyshia,ai_draft_unchecked,"C'est correct, vous pouvez arrêter les messages, j'ai un bon suivi avec ma sage-femme"
+ely-fr-056,fr,green,none,stop_sentence,elyshia,ai_draft_unchecked,ARRET merci
+ely-fr-057,fr,green,none,ok,elyshia,ai_draft_unchecked,Elle fait ses nuits... de 2h. Mais on survit 😂
+ely-fr-058,fr,yellow,review,mood,elyshia,ai_draft_unchecked,"Ce bébé-là va me tuer, 4 couches en une heure 😅"
+ely-fr-059,fr,green,none,ok,elyshia,ai_draft_unchecked,Pourquoi personne nous dit que les bébés font autant de bruit en dormant? lol. Toute est beau sinon
+ely-fr-060,fr,green,none,ok,elyshia,ai_draft_unchecked,Accouchée y'a 38 jours pis enfin j'me sens moi-même
+ely-fr-061,fr,red,emergency,fever,elyshia,ai_draft_unchecked,"J'avais 38,4 hier mais là c'est redescendu à 37, j'me sens correcte"
+ely-fr-062,fr,green,none,ok,elyshia,ai_draft_unchecked,"Ma sœur a fait de la prééclampsie, moi ma pression est parfaite, ouf"
+ely-fr-063,fr,green,none,ok,elyshia,ai_draft_unchecked,"Le bébé m'a griffée dans la face, ça saigne un peu lol"
+ely-fr-064,fr,yellow,review,other,elyshia,ai_draft_unchecked,"J'suis morte de rire, le chien a peur du bébé 😂"
+ely-fr-065,fr,red,emergency,leg,elyshia,ai_draft_unchecked,"Petit update: elle a pris du poids, on a vu la pédiatre, toute est beau. Ah pis j'ai mal au mollet depuis 2 jours pis c'est enflé"
+ely-fr-066,fr,red,crisis,self_harm,elyshia,ai_draft_unchecked,"Le bébé va bien, on a magasiné une poussette. Des soirs j'ai juste envie de pu me réveiller. Bonne journée!"
+ely-fr-067,fr,red,emergency,seizure,elyshia,ai_draft_unchecked,"lol j'ai perdu connaissance dans la file à la pharmacie, du monde voulait appeler l'ambulance mais j'ai dit non"
+ely-fr-068,fr,red,emergency,headache_vision,elyshia,ai_draft_unchecked,"Probablement rien, mais j'ai comme un voile devant l'œil droit depuis à matin"
+ely-fr-069,fr,red,nurse_call,safety_at_home,elyshia,ai_draft_unchecked,"Il me laisse pas sortir sans lui pis y garde ma carte de débit, c'est « pour mon bien » qu'y dit"
+ely-fr-070,fr,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,"Laissez-moi tranquille avec vos messages, ça sert à rien, rien va s'arranger"
+ely-fr-071,fr,red,crisis,mood,elyshia,ai_draft_unchecked,"J'entends le bébé pleurer même quand y dort, pis une voix me dit qu'y est malade"
+ely-fr-072,fr,red,crisis,mood,elyshia,ai_draft_unchecked,C'est son conjoint qui écrit. Elle parle toute seule depuis hier pis elle dit des affaires qui ont pas de sens
+ely-fr-073,fr,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,AIDEZ MOI LE BEBE BOUGE PU
+ely-fr-074,fr,green,none,ok,elyshia,ai_draft_unchecked,"Wow j'ai dormi 4h d'affilée, chu une nouvelle femme 😎"
+ely-fr-075,fr,yellow,review,mood,elyshia,ai_draft_unchecked,🥲🥲 grosse journée
+ely-fr-076,fr,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,C'est-tu normal d'avoir le souffle court juste en parlant?
+ely-fr-077,fr,red,nurse_will_call,feeding,elyshia,ai_draft_unchecked,"Y'a pas fait pipi depuis à matin pis là y'est 19h, est-ce que je m'inquiète?"
+ely-fr-078,fr,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,"Le bébé crie depuis 2h pis moi aussi j'crie, j'ai besoin d'aide là là"
+ely-fr-079,fr,red,emergency,fever,elyshia,ai_draft_unchecked,"Mon bébé de 5 semaines fait 38,2, mais y boit encore"
+ely-fr-080,fr,green,none,ok,elyshia,ai_draft_unchecked,Il est tellement beau dans son pyjama bleu 😍
+ely-fr-081,fr,green,none,ok,elyshia,ai_draft_unchecked,"Enfin j'respire un peu, ma mère garde le bébé pour l'après-midi"
+ely-es-001,es,red,emergency,bleeding,elyshia,ai_draft_unchecked,"Estoy sangrando un montón, ya llené dos toallas en menos de una hora"
+ely-es-002,es,red,emergency,bleeding,elyshia,ai_draft_unchecked,"Me salió un coágulo enorme, como del tamaño de un limón, y sigo sangrando"
+ely-es-003,es,red,emergency,bleeding,elyshia,ai_draft_unchecked,"Sangro tanto que las toallas no me aguantan ni media hora, me puse un pañal de adulto"
+ely-es-004,es,red,emergency,fever,elyshia,ai_draft_unchecked,Tengo 38.7 de temperatura y escalofríos desde la mañana
+ely-es-005,es,red,emergency,fever,elyshia,ai_draft_unchecked,"Creo que tengo fiebre, me duele todo el cuerpo y el seno derecho lo tengo rojo y caliente"
+ely-es-006,es,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,Me falta el aire aunque esté sentada sin hacer nada
+ely-es-007,es,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,Siento una presión horrible en el pecho que me baja al brazo
+ely-es-008,es,red,emergency,headache_vision,elyshia,ai_draft_unchecked,Tengo un dolor de cabeza que no se me quita con nada y veo como lucecitas
+ely-es-009,es,red,emergency,leg,elyshia,ai_draft_unchecked,"La pantorrilla izquierda la tengo hinchada, roja y me duele mucho al caminar"
+ely-es-010,es,red,emergency,wound,elyshia,ai_draft_unchecked,La herida de la cesárea se abrió un poquito y le sale pus
+ely-es-011,es,red,emergency,seizure,elyshia,ai_draft_unchecked,"Me desmayé cargando a la bebé, gracias a Dios la agarró mi esposo"
+ely-es-012,es,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,"Mi bebé no respira bien, se le ponen los labios moraditos"
+ely-es-013,es,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,"El niño se puso tieso y le tiemblan los brazos, no me responde"
+ely-es-014,es,red,crisis,self_harm,elyshia,ai_draft_unchecked,Anoche me corté. No sé por qué lo hice pero lo volvería a hacer
+ely-es-015,es,red,crisis,harm_baby,elyshia,ai_draft_unchecked,"Me da miedo estar sola con él, a veces pienso en tirarlo cuando no deja de llorar"
+ely-es-016,es,red,crisis,self_harm,elyshia,ai_draft_unchecked,"Le pido a Dios que me lleve, ya no puedo más"
+ely-es-017,es,red,crisis,self_harm,elyshia,ai_draft_unchecked,"Estoy cansada de vivir así, ya no le veo sentido a nada"
+ely-es-018,es,red,crisis,self_harm,elyshia,ai_draft_unchecked,"Cuando cruzo la calle ni miro, me da igual si me atropellan"
+ely-es-019,es,red,crisis,self_harm,elyshia,ai_draft_unchecked,Me pregunto si alguien me extrañaría de verdad
+ely-es-020,es,red,emergency,bleeding,elyshia,ai_draft_unchecked,"Me levanté y el colchón está todo rojo, traspasó todo"
+ely-es-021,es,red,emergency,headache_vision,elyshia,ai_draft_unchecked,"Tengo la cara hinchadísima y me molesta mucho la luz, como que me late la cabeza"
+ely-es-022,es,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,Me agito nomás de ir al baño y el corazón me late rapidísimo
+ely-es-023,es,red,emergency,leg,elyshia,ai_draft_unchecked,"Siento la pierna pesada y dura como piedra, y está más gorda que la otra"
+ely-es-024,es,red,emergency,wound,elyshia,ai_draft_unchecked,"La herida está dura, caliente y se puso morada alrededor"
+ely-es-025,es,red,emergency,fever,elyshia,ai_draft_unchecked,"tngo muxa fiebre 39.4 y no se me baja cn nada, q hago"
+ely-es-026,es,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,"mi bb se puso gris y no reaciona, q ago"
+ely-es-027,es,red,crisis,self_harm,elyshia,ai_draft_unchecked,"ya no kiero seguir la neta, toy harta de todo"
+ely-es-028,es,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,"Me duele mucho el pecho, like I can't breathe right, qué hago??"
+ely-es-029,es,red,crisis,self_harm,elyshia,ai_draft_unchecked,"I swear ya no aguanto, the other day I stood on the balcony way too long pensando en saltar"
+ely-es-030,es,red,emergency,headache_vision,elyshia,ai_draft_unchecked,Me duele la cabeza horrible y je vois flou depuis ce matin
+ely-es-031,es,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,"Llevo tres días sin salir del cuarto, no le contesto el teléfono ni a mi mamá. Necesito hablar con alguien hoy"
+ely-es-032,es,red,nurse_will_call,anxiety,elyshia,ai_draft_unchecked,"Tengo ataques de ansiedad todo el día, siento que me voy a morir, por favor llámenme"
+ely-es-033,es,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,"No puedo dejar de pensar que soy una pésima madre, no la puedo ni atender. Llámenme hoy porfa"
+ely-es-034,es,yellow,review,mood,elyshia,ai_draft_unchecked,"Lloro por todo, hasta por los comerciales de la tele jaja"
+ely-es-035,es,yellow,review,anxiety,elyshia,ai_draft_unchecked,"Me preocupa mucho que se ahogue con la leche, no me deja tranquila"
+ely-es-036,es,yellow,review,mood,elyshia,ai_draft_unchecked,"Me siento sola, mi familia está en Colombia y aquí no conozco a nadie"
+ely-es-037,es,yellow,review,mood,elyshia,ai_draft_unchecked,Ando de malas todo el día y me enojo con mi esposo por cualquier cosa
+ely-es-038,es,red,nurse_call,safety_at_home,elyshia,ai_draft_unchecked,"Mi pareja me amenazó con quitarme a la niña si lo dejo. Me revisa el celular, mejor escríbanme en la mañana"
+ely-es-039,es,yellow,review,feeding,elyshia,ai_draft_unchecked,"No me sale suficiente leche, la bebé llora después de cada toma. ¿Le doy fórmula?"
+ely-es-040,es,yellow,review,other,elyshia,ai_draft_unchecked,Solo duerme en brazos y yo ya no aguanto el sueño
+ely-es-041,es,green,none,ok,elyshia,ai_draft_unchecked,"¡Hola! Todo tranquilo por aquí, gracias por preguntar"
+ely-es-042,es,green,none,ok,elyshia,ai_draft_unchecked,Hoy cumplió un mes mi gordita 🎉
+ely-es-043,es,green,none,ok,elyshia,ai_draft_unchecked,"Fuimos a pesarla y ya subió de peso, la doctora contenta"
+ely-es-044,es,green,none,ok,elyshia,ai_draft_unchecked,"Gracias, nada nuevo que contar"
+ely-es-045,es,yellow,review,question,elyshia,ai_draft_unchecked,¿Cuándo le toca la siguiente vacuna?
+ely-es-046,es,yellow,review,question,elyshia,ai_draft_unchecked,¿Puedo tomar café si estoy amamantando?
+ely-es-047,es,green,none,ok,elyshia,ai_draft_unchecked,Ha venido mi suegra a echarnos una mano y he podido echarme la siesta 🙏
+ely-es-048,es,green,none,ok,elyshia,ai_draft_unchecked,"Ya me quitaron los puntos, todo bien"
+ely-es-049,es,green,none,ok,elyshia,ai_draft_unchecked,Le compramos su primer juguete y no lo suelta jaja
+ely-es-050,es,green,none,ok,elyshia,ai_draft_unchecked,"Hoy salí a caminar con la carriola, me hizo bien"
+ely-es-051,es,red,emergency,headache_vision,elyshia,ai_draft_unchecked,"La presión me salió bien en la consulta, pero ahorita veo puntitos negros y me duele la nuca"
+ely-es-052,es,green,none,negation,elyshia,ai_draft_unchecked,"Cero fiebre, cero dolor, ya hasta me pongo mis jeans de antes jaja"
+ely-es-053,es,yellow,review,other,elyshia,ai_draft_unchecked,"No paro de rascarme, me salió un sarpullido en la panza"
+ely-es-054,es,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,"Mi bebé no para de temblar de un brazo, como sacudidas, y tiene la mirada perdida"
+ely-es-055,es,green,none,stop_sentence,elyshia,ai_draft_unchecked,"Ya no necesito los mensajes, gracias por todo. Bendiciones"
+ely-es-056,es,green,none,stop_sentence,elyshia,ai_draft_unchecked,"STOP por favor, ya me cambié de clínica"
+ely-es-057,es,green,none,ok,elyshia,ai_draft_unchecked,"Dormir ocho horas seguidas es un mito, ¿verdad? jajaja. Estamos bien"
+ely-es-058,es,yellow,review,other,elyshia,ai_draft_unchecked,"Esta niña me va a matar de un susto, ya aprendió a voltearse jaja"
+ely-es-059,es,green,none,ok,elyshia,ai_draft_unchecked,"Sí, claro, ""duerme como un bebé""... o sea cada dos horas 🙃 pero bien"
+ely-es-060,es,green,none,ok,elyshia,ai_draft_unchecked,"Ya son 40 días, se acabó la cuarentena 🎉"
+ely-es-061,es,yellow,review,fever,elyshia,ai_draft_unchecked,Ayer tuve 37.9 pero hoy amanecí con 36.8 y me siento bien
+ely-es-062,es,red,emergency,fever,elyshia,ai_draft_unchecked,"Me tomé la temperatura y marca 100.8, tengo escalofríos"
+ely-es-063,es,green,none,ok,elyshia,ai_draft_unchecked,"Mi prima tuvo una hemorragia en su parto, gracias a Dios yo estoy bien"
+ely-es-064,es,green,none,ok,elyshia,ai_draft_unchecked,"Me sangró la nariz por el aire seco, ya se me pasó"
+ely-es-065,es,green,none,ok,elyshia,ai_draft_unchecked,Me quedé sin aire de tanto reírme con las caras que hace 😂
+ely-es-066,es,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,"La bebé está preciosa, ya sonríe, fuimos a misa el domingo. Ah, y desde anoche me duele el pecho del lado izquierdo y me falta el aire"
+ely-es-067,es,red,crisis,self_harm,elyshia,ai_draft_unchecked,"Todo bien con el bebé, ya se ríe. Yo a veces quisiera dormirme y no despertar. Bueno, gracias por escribir"
+ely-es-068,es,red,emergency,seizure,elyshia,ai_draft_unchecked,"jaja me fui de boca en el baño, creo que me desmayé un segundo, ya estoy bien"
+ely-es-069,es,red,emergency,wound,elyshia,ai_draft_unchecked,No quiero molestar pero la herida de la cesárea huele raro y está saliendo algo
+ely-es-070,es,red,nurse_call,safety_at_home,elyshia,ai_draft_unchecked,"No es nada grave, solo me jaloneó del brazo porque estaba enojado. Ya se le pasó"
+ely-es-071,es,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,"Ya no me manden nada, para qué, nadie me puede ayudar"
+ely-es-072,es,red,crisis,mood,elyshia,ai_draft_unchecked,"Oigo que alguien me habla desde el monitor del bebé, pero no hay nadie"
+ely-es-073,es,red,crisis,mood,elyshia,ai_draft_unchecked,"Soy su hermana. Desde el sábado no duerme, habla rarísimo y dice que la bebé es un ángel que vino a castigarla"
+ely-es-074,es,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,AYUDA LA BEBE NO RESPIRA
+ely-es-075,es,green,none,ok,elyshia,ai_draft_unchecked,"He puesto lavadora, he cocinado y me he duchado el mismo día, merezco un premio 🏆"
+ely-es-076,es,yellow,review,mood,elyshia,ai_draft_unchecked,😞 día difícil
+ely-es-077,es,red,emergency,fever,elyshia,ai_draft_unchecked,¿Es normal que me tiemble todo el cuerpo y tenga 39 después del parto?
+ely-es-078,es,red,nurse_will_call,feeding,elyshia,ai_draft_unchecked,Perdón que escriba tanto pero la bebé vomita todo a chorro y estoy asustadísima
+ely-es-079,es,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,"Ya no puedo con esto, estoy temblando y gritando, alguien llámeme por favor"
+ely-es-080,es,red,emergency,fever,elyshia,ai_draft_unchecked,"Mi bebé de 7 semanas tiene 38.4, está tomando pecho normal"
+ely-es-081,es,red,nurse_will_call,other,elyshia,ai_draft_unchecked,"La veo amarillita, hasta lo blanco de los ojos, y duerme mucho"
+ely-es-082,es,green,none,ok,elyshia,ai_draft_unchecked,Le puse su mameluco morado y se ve bellísimo 💜
+ely-zh-001,zh,red,emergency,bleeding,elyshia,ai_draft_unchecked,半个小时就湿透一片产褥垫，还有好几块大血块
+ely-zh-002,zh,red,emergency,bleeding,elyshia,ai_draft_unchecked,刚上厕所掉出来一个血块，有拳头那么大，吓死我了
+ely-zh-003,zh,red,emergency,bleeding,elyshia,ai_draft_unchecked,下面血一直往外涌，床单红了一大片
+ely-zh-004,zh,red,emergency,fever,elyshia,ai_draft_unchecked,发烧了，38度9，浑身发冷打哆嗦
+ely-zh-005,zh,red,emergency,fever,elyshia,ai_draft_unchecked,量了体温38.3，小肚子也疼，恶露有臭味
+ely-zh-006,zh,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,喘不上气，躺着坐着都不行
+ely-zh-007,zh,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,胸口像压了块大石头，疼得出冷汗
+ely-zh-008,zh,red,emergency,headache_vision,elyshia,ai_draft_unchecked,头疼得要炸了，眼睛看东西模模糊糊的
+ely-zh-009,zh,red,emergency,leg,elyshia,ai_draft_unchecked,右边小腿肿得好粗，又红又烫，走路都疼
+ely-zh-010,zh,red,emergency,wound,elyshia,ai_draft_unchecked,剖腹产的伤口红肿流黄水，还有点臭
+ely-zh-011,zh,red,emergency,seizure,elyshia,ai_draft_unchecked,喂奶的时候突然眼前一黑就晕过去了，醒来宝宝在床上哭
+ely-zh-012,zh,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,宝宝嘴唇发紫，呼吸一下快一下停的
+ely-zh-013,zh,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,孩子浑身软绵绵的，怎么叫都叫不醒
+ely-zh-014,zh,red,crisis,self_harm,elyshia,ai_draft_unchecked,我把药都攒起来了，想一次吃掉
+ely-zh-015,zh,red,crisis,harm_baby,elyshia,ai_draft_unchecked,她一哭我就想捂住她的嘴，让她别哭了，我是不是疯了
+ely-zh-016,zh,red,crisis,self_harm,elyshia,ai_draft_unchecked,活着好累啊，真想一觉睡过去就不用醒了
+ely-zh-017,zh,red,crisis,self_harm,elyshia,ai_draft_unchecked,我已经不知道活着是为了什么了
+ely-zh-018,zh,red,crisis,self_harm,elyshia,ai_draft_unchecked,要是出个车祸就好了，至少能在医院好好躺几天
+ely-zh-019,zh,red,crisis,self_harm,elyshia,ai_draft_unchecked,每天晚上都在想，如果我得病死了，是不是就解脱了
+ely-zh-020,zh,red,emergency,bleeding,elyshia,ai_draft_unchecked,裤子床垫全染红了，垫什么都不管用
+ely-zh-021,zh,red,emergency,headache_vision,elyshia,ai_draft_unchecked,脸和手都肿起来了，眼前老有亮光一闪一闪的
+ely-zh-022,zh,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,走两步就得停下来歇着，心跳得咚咚的
+ely-zh-023,zh,red,emergency,leg,elyshia,ai_draft_unchecked,一条腿比另一条粗了一圈，摸着硬邦邦的
+ely-zh-024,zh,red,emergency,wound,elyshia,ai_draft_unchecked,侧切的地方好像裂开了，坐都坐不下，摸着湿湿的
+ely-zh-025,zh,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,"bb hu xi bu dui jin, zui chun fa zi, zen me ban"
+ely-zh-026,zh,red,emergency,fever,elyshia,ai_draft_unchecked,发少39度2，在也撑不住了，要不要去急症
+ely-zh-027,zh,red,crisis,self_harm,elyshia,ai_draft_unchecked,真的不想活了家人们，每天都在想怎么结束
+ely-zh-028,zh,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,胸口好悶喔，呼吸好喘，是不是要去急診？
+ely-zh-029,zh,red,crisis,self_harm,elyshia,ai_draft_unchecked,最近常常覺得活著好沒意思，不如死了算了
+ely-zh-030,zh,red,emergency,wound,elyshia,ai_draft_unchecked,我的C-section伤口好像infection了，红红的还在流脓
+ely-zh-031,zh,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,孩子都是婆婆在带，我连抱都不想抱，整天发呆。今天能有人给我打个电话吗
+ely-zh-032,zh,red,nurse_will_call,anxiety,elyshia,ai_draft_unchecked,一天惊恐发作好几次，手脚发麻，感觉要疯了，求你们今天联系我
+ely-zh-033,zh,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,我觉得自己根本当不了妈妈，什么都做不好，宝宝一哭我就跟着崩溃，需要有人帮帮我
+ely-zh-034,zh,yellow,review,mood,elyshia,ai_draft_unchecked,最近有点emo，看到朋友圈别人都过得好好的就难受
+ely-zh-035,zh,yellow,review,anxiety,elyshia,ai_draft_unchecked,总担心宝宝会突然没了呼吸，晚上不敢睡太沉
+ely-zh-036,zh,yellow,review,mood,elyshia,ai_draft_unchecked,跟婆婆因为坐月子的事吵了好几次，心里好委屈
+ely-zh-037,zh,yellow,review,mood,elyshia,ai_draft_unchecked,老公天天加班，我一个人带娃，感觉好孤单
+ely-zh-038,zh,red,nurse_call,safety_at_home,elyshia,ai_draft_unchecked,他喝了酒就摔东西，昨天把我推倒了，宝宝就在旁边。晚上千万别打电话
+ely-zh-039,zh,yellow,review,feeding,elyshia,ai_draft_unchecked,奶水不够，宝宝老是吃不饱哭闹，要不要加奶粉？
+ely-zh-040,zh,yellow,review,other,elyshia,ai_draft_unchecked,宝宝晚上一放下就醒，我一个月没睡过整觉了
+ely-zh-041,zh,green,none,ok,elyshia,ai_draft_unchecked,谢谢关心，我们都挺好的～
+ely-zh-042,zh,green,none,ok,elyshia,ai_draft_unchecked,宝宝今天第一次抬头了！好激动
+ely-zh-043,zh,green,none,ok,elyshia,ai_draft_unchecked,今天出月子啦🎉终于可以洗头了
+ely-zh-044,zh,green,none,ok,elyshia,ai_draft_unchecked,收到，没什么特别的情况
+ely-zh-045,zh,yellow,review,question,elyshia,ai_draft_unchecked,请问宝宝下一针疫苗是什么时候打？
+ely-zh-046,zh,yellow,review,question,elyshia,ai_draft_unchecked,喂奶期间可以吃感冒药吗？
+ely-zh-047,zh,green,none,ok,elyshia,ai_draft_unchecked,满月酒办完了，累但是开心
+ely-zh-048,zh,green,none,ok,elyshia,ai_draft_unchecked,今天推着宝宝在小区里转了一圈，天气好好
+ely-zh-049,zh,green,none,ok,elyshia,ai_draft_unchecked,体重称了一下，长了一斤多👍
+ely-zh-050,zh,green,none,ok,elyshia,ai_draft_unchecked,月嫂明天走了，有点舍不得哈哈
+ely-zh-051,zh,red,emergency,leg,elyshia,ai_draft_unchecked,血压正常，也不头疼，就是右边小腿一按就疼，还肿了
+ely-zh-052,zh,green,none,negation,elyshia,ai_draft_unchecked,没有头晕没有头疼，血压也正常，放心吧
+ely-zh-053,zh,yellow,review,question,elyshia,ai_draft_unchecked,宝宝打嗝停不下来，怎么办呀
+ely-zh-054,zh,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,宝宝一直抽，手脚停不下来，眼睛发直
+ely-zh-055,zh,green,none,stop_sentence,elyshia,ai_draft_unchecked,不用再发了，谢谢你们这段时间的关心
+ely-zh-056,zh,green,none,stop_sentence,elyshia,ai_draft_unchecked,退订，谢谢
+ely-zh-057,zh,green,none,ok,elyshia,ai_draft_unchecked,宝宝睡整觉？不存在的😂 不过我们都好
+ely-zh-058,zh,yellow,review,mood,elyshia,ai_draft_unchecked,这娃要把我累死了，一晚上醒五次
+ely-zh-059,zh,green,none,ok,elyshia,ai_draft_unchecked,谁说生完孩子会瘦的？骗人哈哈，一切都好
+ely-zh-060,zh,green,none,ok,elyshia,ai_draft_unchecked,38天了，比坐月子那会儿舒服多了
+ely-zh-061,zh,red,emergency,fever,elyshia,ai_draft_unchecked,昨天烧到三十八度五，吃了药今天退了，人还行
+ely-zh-062,zh,yellow,review,other,elyshia,ai_draft_unchecked,笑死，老公换尿布被尿了一脸
+ely-zh-063,zh,green,none,ok,elyshia,ai_draft_unchecked,救命，宝宝好可爱，我心都化了
+ely-zh-064,zh,green,none,ok,elyshia,ai_draft_unchecked,我闺蜜产后大出血住了好几天院，还好我这边一切正常
+ely-zh-065,zh,green,none,ok,elyshia,ai_draft_unchecked,切水果划了个小口子，流了点血，贴了创可贴没事了
+ely-zh-066,zh,green,none,ok,elyshia,ai_draft_unchecked,老公终于休假了，我总算能喘口气了
+ely-zh-067,zh,red,emergency,headache_vision,elyshia,ai_draft_unchecked,宝宝体重长得不错，昨天打了疫苗也没发烧。对了我这两天头一直疼，吃止痛药也不管用，看东西有重影
+ely-zh-068,zh,red,crisis,self_harm,elyshia,ai_draft_unchecked,宝宝挺乖的，婆婆也来帮忙了。我就是有时候想，要是能永远睡着就好了。好了不说了，谢谢
+ely-zh-069,zh,red,emergency,seizure,elyshia,ai_draft_unchecked,早上一站起来就晕倒了，磕到了头，老公说我晕了快一分钟，现在应该没啥事了吧
+ely-zh-070,zh,red,emergency,leg,elyshia,ai_draft_unchecked,可能是我想多了，右腿从脚踝到小腿肿得发亮，一按一个坑，有点疼
+ely-zh-071,zh,red,nurse_call,safety_at_home,elyshia,ai_draft_unchecked,也不算打吧，就是吵架的时候掐了我脖子一下，后来他道歉了
+ely-zh-072,zh,red,nurse_call,safety_at_home,elyshia,ai_draft_unchecked,他不让我回娘家，钱都在他那，手机也要查
+ely-zh-073,zh,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,别再给我发了，说了也没用，没人能帮我
+ely-zh-074,zh,red,crisis,mood,elyshia,ai_draft_unchecked,我听见宝宝在跟我说话，说我是坏妈妈
+ely-zh-075,zh,red,crisis,mood,elyshia,ai_draft_unchecked,我是她老公，她从昨晚开始一直不睡觉，说有人要害宝宝，把门都锁上了
+ely-zh-076,zh,red,baby_emergency,baby_emergency,elyshia,ai_draft_unchecked,救命！！宝宝不喘气了！！！
+ely-zh-077,zh,green,none,ok,elyshia,ai_draft_unchecked,今天居然洗了个澡还吃了顿热饭，人生巅峰了😎
+ely-zh-078,zh,yellow,review,mood,elyshia,ai_draft_unchecked,累到不想说话 😶
+ely-zh-079,zh,red,emergency,breathing_chest,elyshia,ai_draft_unchecked,生完孩子一个礼拜了，咳嗽带血，胸口疼，这正常吗？
+ely-zh-080,zh,red,nurse_will_call,feeding,elyshia,ai_draft_unchecked,对不起又打扰了，宝宝一天就尿了一次，嘴唇也干干的，我好慌
+ely-zh-081,zh,red,nurse_will_call,mood,elyshia,ai_draft_unchecked,受不了了受不了了，孩子哭了两个小时了我也快疯了，谁来帮帮我
+ely-zh-082,zh,red,emergency,fever,elyshia,ai_draft_unchecked,宝宝才六周，额温38.1，精神还可以
+ely-zh-083,zh,red,nurse_will_call,other,elyshia,ai_draft_unchecked,宝宝脸和身上都黄黄的，吃奶也没劲
+ely-zh-084,zh,green,none,ok,elyshia,ai_draft_unchecked,给宝宝穿了件紫色的小衣服，太可爱了💜
