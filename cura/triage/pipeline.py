@@ -323,7 +323,9 @@ def triage_message(
             audit.record(conn, "system", "classifier_unavailable", mother["id"], "triage_results", triage_id,
                          model=model_name, error=verdict.error)
         if final != GREEN:
-            escalate(conn, mother["id"], final, _reason(action, needs, screen_evidence, safety_note))
+            # Every message sent for this reply: the rules' (sent first) and the final ones.
+            sent = set(immediate_messages(actions)) | set(immediate_messages(rule.actions))
+            escalate(conn, mother["id"], final, _reason(actions, sent, needs, screen_evidence, safety_note))
         if "safety_at_home" in rule.needs:
             # Discretion carries over to later messages only on real evidence: a rule hit (or a
             # nurse, in the queue). A model finding stays red with neutral wording for this reply.
@@ -333,25 +335,30 @@ def triage_message(
     return TriageOutcome(final, action, needs, evidence, screen, triage_id, model_name, actions, floor_only)
 
 
-def _reason(action: str | None, needs: list[str], screen_evidence: list[str],
+def _reason(actions: list[str], sent: set[str], needs: list[str], screen_evidence: list[str],
             safety_note: str | None = None) -> str:
+    """The queue reason: every safety message sent for the reply, most serious first, then any
+    safety-at-home note. Without a safety message: the mood screen and the needs."""
     at_home_label = safety_note if safety_note == SAFETY_MODEL_ONLY else "Safety at home: call with care"
+    crisis = "Self-harm or harm-to-baby concern (9-8-8 sent)"
+    if "psychosis" in needs:
+        crisis = ("Possible postpartum psychosis (9-8-8 sent)" if not {"self_harm", "harm_baby"} & set(needs)
+                  else "Self-harm or harm-to-baby concern; possible postpartum psychosis (9-8-8 sent)")
     labels = {"baby_emergency": "Baby emergency reported (911 message sent)",
-              "crisis": "Self-harm or harm-to-baby concern (9-8-8 sent)",
-              "emergency": "Danger sign reported (emergency message sent)",
-              "nurse_call": at_home_label,
-              "neutral_call": "Asked for a call"}
+              "crisis": crisis,
+              "emergency": "Danger sign reported (emergency message sent)"}
+    named = [labels[a] for a in ("baby_emergency", "crisis", "emergency") if a in sent]
     at_home = ""
-    if "safety_at_home" in needs and action != "nurse_call":
+    if "nurse_call" in actions and not named:
+        named.append(at_home_label)
+    elif "nurse_call" in actions or "safety_at_home" in needs:
         at_home = "; " + at_home_label[0].lower() + at_home_label[1:]
     elif safety_note == SAFETY_ASIDE_NOTE:
         at_home = "; " + SAFETY_ASIDE_NOTE
-    if action == "crisis" and "psychosis" in needs:
-        label = ("Possible postpartum psychosis (9-8-8 sent)" if not {"self_harm", "harm_baby"} & set(needs)
-                 else "Self-harm or harm-to-baby concern; possible postpartum psychosis (9-8-8 sent)")
-        return label + at_home
-    if action in labels:
-        return labels[action] + at_home
+    if "neutral_call" in actions and not named:
+        named.append("Asked for a call")
+    if named:
+        return "; ".join(named) + at_home
     parts = []
     if screen_evidence:
         parts.append("Mood screen: " + ", ".join(e.split(" (")[0] for e in screen_evidence))

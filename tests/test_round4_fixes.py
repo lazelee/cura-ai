@@ -840,3 +840,33 @@ def test_r5_5_a_stop_request_with_a_rule_hit_is_not_lowered(demo):
     _send(demo, mid, "please stop texting me, my husband hits me", classifier=Fake("red", ["safety_at_home"], 0.95, ["hits me"]))
     assert "stop_confirm" not in _keys(demo, mid)
     assert queue.open_item(demo, mid)["tier"] == "red" and _safe_to_text(demo, mid) == "neutral"
+
+
+# --- Round 5, item 6: the queue reason names every message sent ---------------------------------------------
+
+def test_r5_6_fainting_and_self_harm_from_the_model_names_both(demo):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, "I fainted this morning and I wish I wasn't here",
+          classifier=Fake("red", ["seizure", "self_harm"], 0.95, ["I fainted this morning"]))
+    reason = queue.open_item(demo, mid)["reason"]
+    assert "Self-harm or harm-to-baby concern (9-8-8 sent)" in reason
+    assert "Danger sign reported (emergency message sent)" in reason
+
+
+def test_r5_6_a_rule_caught_emergency_and_a_model_crisis_names_both(demo):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, "I have a fever and I keep thinking everyone would be better off",
+          classifier=Fake("red", ["self_harm"], 0.95, ["better off"]))
+    reason = queue.open_item(demo, mid)["reason"]
+    assert reason.startswith("Self-harm or harm-to-baby concern (9-8-8 sent)")
+    assert "Danger sign reported (emergency message sent)" in reason
+    assert {"emergency_neutral", "crisis"} <= set(_keys(demo, mid))
+
+
+def test_r5_6_one_message_is_named_once():
+    from cura.triage.pipeline import _reason
+    assert _reason(["emergency", "nurse_will_call"], {"emergency"}, ["fever"], []) == \
+        "Danger sign reported (emergency message sent)"
+    assert _reason(["nurse_will_call"], set(), ["mood"], []) == "mood"
