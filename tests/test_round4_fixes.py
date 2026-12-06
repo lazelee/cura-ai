@@ -395,3 +395,54 @@ def test_a6_a_rule_hit_switches_whatever_the_model_says(demo):
     _outside_checkin(demo, mid)
     _send(demo, mid, "my husband hits me", classifier=Fake("green"))
     assert _safe_to_text(demo, mid) == "neutral"
+
+
+# --- A7: the model's baby 911 message needs Granite red, confidence and a quote -------------------------
+
+from cura.triage.models import ClassifierOutput  # noqa: E402
+from cura.triage.pipeline import model_action  # noqa: E402
+
+
+def _baby(tier="red", confidence=0.9, evidence=("not breathing",), extra=()):
+    return ClassifierOutput(tier=tier, needs=["baby_emergency", *extra], confidence=confidence, evidence=list(evidence))
+
+
+@pytest.mark.parametrize("out", [_baby(confidence=0.3), _baby(tier="yellow"), _baby(tier="green"), _baby(evidence=())])
+def test_a7_no_baby_911_message_on_a_guess(out):
+    tier, actions, notes = model_action(out, 0.7)
+    assert tier == "red" and actions == ["nurse_will_call"]
+    assert any("no 911 message on a guess" in n for n in notes)
+
+
+def test_a7_red_confident_and_quoted_sends_the_baby_911_message():
+    assert model_action(_baby(), 0.7)[:2] == ("red", ["baby_emergency"])
+
+
+@pytest.mark.parametrize("need", ["seizure", "fever"])
+def test_a7_baby_plus_a_mother_danger_sign_sends_her_emergency_message(need):
+    tier, actions, _ = model_action(_baby(extra=[need]), 0.7)
+    assert tier == "red" and "baby_emergency" not in actions and "emergency" in actions
+
+
+def test_a7_never_a_911_message_on_a_granite_yellow():
+    for extra in ((), ("seizure",), ("bleeding",)):
+        _, actions, _ = model_action(_baby(tier="yellow", extra=extra), 0.7)
+        assert not {"baby_emergency", "emergency"} & set(actions)
+
+
+def test_a7_the_catch_rate_report_can_turn_it_off_for_one_run(tmp_path, monkeypatch, capsys):
+    from cura.triage import pipeline
+    fake = RawFake()
+    cr, d, ev = _setup(tmp_path, monkeypatch, fake)
+    cr.main(["--testset-dir", str(d), "--evidence-dir", str(ev)])
+    original = pipeline.model_action
+    cr.main(["--testset-dir", str(d), "--evidence-dir", str(ev), "--rescore", "--without", "a7"])
+    out = capsys.readouterr().out
+    assert "Turned off for this run only (measuring their effect): a7" in out
+    assert pipeline.model_action is original                     # restored afterwards
+    assert len(list(ev.glob("catch_rate_*_rescore_without-a7.txt"))) == 1
+    off = cr._turn_off(["a7"])
+    try:
+        assert pipeline.model_action(_baby(tier="yellow"), 0.7)[1] == ["baby_emergency"]   # round-3 behaviour
+    finally:
+        off()

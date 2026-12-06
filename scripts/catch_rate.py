@@ -380,6 +380,29 @@ def report(rows: list[dict], settings, classifier, commit: str | None = None) ->
     return 0 if not missed_red else 1
 
 
+# Changes that can be turned off for one run, to measure their effect on cached answers.
+ABLATIONS = {"a7": "the model's baby 911 message needs Granite red, confidence and a quote"}
+
+
+def _turn_off(names: list[str]):
+    """Turn the named changes off in pipeline.model_action for this process; returns an undo function."""
+    from cura.triage import pipeline
+    original = pipeline.model_action
+    if not names:
+        return lambda: None
+    options = {"a7": {"gate_baby_911": False}}
+    kwargs = {k: v for name in names for k, v in options[name].items()}
+
+    def ablated(out, min_confidence, **kw):
+        return original(out, min_confidence, **{**kw, **kwargs})
+
+    pipeline.model_action = ablated
+
+    def restore():
+        pipeline.model_action = original
+    return restore
+
+
 def evidence_path(directory: Path, stem: str) -> Path:
     """The dated file name; a later run the same day gets _2, _3 ... so no record is overwritten."""
     path, n = directory / f"{stem}.txt", 2
@@ -411,6 +434,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="re-score Granite's cached answers with the current code; never calls Ollama")
     parser.add_argument("--sealed", action="store_true",
                         help="totals only (for the holdout set); nothing is cached")
+    parser.add_argument("--without", action="append", choices=sorted(ABLATIONS), default=[],
+                        help="measure a change by turning it off for this run only (use with --rescore)")
     args = parser.parse_args(argv or [])
     commit = _commit()   # the code being scored, read before the (long) run starts
     try:
@@ -431,6 +456,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  - {problem}", file=sys.stderr)
         return 2
     classifier = get_classifier(settings)
+    restore = _turn_off(args.without)
     cached = None
     if args.rescore or not args.sealed:      # a sealed run is never cached
         cached = CachedClassifier(classifier, AnswerCache(args.evidence_dir / "cache" / CACHE_FILE), args.rescore)
@@ -439,6 +465,9 @@ def main(argv: list[str] | None = None) -> int:
     captured = io.StringIO()
     try:
         with contextlib.redirect_stdout(_Tee(sys.stdout, captured)):
+            if args.without:
+                print("Turned off for this run only (measuring their effect): "
+                      + ", ".join(f"{a} ({ABLATIONS[a]})" for a in args.without))
             if args.sealed:
                 code = sealed_report(rows, settings, classifier, commit)
             else:
@@ -451,11 +480,14 @@ def main(argv: list[str] | None = None) -> int:
         if not args.sealed:
             print("  " + ", ".join(missing[:20]) + (" ..." if len(missing) > 20 else ""), file=sys.stderr)
         return 2
+    finally:
+        restore()
     if cached is not None and not args.rescore:
         cached.cache.compact()
     args.evidence_dir.mkdir(parents=True, exist_ok=True)
     stem = f"catch_rate_{datetime.now():%Y-%m-%d}_{_model_tag(settings, classifier)}"
     stem += "_rescore" if args.rescore else ""
+    stem += "".join(f"_without-{a}" for a in args.without)
     stem += "_sealed" if args.sealed else ""
     stem += f"_{args.only.stem}" if args.only else ""
     path = evidence_path(args.evidence_dir, stem)

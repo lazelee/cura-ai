@@ -60,17 +60,24 @@ class TriageOutcome:
         return immediate_messages(self.actions or [self.safety_action])
 
 
-def model_action(out: ClassifierOutput, min_confidence: float) -> tuple[str, list[str], list[str]]:
+def model_action(out: ClassifierOutput, min_confidence: float, *,
+                 gate_baby_911: bool = True) -> tuple[str, list[str], list[str]]:
     """Turn validated model output into (model tier, fixed messages, evidence notes).
 
     The model chooses among fixed messages only. Each need is read on its own, so
     several can apply at once (a self-harm need and a danger sign send both messages):
     - self-harm or harm-to-baby: always crisis, red;
-    - baby emergency: the 911 baby message if her words are quoted, else "your nurse will call you";
+    - baby emergency: red. The 911 baby message only if the model said red, is confident and
+      quotes her words; otherwise "your nurse will call you". If a danger sign for the mother
+      is also reported, her emergency message is chosen instead of the baby's (a mother who
+      fainted or has a fever is not told to put the phone next to the baby);
     - a danger sign with tier red: "go to emergency" if confident and quoted, else "your nurse will call you";
     - a danger sign with tier green is inconsistent output: at least yellow, for a nurse to read;
     - safety at home: red, with the neutral nurse-call reply (as when a rule finds it);
     - any other red: "your nurse will call you".
+
+    gate_baby_911=False restores the round-3 behaviour (a quote alone sends the baby 911
+    message). It exists only so the catch-rate report can measure this change; never in use.
     """
     needs = set(out.needs)
     has_quote = bool(out.evidence)
@@ -81,11 +88,21 @@ def model_action(out: ClassifierOutput, min_confidence: float) -> tuple[str, lis
         actions.append("crisis")
     if "baby_emergency" in needs:
         tier = RED
-        if has_quote:
+        if not gate_baby_911:
+            if has_quote:
+                actions.append("baby_emergency")
+            else:
+                actions.append("nurse_will_call")
+                notes.append("Model reported a baby emergency without quoting her words; nurse to call")
+        elif needs & DANGER_SIGN_NEEDS:
+            notes.append("Model reported a baby emergency and a danger sign for the mother: "
+                         "the mother's emergency message instead of the baby's")
+        elif out.tier == RED and confident and has_quote:
             actions.append("baby_emergency")
         else:
             actions.append("nurse_will_call")
-            notes.append("Model reported a baby emergency without quoting her words; nurse to call")
+            why = ("tier " + out.tier) if out.tier != RED else ("low confidence" if not confident else "no quote")
+            notes.append(f"Model reported a baby emergency ({why}); nurse to call, no 911 message on a guess")
     danger = needs & DANGER_SIGN_NEEDS
     if danger and out.tier == RED:
         if confident and has_quote:

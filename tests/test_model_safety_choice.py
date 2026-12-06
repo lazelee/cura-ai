@@ -86,10 +86,11 @@ def test_a_red_baby_emergency_from_the_model_is_a_baby_emergency(run):
     assert out.safety_action == "baby_emergency" and out.final_tier == "red"
 
 
-def test_a_yellow_baby_emergency_with_a_quote_is_still_a_baby_emergency(run):
+def test_a_yellow_baby_emergency_with_a_quote_is_red_nurse_will_call(run):
+    # Round 4 (A7): never a 911 message on a Granite yellow. Still red: the nurse calls.
     body = "the baby looks a bit grey and floppy"
     out = run(body, Fake("yellow", ["baby_emergency"], confidence=0.6, evidence=["grey and floppy"]))
-    assert out.safety_action == "baby_emergency" and out.final_tier == "red"
+    assert out.safety_action == "nurse_will_call" and out.final_tier == "red"
 
 
 def test_a_baby_emergency_without_a_quote_is_red_nurse_will_call(run):
