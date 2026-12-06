@@ -79,12 +79,12 @@ The Lucía and Camille stories can only be caught by the AI: tests make sure no 
 python -m pip install -r requirements.txt
 python -m pytest -q            # unit and end-to-end tests
 python -m cura.demo run        # import the fictional mothers, play the demo stories, show the nurse queue
-python scripts/catch_rate.py   # rules alone vs rules + model, by language and by who wrote the test rows
+python scripts/catch_rate.py   # rules alone vs rules + model, by language, by who wrote the rows and how
 ```
 
 More demo commands: `python -m cura.demo queue | inbox <id> | reply <id> "text" | advance 24 | summary <id> | audit <id> | unmatched | text-from <phone> "text"`.
 
-The catch-rate report runs each labelled reply through the real triage pipeline and scores both the tier and the fixed message she would receive. In offline mode its model column is labelled "rules + offline stand-in (not AI)". The seed rows were written alongside the phrase lists, so their score is not evidence; an independently written set is the real test.
+The catch-rate report runs each labelled reply through the real triage pipeline and scores both the tier and the fixed message she would receive. In offline mode its model column is labelled "rules + offline stand-in (not AI)". The seed rows were written alongside the phrase lists, so their score is not evidence; an independently written set is the real test. It reads `data/testset/replies_labelled.csv` and every `replies_labelled_*.csv` beside it (the independent set arrives as `replies_labelled_elyshia.csv`). The headline "All" row counts English, French, Spanish and Chinese only; Punjabi, Arabic and Urdu rows test the phrase lists and are counted apart. Each run saves its output, dated, in `docs/evidence/`, next to the saved `check` and `run` outputs.
 
 ## Run with Granite locally
 
