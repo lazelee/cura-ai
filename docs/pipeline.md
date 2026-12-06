@@ -50,7 +50,7 @@ The strictest applicable message wins.
 | Granite says green but reports a danger sign | Yellow | "Your nurse will read your message" |
 | Granite says red otherwise | Red | "Your nurse will call you" |
 | Danger-sign phrase that is negated ("no fever", "je n'ai pas de fièvre"): the negation must govern the phrase, in the same clause | Yellow | "Your nurse will read your message" |
-| Safety at home ("he hits me"), from a phrase or from Granite | Red | "Thanks. Someone will call you." Any safety message for the same reply uses its neutral wording (9-8-8 is kept), and the queue reason adds "safety at home: call with care" |
+| Safety at home ("he hits me"), from a phrase or from Granite | Red | "Thanks. Someone will call you." Any safety message for the same reply uses its neutral wording (9-8-8 is kept), and the queue reason adds "safety at home: call with care". From then on she is in neutral mode (audited as switched_to_neutral): every later message uses neutral wording and her check-ins become neutral ones. Only a nurse switches her back, with a reason (`queue.set_safe_to_text`); a registry re-import does not. |
 | PHQ-2 or GAD-2 score of 3 or more (placeholder) | Red | "Your nurse will call you" at the end of the check-in |
 | PHQ-2 or GAD-2 score of exactly 2 (placeholder) | Yellow | "Your nurse will read your message" |
 | Mood words, or Granite says yellow | Yellow | Same |

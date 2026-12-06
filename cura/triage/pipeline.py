@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from .. import audit, clock
 from ..config import get_settings
 from ..db import transaction
-from ..queue import escalate
+from ..queue import escalate, switch_to_neutral
 from ..tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages, strictest
 from . import phq
 from .models import Classifier, ClassifierOutput, get_classifier
@@ -255,6 +255,8 @@ def triage_message(
                          model=model_name, error=verdict.error)
         if final != GREEN:
             escalate(conn, mother["id"], final, _reason(action, needs, screen_evidence))
+        if "safety_at_home" in needs:
+            switch_to_neutral(conn, mother["id"])   # discretion carries over to later messages
 
     return TriageOutcome(final, action, needs, evidence, screen, triage_id, model_name, actions)
 

@@ -133,3 +133,75 @@ def test_g4_numbered_answers_still_get_the_full_message(demo):
     mid = _at_danger_signs(demo)
     _send(demo, mid, "1")                       # parsed by code, no model: nothing to wait for
     assert _keys(demo, mid)[-1] == "emergency"
+
+
+# --- G5: discretion carries over to later messages ------------------------------------------------------
+
+def _mother(conn, mid):
+    return conn.execute("SELECT * FROM mothers WHERE id = ?", (mid,)).fetchone()
+
+
+def _next_scheduled(conn, mid):
+    return conn.execute("SELECT * FROM checkins WHERE mother_id = ? AND status = 'scheduled' AND kind != 'welcome' "
+                        "ORDER BY due_at LIMIT 1", (mid,)).fetchone()
+
+
+def test_g5_abuse_switches_her_to_neutral_and_later_messages_stay_neutral(demo):
+    mid = _at_danger_signs(demo)
+    assert _mother(demo, mid)["safe_to_text"] == "yes"
+    _send(demo, mid, "My husband hits me")
+    assert _mother(demo, mid)["safe_to_text"] == "neutral"
+    entry = [e for e in audit.entries(demo, mid) if e["action"] == "switched_to_neutral"]
+    assert len(entry) == 1 and "hits" not in entry[0]["details"]
+    assert _keys(demo, mid)[-1] == "neutral_call"                   # this check-in closed discreetly
+    _send(demo, mid, "I want to die")
+    assert _keys(demo, mid)[-1] == "crisis_neutral"
+    # A crisis only the model finds (no rule, no abuse in this message) is neutral too now.
+    _send(demo, mid, "everyone would be better off", classifier=Fake("red", ["self_harm"], 0.9, ["better off"]))
+    assert _keys(demo, mid)[-1] == "crisis_neutral" and "crisis" not in _keys(demo, mid)
+    # Her next check-in is a neutral one.
+    nxt = _next_scheduled(demo, mid)
+    assert nxt["kind"] == "neutral"
+    demo.execute("UPDATE checkins SET due_at = ? WHERE id = ?", (clock.iso(clock.now(demo)), nxt["id"]))
+    schedule.tick(demo)
+    assert messages(demo, mid)[-1]["template_key"] == "neutral_checkin"
+
+
+def test_g5_a_model_only_abuse_finding_switches_too(demo):
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "He shoved me again last night", classifier=_model_abuse())
+    assert _mother(demo, mid)["safe_to_text"] == "neutral"
+
+
+def test_g5_a_nurse_can_switch_her_back_with_a_logged_reason(demo):
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "My husband hits me")
+    with pytest.raises(ValueError):
+        queue.set_safe_to_text(demo, "N-01", mid, "yes", "  ")
+    with pytest.raises(ValueError):
+        queue.set_safe_to_text(demo, "N-01", mid, "maybe", "x")
+    queue.set_safe_to_text(demo, "N-01", mid, "yes", "Spoke with her by phone; she has her own phone now")
+    assert _mother(demo, mid)["safe_to_text"] == "yes"
+    action = demo.execute("SELECT * FROM nurse_actions WHERE mother_id = ? AND action = 'safe_to_text'",
+                          (mid,)).fetchone()
+    assert (action["nurse_id"], action["outcome"]) == ("N-01", "yes") and "own phone" in action["reason"]
+    changed = [e for e in audit.entries(demo, mid) if e["action"] == "safe_to_text_changed"][-1]
+    assert changed["actor"] == "N-01" and "phone" not in changed["details"]     # the reason stays out of the audit log
+    assert _next_scheduled(demo, mid)["kind"] != "neutral"
+    assert not queue.neutral_by_safety_finding(demo, mid)
+
+
+def test_g5_a_registry_re_import_does_not_switch_her_back(demo):
+    import csv
+    from cura import registry
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "My husband hits me")
+    rows = list(csv.DictReader(open(scenarios.REGISTRY, encoding="utf-8")))
+    assert next(r for r in rows if r["registry_id"] == mid)["safe_to_text"] == "yes"
+    registry.import_csv(demo, scenarios.REGISTRY, actor="N-01")
+    assert _mother(demo, mid)["safe_to_text"] == "neutral"
+    assert "import_kept_neutral" in [e["action"] for e in audit.entries(demo, mid)]
+    # After a nurse switched her back, the registry decides again.
+    queue.set_safe_to_text(demo, "N-01", mid, "yes", "reviewed with her")
+    registry.import_csv(demo, scenarios.REGISTRY, actor="N-01")
+    assert _mother(demo, mid)["safe_to_text"] == "yes"

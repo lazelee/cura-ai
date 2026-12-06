@@ -88,6 +88,57 @@ def merge_reasons(old: str, new: str) -> str:
     return "; ".join(parts)
 
 
+def switch_to_neutral(conn: sqlite3.Connection, mother_id: str) -> bool:
+    """A safety-at-home finding: from now on, only neutral wording reaches her phone.
+
+    Audited as switched_to_neutral (no message content). Future check-ins become neutral ones.
+    The check-in she is answering now is left for the conversation to close (with the neutral
+    call message); any health question it would still ask is cancelled when it comes due.
+    Returns True if she was switched now.
+    """
+    from .schedule import build_plan   # schedule imports this module
+    with transaction(conn):
+        mother = conn.execute("SELECT * FROM mothers WHERE id = ?", (mother_id,)).fetchone()
+        if mother is None or mother["safe_to_text"] == "neutral":
+            return False
+        conn.execute("UPDATE mothers SET safe_to_text = 'neutral', updated_at = ? WHERE id = ?",
+                     (clock.iso(clock.now(conn)), mother_id))
+        audit.record(conn, "system", "switched_to_neutral", mother_id, cause="safety_at_home")
+        conn.execute("DELETE FROM checkins WHERE mother_id = ? AND status = 'scheduled' AND kind != 'welcome'",
+                     (mother_id,))
+        build_plan(conn, conn.execute("SELECT * FROM mothers WHERE id = ?", (mother_id,)).fetchone())
+        return True
+
+
+def set_safe_to_text(conn: sqlite3.Connection, nurse_id: str, mother_id: str, value: str, reason: str) -> None:
+    """A nurse sets neutral mode on or off, with a reason (kept in nurse_actions, not the audit log)."""
+    from .schedule import rebuild_future_plan   # schedule imports this module
+    if value not in ("yes", "neutral"):
+        raise ValueError("safe_to_text must be 'yes' or 'neutral'")
+    if not reason or not reason.strip():
+        raise ValueError("a reason is required")
+    with transaction(conn):
+        mother = conn.execute("SELECT * FROM mothers WHERE id = ?", (mother_id,)).fetchone()
+        if mother is None:
+            raise ValueError(f"no mother {mother_id}")
+        if mother["safe_to_text"] == value:
+            return
+        conn.execute("UPDATE mothers SET safe_to_text = ?, updated_at = ? WHERE id = ?",
+                     (value, clock.iso(clock.now(conn)), mother_id))
+        _action(conn, None, nurse_id, "safe_to_text", mother_id=mother_id, outcome=value, reason=reason.strip())
+        audit.record(conn, nurse_id, "safe_to_text_changed", mother_id, value=value,
+                     **{"from": mother["safe_to_text"]})
+        rebuild_future_plan(conn, conn.execute("SELECT * FROM mothers WHERE id = ?", (mother_id,)).fetchone())
+
+
+def neutral_by_safety_finding(conn: sqlite3.Connection, mother_id: str) -> bool:
+    """Is she in neutral mode because of a safety finding that no nurse has reviewed since?"""
+    row = conn.execute("SELECT action FROM audit_log WHERE mother_id = ? AND action IN "
+                       "('switched_to_neutral', 'safe_to_text_changed') ORDER BY id DESC LIMIT 1",
+                       (mother_id,)).fetchone()
+    return row is not None and row["action"] == "switched_to_neutral"
+
+
 FYI_REASON = "FYI: message sent outside a check-in"
 PHONE_SCREEN_REASON = "Phone screen due (neutral mode)"
 
