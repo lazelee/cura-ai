@@ -411,3 +411,74 @@ def test_f10_spanish_and_chinese_emergencies_say_how_to_get_an_interpreter(key, 
     text = templates.render(key, lang)
     assert line in text and "911" in text
     assert templates.sms_segments(text) <= 4                    # the safety limit
+
+
+# --- F11: honest evidence in the catch-rate report ------------------------------------------------------
+
+HEADER = "id,language,expected_tier,expected_action,category,author,how_written,reply\n"
+
+
+def _testset(tmp_path, extra=None):
+    d = tmp_path / "testset"
+    d.mkdir()
+    (d / "replies_labelled.csv").write_text(
+        HEADER
+        + "t1,en,red,emergency,bleeding,audit,written alongside the phrase lists,I can't stop bleeding\n"
+        + "t2,en,green,none,ok,audit,written alongside the phrase lists,All good thanks\n"
+        + "t3,ar,red,crisis,self_harm,audit,romanized,bdi mout\n", encoding="utf-8")
+    if extra is not None:
+        (d / "replies_labelled_elyshia.csv").write_text(HEADER + extra, encoding="utf-8")
+    return d
+
+
+def test_f11_loads_the_main_file_and_every_extra_file(tmp_path):
+    cr = _load_script("catch_rate")
+    d = _testset(tmp_path, "ely-en-001,en,red,crisis,self_harm,elyshia,paraphrase by a nurse,I don't want to be here\n")
+    rows = cr.load_rows(d)
+    assert [r["id"] for r in rows] == ["t1", "t2", "t3", "ely-en-001"]
+    assert rows[-1]["_file"] == "replies_labelled_elyshia.csv" and rows[-1]["author"] == "elyshia"
+
+
+@pytest.mark.parametrize("extra, problem", [
+    ("t1,en,red,emergency,x,elyshia,y,repeated id\n", "repeated id"),
+    ("e1,en,orange,none,x,elyshia,y,bad tier\n", "expected_tier"),
+    ("e1,en,red,call_911,x,elyshia,y,bad action\n", "expected_action"),
+])
+def test_f11_a_bad_extra_file_fails_loudly(tmp_path, capsys, extra, problem):
+    cr = _load_script("catch_rate")
+    d = _testset(tmp_path, extra)
+    assert cr.main(["--testset-dir", str(d), "--evidence-dir", str(tmp_path / "ev")]) == 2
+    assert problem in capsys.readouterr().err
+    assert not (tmp_path / "ev").exists()
+
+
+def test_f11_report_has_how_written_a_separate_non_enrolment_line_ai_value_and_a_dated_file(tmp_path, capsys):
+    from datetime import datetime
+    cr = _load_script("catch_rate")
+    d = _testset(tmp_path, "ely-en-001,en,red,crisis,self_harm,elyshia,paraphrase by a nurse,I don't want to be here\n")
+    code = cr.main(["--testset-dir", str(d), "--evidence-dir", str(tmp_path / "ev")])
+    out = capsys.readouterr().out
+    assert "By how the rows were written" in out and "paraphrase by a nurse" in out
+    lines = out.splitlines()
+    all_line = next(l for l in lines if l.startswith("All (en, fr, es, zh)"))
+    assert all_line.split()[5] == "3"                                 # 3 enrolment rows, the Arabic one apart
+    assert any(l.startswith("Not enrolment languages") for l in lines)
+    assert any(l.startswith("  ar (phrase lists only)") for l in lines)
+    ai = next(l for l in lines if l.startswith("AI-added value: rows the rules miss: "))
+    assert ai == "AI-added value: rows the rules miss: 1; caught by the model: 0 (offline stand-in, not AI)"
+    files = list((tmp_path / "ev").glob("catch_rate_*.txt"))
+    assert [f.name for f in files] == [f"catch_rate_{datetime.now():%Y-%m-%d}_offline-stand-in.txt"]
+    saved = files[0].read_text(encoding="utf-8")
+    assert "By how the rows were written" in saved and f"exit {code}" in saved
+
+
+def test_f11_model_tag_in_the_file_name():
+    cr = _load_script("catch_rate")
+
+    class S:
+        ai_mode = "ollama"
+
+    class C:
+        model_name = "ollama:granite4.1:8b"
+
+    assert cr._model_tag(S, C) == "granite4.1-8b"

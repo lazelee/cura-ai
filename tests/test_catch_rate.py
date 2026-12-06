@@ -53,8 +53,8 @@ def test_rules_only_misses_romanized_text_and_scores_the_message():
     assert offline[0].tier == "yellow"          # the stand-in never passes it as green
 
 
-def test_report_labels_the_offline_column_as_not_ai(capsys):
-    catch_rate.main()
+def test_report_labels_the_offline_column_as_not_ai(capsys, tmp_path):
+    catch_rate.main(["--evidence-dir", str(tmp_path)])
     out = capsys.readouterr().out
     assert "rules + offline stand-in (not AI)" in out
     assert "By who wrote the rows" in out and "seed-written-with-rules" in out
