@@ -91,9 +91,16 @@ def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
 
 def _display_reply(row: sqlite3.Row) -> str:
     """Show a numbered answer with its question, so '2' on its own isn't confusing."""
+    from .triage import phq
+    from .triage.normalize import parse_single_option
+
     step = row["step_key"] or ""
-    if step.startswith("epds_"):
-        return f"EPDS question {step.split('_')[1]}: answered option {row['body'].strip()}"
+    if step.startswith("mood_"):
+        item = int(step.split("_")[1])
+        option = parse_single_option(row["body"], range(1, 5)) or phq.parse_word(item, row["body"])
+        if option is not None:
+            label = phq.load_wording().options("en")[option - 1]
+            return f"Mood question {item} ({phq.SUBSCALE[item]}): {label}"
     if step == "danger_signs" and row["body"].strip()[:1].isdigit():
         return f"Danger-sign question: answered {row['body'].strip()}"
     return row["body"]
@@ -196,3 +203,30 @@ def reenrol(conn: sqlite3.Connection, nurse_id: str, mother_id: str, reason: str
         _action(conn, None, nurse_id, "reenrol", mother_id=mother_id, reason=reason.strip())
         audit.record(conn, nurse_id, "mother_reenrolled", mother_id)
         return build_plan(conn, conn.execute("SELECT * FROM mothers WHERE id = ?", (mother_id,)).fetchone())
+
+
+def record_epds_result(conn: sqlite3.Connection, nurse_id: str, item_id: int, total: int, q10_positive: bool) -> int:
+    """The nurse gave the EPDS by phone. Store the numbers only; a positive question 10 raises the item to red.
+
+    Nothing is sent to the mother.
+    """
+    if not isinstance(total, int) or not 0 <= total <= 30:
+        raise ValueError("EPDS total must be a whole number from 0 to 30")
+    with transaction(conn):
+        item = _item(conn, item_id)
+        cur = conn.execute(
+            "INSERT INTO epds_phone_results (mother_id, queue_item_id, nurse_id, total, q10_positive, entered_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (item["mother_id"], item_id, nurse_id, total, int(bool(q10_positive)), clock.iso(clock.now(conn))))
+        audit.record(conn, nurse_id, "epds_phone_recorded", item["mother_id"], "epds_phone_results", cur.lastrowid,
+                     q10_positive=bool(q10_positive))
+        if q10_positive:
+            reason = "EPDS by phone: question 10 positive"
+            if item["status"] == "open":
+                conn.execute("UPDATE queue_items SET tier = 'red', reason = ?, escalated_at = ? WHERE id = ?",
+                             (reason, clock.iso(clock.now(conn)), item_id))
+                audit.record(conn, nurse_id, "queue_escalated", item["mother_id"], "queue_items", item_id,
+                             from_tier=item["tier"], to_tier="red")
+            else:
+                escalate(conn, item["mother_id"], "red", reason)
+        return int(cur.lastrowid)

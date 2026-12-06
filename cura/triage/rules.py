@@ -65,6 +65,7 @@ class _Pattern:
     phrase: str
     language: str
     regex: re.Pattern
+    is_pattern: bool = False   # a hand-written regex: evidence shows the words it matched
 
 
 # Where a negation stops: punctuation, and "but" / "and" in each language.
@@ -90,7 +91,7 @@ def load_rules(path: Path = RULES_PATH) -> tuple[dict, list[_Pattern]]:
         for language, regexes in spec.get("patterns", {}).items():
             for regex in regexes:
                 patterns.append(_Pattern(category, spec["action"], spec["need"], regex, language,
-                                         _compile_pattern(regex, language)))
+                                         _compile_pattern(regex, language), is_pattern=True))
         for language, phrases in spec["phrases"].items():
             for phrase in phrases:
                 norm = normalize(phrase)
@@ -153,7 +154,8 @@ def apply_rules(reply: str) -> RuleResult:
     for p in patterns:
         for m in p.regex.finditer(text):
             negated = _is_negated(text, m.start(), m.end(), p.language, cues)
-            result.hits.append(Hit(p.category, p.action, p.need, p.phrase, p.language, m.group(0), negated))
+            phrase = m.group(0) if p.is_pattern else p.phrase
+            result.hits.append(Hit(p.category, p.action, p.need, phrase, p.language, m.group(0), negated))
 
     for hit in result.hits:
         if hit.action in ("baby_emergency", "crisis"):

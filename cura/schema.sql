@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS mothers (
     nurse_id            TEXT NOT NULL REFERENCES nurses(id),
     first_name          TEXT NOT NULL,          -- first name or nickname only
     phone               TEXT NOT NULL,          -- E.164, e.g. +14165550101
-    language            TEXT NOT NULL,          -- en, pa, zh, ar
+    language            TEXT NOT NULL,          -- en, fr, es, zh
     channel             TEXT NOT NULL DEFAULT 'sms',
     discharge_date      TEXT NOT NULL,
     baby_birth_date     TEXT NOT NULL,
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS mothers (
 CREATE TABLE IF NOT EXISTS checkins (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     mother_id           TEXT NOT NULL REFERENCES mothers(id),
-    kind                TEXT NOT NULL,          -- danger_signs, danger_epds, epds_monthly, neutral
+    kind                TEXT NOT NULL,          -- welcome, danger_signs, danger_mood, mood_monthly, neutral
     label               TEXT NOT NULL,          -- e.g. 'Day 3', 'Week 2', 'Month 5'
     due_at              TEXT NOT NULL,
     status              TEXT NOT NULL DEFAULT 'scheduled',  -- scheduled, active, completed, expired, cancelled
@@ -72,6 +72,33 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS messages_pending ON messages (triage_status) WHERE triage_status = 'pending';
 
+-- The text mood screen (PHQ-4 + PHQ-9 item 9). One row per answered item.
+CREATE TABLE IF NOT EXISTS screen_answers (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    mother_id           TEXT NOT NULL REFERENCES mothers(id),
+    checkin_id          INTEGER NOT NULL REFERENCES checkins(id),
+    instrument          TEXT NOT NULL,          -- phq4_item9
+    item                INTEGER NOT NULL CHECK (item BETWEEN 1 AND 5),
+    option              INTEGER NOT NULL CHECK (option BETWEEN 1 AND 4),
+    score               INTEGER NOT NULL CHECK (score BETWEEN 0 AND 3),
+    message_id          INTEGER NOT NULL REFERENCES messages(id),
+    answered_at         TEXT NOT NULL,
+    UNIQUE (checkin_id, instrument, item)
+);
+
+-- The EPDS the nurse gives by phone when the text screen is red. Numbers only:
+-- the total and whether question 10 (self-harm) was positive.
+CREATE TABLE IF NOT EXISTS epds_phone_results (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    mother_id           TEXT NOT NULL REFERENCES mothers(id),
+    queue_item_id       INTEGER REFERENCES queue_items(id),
+    nurse_id            TEXT NOT NULL REFERENCES nurses(id),
+    total               INTEGER NOT NULL CHECK (total BETWEEN 0 AND 30),
+    q10_positive        INTEGER NOT NULL CHECK (q10_positive IN (0, 1)),
+    entered_at          TEXT NOT NULL
+);
+
+-- Not used by the text flow (the EPDS is no longer sent by text). Kept so older databases still load.
 CREATE TABLE IF NOT EXISTS epds_answers (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     mother_id           TEXT NOT NULL REFERENCES mothers(id),
@@ -92,8 +119,8 @@ CREATE TABLE IF NOT EXISTS triage_results (
     detected_language   TEXT,
     rule_tier           TEXT NOT NULL,
     rule_hits           TEXT NOT NULL,          -- JSON list
-    epds_tier           TEXT NOT NULL,
-    epds_total          INTEGER,
+    screen_tier         TEXT NOT NULL,          -- the mood screen's tier for this check-in so far
+    screen_scores       TEXT,                   -- JSON: gad2, phq2, item9, answered
     guardian_flagged    INTEGER NOT NULL DEFAULT 0,
     model_tier          TEXT,
     model_output        TEXT,                   -- JSON, schema-checked
@@ -102,7 +129,7 @@ CREATE TABLE IF NOT EXISTS triage_results (
     needs               TEXT NOT NULL,          -- JSON list
     evidence            TEXT NOT NULL,          -- JSON list of the words or scores that set the tier
     translation_en      TEXT,
-    safety_action       TEXT,                   -- emergency, crisis, nurse_will_call, none
+    safety_action       TEXT,                   -- the strictest fixed message (tiers.ACTIONS), or NULL
     created_at          TEXT NOT NULL
 );
 

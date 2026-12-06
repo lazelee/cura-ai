@@ -44,7 +44,12 @@ def timezone_name() -> str:
 
 @dataclass(frozen=True)
 class ClinicalSettings:
-    # CLINICAL: EPDS total-score cut-offs. Canadian research has used 10 and 13.
+    # CLINICAL: the text mood screen (PHQ-4 + PHQ-9 item 9). Scores per subscale are 0-6.
+    phq_item9_crisis_at: int = 1      # any answer other than "Not at all" on item 9 is a crisis
+    phq2_red_at: int = 3
+    gad2_red_at: int = 3
+    subscale_yellow_at: int = 2
+    # CLINICAL: cut-offs for the EPDS that the nurse gives by phone. Canadian research has used 10 and 13.
     epds_yellow_at: int = 10
     epds_red_at: int = 13
     # CLINICAL: model confidence below this becomes yellow for a nurse to read.

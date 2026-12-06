@@ -55,7 +55,8 @@ def test_plan_has_the_agreed_check_ins():
     labels = [i.label for i in items]
     assert labels[:5] == ["Day 3", "Day 7", "Week 2", "Week 4", "Week 6"]
     assert labels[5:] == [f"Month {m}" for m in range(2, 13)]
-    assert {i.kind for i in items if i.label.startswith("Week")} == {"danger_epds"}
+    assert {i.kind for i in items if i.label.startswith("Month")} == {"mood_monthly"}
+    assert {i.kind for i in items if i.label.startswith("Week")} == {"danger_mood"}
     assert all(i.kind == "neutral" for i in schedule.plan_items(date(2026, 1, 3), date(2026, 1, 1), neutral=True))
 
 

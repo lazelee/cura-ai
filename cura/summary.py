@@ -21,11 +21,15 @@ def precall_facts(conn: sqlite3.Connection, mother_id: str) -> dict:
         raise LookupError(mother_id)
     today = clock.to_local(clock.now(conn)).date()
     weeks = (today - date.fromisoformat(mother["baby_birth_date"])).days // 7
-    epds = conn.execute(
-        "SELECT c.label, MAX(a.answered_at) AS answered_at, COUNT(*) AS items, SUM(a.score) AS total, "
-        "MAX(CASE WHEN a.item = 10 THEN a.score END) AS q10 "
-        "FROM epds_answers a JOIN checkins c ON c.id = a.checkin_id WHERE a.mother_id = ? "
+    screens = conn.execute(
+        "SELECT c.label, MAX(a.answered_at) AS answered_at, COUNT(*) AS items, "
+        "SUM(CASE WHEN a.item IN (1, 2) THEN a.score ELSE 0 END) AS gad2, "
+        "SUM(CASE WHEN a.item IN (3, 4) THEN a.score ELSE 0 END) AS phq2, "
+        "MAX(CASE WHEN a.item = 5 THEN a.score END) AS item9 "
+        "FROM screen_answers a JOIN checkins c ON c.id = a.checkin_id WHERE a.mother_id = ? "
         "GROUP BY a.checkin_id ORDER BY answered_at", (mother_id,)).fetchall()
+    phone_epds = conn.execute("SELECT total, q10_positive, entered_at FROM epds_phone_results WHERE mother_id = ? "
+                              "ORDER BY id", (mother_id,)).fetchall()
     replies = conn.execute(
         "SELECT m.created_at, m.body, t.final_tier, t.translation_en, t.evidence, t.safety_action "
         "FROM messages m LEFT JOIN triage_results t ON t.message_id = m.id "
@@ -46,9 +50,11 @@ def precall_facts(conn: sqlite3.Connection, mother_id: str) -> dict:
         "checkins_completed": answered,
         "open_tier": item["tier"] if item else None,
         "open_reason": item["reason"] if item else None,
-        "epds": [{"checkin": r["label"], "date": f"{clock.to_local(clock.parse(r['answered_at'])):%b %d}", "items_answered": r["items"],
-                  "total": r["total"] if r["items"] == 10 else None,
-                  "q10_positive": bool(r["q10"])} for r in epds],
+        "mood_screens": [{"checkin": r["label"], "date": f"{clock.to_local(clock.parse(r['answered_at'])):%b %d}",
+                          "items_answered": r["items"], "gad2": r["gad2"], "phq2": r["phq2"],
+                          "item9": r["item9"]} for r in screens],
+        "epds_by_phone": [{"date": f"{clock.to_local(clock.parse(r['entered_at'])):%b %d}", "total": r["total"],
+                           "q10_positive": bool(r["q10_positive"])} for r in phone_epds],
         "recent_replies": [{"date": f"{clock.to_local(clock.parse(r['created_at'])):%b %d %H:%M}", "tier": r["final_tier"], "text": r["body"],
                             "translation_en": r["translation_en"],
                             "evidence": json.loads(r["evidence"]) if r["evidence"] else []} for r in replies],
@@ -62,15 +68,20 @@ def offline_summary(f: dict) -> str:
         lines.append("Texting is not fully safe for her: use neutral wording and screen by phone.")
     if f["open_tier"]:
         lines.append(f"Why she is in the queue ({f['open_tier']}): {f['open_reason']}.")
-    if f["epds"]:
-        last = f["epds"][-1]
-        score = f"total {last['total']}" if last["total"] is not None else f"{last['items_answered']} of 10 answered"
-        lines.append(f"Latest EPDS ({last['checkin']}, {last['date']}): {score}"
-                     + ("; question 10 positive, 9-8-8 message sent." if last["q10_positive"] else "."))
-        if len(f["epds"]) > 1:
-            trend = ", ".join(str(e["total"]) for e in f["epds"] if e["total"] is not None)
-            if trend:
-                lines.append(f"EPDS totals over time: {trend}.")
+    if f["mood_screens"]:
+        last = f["mood_screens"][-1]
+        item9 = "not answered" if last["item9"] is None else str(last["item9"])
+        lines.append(f"Latest mood screen ({last['checkin']}, {last['date']}, {last['items_answered']} of 5 answered): "
+                     f"GAD-2 {last['gad2']}, PHQ-2 {last['phq2']}, item 9 {item9}"
+                     + ("; item 9 positive, 9-8-8 message sent." if last["item9"] else "."))
+        if len(f["mood_screens"]) > 1:
+            trend = ", ".join(f"{m['checkin']} {m['phq2']}" for m in f["mood_screens"])
+            lines.append(f"PHQ-2 over time: {trend}.")
+        if any(m["gad2"] >= 3 or m["phq2"] >= 3 for m in f["mood_screens"][-1:]):
+            lines.append("The text screen is red: give the EPDS by phone and record the total.")
+    for e in f["epds_by_phone"]:
+        lines.append(f"EPDS by phone ({e['date']}): total {e['total']}"
+                     + ("; question 10 positive." if e["q10_positive"] else "."))
     concerning = [r for r in f["recent_replies"] if r["tier"] in ("yellow", "red")]
     if concerning:
         r = concerning[0]

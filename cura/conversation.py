@@ -32,6 +32,7 @@ from . import audit, clock, gateway
 from .db import transaction
 from .schedule import STEPS, send_step, step_prompt
 from .tiers import ACTIONS, GREEN, RED, YELLOW, highest
+from .triage import phq
 from .triage.normalize import normalize, parse_numbers, parse_single_option
 from .triage.pipeline import ModelVerdict, Structured, TriageOutcome, run_models, triage_message
 
@@ -56,7 +57,7 @@ def _whole(body: str) -> str:
 
 
 def _is_late_step(step: str | None) -> bool:
-    return bool(step) and (step in ("danger_signs", "neutral_checkin") or step.startswith(("mood_", "epds_")))
+    return bool(step) and (step in ("danger_signs", "neutral_checkin") or step.startswith("mood_"))
 
 
 def _active_checkin(conn: sqlite3.Connection, mother_id: str) -> sqlite3.Row | None:
@@ -90,10 +91,13 @@ def _parse(step: str | None, body: str) -> tuple[Structured | None, bool]:
         codes = parse_numbers(body, range(0, 7))
         if codes is not None:
             return Structured(danger_codes=[c for c in codes if c != 0]), True
-    elif step.startswith("epds_"):
+    elif step.startswith("mood_"):
+        item = int(step.split("_")[1])
         option = parse_single_option(body, range(1, 5))
+        if option is None:
+            option = phq.parse_word(item, body)   # "not at all", "several days", "a veces" at item 9
         if option is not None:
-            return Structured(epds_item=int(step.split("_")[1]), epds_option=option), True
+            return Structured(mood_item=item, mood_option=option), True
     elif step == "neutral_checkin":
         choice = parse_single_option(body, range(1, 3))
         if choice is not None:

@@ -41,11 +41,11 @@
       "es": "Seguimiento de {program} ({label}). ¿Tiene alguno de estos signos ahora?\n1 Sangrado abundante (empapa una toalla en una hora)\n2 Fiebre\n3 Dolor de cabeza fuerte o visión borrosa\n4 Dolor en el pecho o dificultad para respirar\n5 Pierna dolorosa e hinchada\n6 Herida roja o que supura\nResponda con los números, o 0 si ninguno.",
       "zh": "{program}问候（{label}）。您现在有以下情况吗？\n1 大量出血（一小时内浸透一片卫生巾）\n2 发烧\n3 剧烈头痛或视力模糊\n4 胸痛或呼吸困难\n5 腿部疼痛肿胀\n6 伤口发红或渗液\n请回复数字，没有请回复 0。"
     },
-    "epds_intro": {
-      "en": "Next, 10 short questions about how you have felt in the past 7 days. Reply with 1, 2, 3 or 4.",
-      "fr": "Ensuite, 10 courtes questions sur ce que vous avez ressenti ces 7 derniers jours. Répondez 1, 2, 3 ou 4.",
-      "es": "A continuación, 10 preguntas cortas sobre cómo se ha sentido en los últimos 7 días. Responda 1, 2, 3 o 4.",
-      "zh": "接下来是 10 个简短问题，关于您过去 7 天的感受。请回复 1、2、3 或 4。"
+    "mood_intro": {
+      "en": "Next, 5 short questions about the last 2 weeks. Reply 1, 2, 3 or 4.",
+      "fr": "Ensuite, 5 courtes questions sur les 2 dernières semaines. Répondez 1, 2, 3 ou 4.",
+      "es": "A continuación, 5 preguntas cortas sobre las últimas 2 semanas. Responda 1, 2, 3 o 4.",
+      "zh": "接下来是 5 个简短问题，关于过去 2 周的情况。请回复 1、2、3 或 4。"
     },
     "open_question": {
       "en": "Thank you. Is anything else worrying you? Write in your own words, or reply 0 for no.",

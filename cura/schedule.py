@@ -3,8 +3,9 @@
 Plan (CLINICAL: to be confirmed with the clinical advisor):
 - Welcome text at enrolment
 - Days 3 and 7 after discharge: WHO danger-sign questions, then an open question
-- Weeks 2, 4 and 6 after discharge: danger signs, the EPDS, then an open question
-- Months 2 to 12 after birth: the EPDS, then an open question
+- Weeks 2, 4 and 6 after discharge: danger signs, the 5-question mood screen
+  (PHQ-4 + PHQ-9 item 9), then an open question
+- Months 2 to 12 after birth: the mood screen, then an open question
 - Neutral wording (when it isn't safe to send sensitive questions by text):
   a short "reply 1 if OK, 2 for a call" at the same times, and the nurse screens by phone.
 
@@ -25,14 +26,14 @@ from .config import get_settings
 from .db import transaction
 from .queue import escalate
 from .tiers import RED, YELLOW, rank
-from .triage.epds import load_wording
+from .triage import phq
 
-EPDS_STEPS = [f"epds_{i}" for i in range(1, 11)]
+MOOD_STEPS = [f"mood_{i}" for i in range(1, phq.ITEM_COUNT + 1)]
 STEPS: dict[str, list[str]] = {
     "welcome": ["welcome"],
     "danger_signs": ["danger_signs", "open_question"],
-    "danger_epds": ["danger_signs", *EPDS_STEPS, "open_question"],
-    "epds_monthly": [*EPDS_STEPS, "open_question"],
+    "danger_mood": ["danger_signs", *MOOD_STEPS, "open_question"],
+    "mood_monthly": [*MOOD_STEPS, "open_question"],
     "neutral": ["neutral_checkin"],
 }
 
@@ -60,11 +61,11 @@ def plan_items(discharge: date, birth: date, neutral: bool) -> list[PlanItem]:
     items = [
         PlanItem("danger_signs", "Day 3", discharge + timedelta(days=3)),
         PlanItem("danger_signs", "Day 7", discharge + timedelta(days=7)),
-        PlanItem("danger_epds", "Week 2", discharge + timedelta(weeks=2)),
-        PlanItem("danger_epds", "Week 4", discharge + timedelta(weeks=4)),
-        PlanItem("danger_epds", "Week 6", discharge + timedelta(weeks=6)),
+        PlanItem("danger_mood", "Week 2", discharge + timedelta(weeks=2)),
+        PlanItem("danger_mood", "Week 4", discharge + timedelta(weeks=4)),
+        PlanItem("danger_mood", "Week 6", discharge + timedelta(weeks=6)),
     ]
-    items += [PlanItem("epds_monthly", f"Month {m}", _add_months(birth, m)) for m in range(2, 13)]
+    items += [PlanItem("mood_monthly", f"Month {m}", _add_months(birth, m)) for m in range(2, 13)]
     if neutral:
         items = [PlanItem("neutral", i.label, i.due_date) for i in items]
     return items
@@ -125,12 +126,8 @@ def in_quiet_hours(conn: sqlite3.Connection, mother: sqlite3.Row, when: datetime
 
 def step_prompt(checkin: sqlite3.Row, step: str, language: str, first_name: str) -> tuple[str, str]:
     """Return (template_key, body) for a step's question."""
-    if step.startswith("epds_"):
-        item = int(step.split("_")[1])
-        body = load_wording().prompt(item, language)
-        if item == 1:
-            body = templates.render("epds_intro", language) + "\n\n" + body
-        return "epds_item", body
+    if step.startswith("mood_"):
+        return "mood_item", phq.load_wording().prompt(int(step.split("_")[1]), language)
     key = {"welcome": "welcome", "danger_signs": "danger_signs", "open_question": "open_question",
            "neutral_checkin": "neutral_checkin"}[step]
     return key, templates.render(key, language, name=first_name, label=checkin["label"])
@@ -140,6 +137,8 @@ def send_step(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqlite3.Ro
               prefix_key: str | None = None) -> int:
     """Ask the check-in's current question. Neutral wording is applied by gateway.send_text."""
     step = STEPS[checkin["kind"]][checkin["current_step"]]
+    if step == "mood_1" and prefix_key is None:   # first time only, not on a re-ask
+        gateway.send_template(conn, mother, "mood_intro", checkin["id"])
     key, body = step_prompt(checkin, step, mother["language"], mother["first_name"])
     message_id = gateway.send_text(conn, mother, body, key, checkin["id"], step, prefix_key=prefix_key)
     conn.execute("UPDATE checkins SET last_prompt_at = ? WHERE id = ?",

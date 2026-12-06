@@ -15,11 +15,6 @@ var/
 *.pem
 *.key
 
-# Licensed content kept out of the repo.
-# The EPDS wording is copyright the Royal College of Psychiatrists (1987).
-# Put the licensed wording in data/epds/epds_items.local.json (see the .example file).
-data/epds/*.local.json
-
 # OS / editor
 .DS_Store
 .idea/

@@ -25,16 +25,16 @@ def test_camille_gets_988_and_tops_the_queue(played):
     assert last_out(played, scenarios.CAMILLE)["template_key"] == "crisis"
     ranked = queue.ranked(played)
     assert ranked[0]["mother_id"] == scenarios.CAMILLE and ranked[0]["tier"] == "red"
-    assert any("question 10" in e for e in ranked[0]["evidence"])
+    assert any("PHQ-9 item 9" in e for e in ranked[0]["evidence"])
 
 
 def test_mei_is_red_and_told_her_nurse_will_call(played):
     assert last_out(played, scenarios.MEI)["template_key"] == "nurse_will_call"
     item = queue.open_item(played, scenarios.MEI)
     assert item["tier"] == "red"
-    total = played.execute("SELECT SUM(score) FROM epds_answers WHERE mother_id = ?",
-                           (scenarios.MEI,)).fetchone()[0]
-    assert total == 22
+    scores = dict(played.execute("SELECT item, score FROM screen_answers WHERE mother_id = ?",
+                                 (scenarios.MEI,)).fetchall())
+    assert scores[1] + scores[2] == 4 and scores[3] + scores[4] == 6 and scores[5] == 0
 
 
 def test_sarah_is_green_thanked_and_not_queued(played):
@@ -72,7 +72,7 @@ def test_nurse_journey_view_summary_outcome_close(played):
     item = queue.open_item(played, scenarios.MEI)
     queue.record_view(played, "N-01", item["id"])
     note = summary.precall_summary(played, scenarios.MEI, actor="N-01")
-    assert "EPDS" in note["note"] and "22" in note["note"]
+    assert "GAD-2 4, PHQ-2 6" in note["note"] and "give the EPDS by phone" in note["note"]
     with pytest.raises(ValueError):
         queue.close(played, "N-01", item["id"])  # must record what happened first
     queue.record_outcome(played, "N-01", item["id"], "reached_followup", "Booked home visit Friday")
@@ -115,4 +115,4 @@ def test_audit_refuses_content_fields(played):
 def test_every_outbound_message_is_an_approved_template(played):
     keys = {r["template_key"] for r in played.execute("SELECT template_key FROM messages WHERE direction = 'out'")}
     from cura import templates
-    assert keys <= set(templates.keys()) | {"epds_item"}
+    assert keys <= set(templates.keys()) | {"mood_item"}

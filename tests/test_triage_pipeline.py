@@ -65,7 +65,7 @@ def test_numbered_answers_never_reach_the_ai(demo, mother):
     c = FakeClassifier(_out("green"))
     checkin = demo.execute("SELECT id FROM checkins WHERE mother_id = 'M002' LIMIT 1").fetchone()["id"]
     triage_message(demo, mother, _inbound(demo, "M002", "2"), "2", "q", checkin_id=checkin,
-                   structured=Structured(epds_item=1, epds_option=2), classifier=c)
+                   structured=Structured(mood_item=1, mood_option=2), classifier=c)
     triage_message(demo, mother, _inbound(demo, "M002", "0"), "0", "q", structured=Structured(danger_codes=[]),
                    classifier=c)
     assert c.calls == 0
