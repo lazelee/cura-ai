@@ -343,3 +343,36 @@ def test_f7_a_one_letter_quote_never_unlocks_the_emergency_message(demo):
     assert "emergency" not in keys and "nurse_will_call" in keys
     row = demo.execute("SELECT safety_action FROM triage_results ORDER BY id DESC").fetchone()
     assert row["safety_action"] == "nurse_will_call"
+
+
+# --- F8: phrase false alarms -----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, actions", [
+    ("Je ne respire pas bien", ["emergency"]),              # her own breathing, not the baby's
+    ("Mon bébé ne respire pas", ["baby_emergency"]),
+    ("Il ne respire plus", ["baby_emergency"]),
+    ("Mi esposo no despierta", []),
+    ("Mi bebé no despierta", ["baby_emergency"]),
+    ("It just hit me how tired I am", []),
+    ("It hits me sometimes how lucky we are", []),
+    ("He hit me last night", ["nurse_call"]),
+    ("My husband hits me when the baby cries", ["nurse_call"]),
+    ("My partner hit me", ["nurse_call"]),
+])
+def test_f8_phrases_name_who_they_are_about(text, actions):
+    from cura.triage.rules import apply_rules
+    assert apply_rules(text).actions == actions
+
+
+def test_f8_it_just_hit_me_opens_no_safety_item(demo):
+    mid = scenarios.SARAH
+    _send(demo, mid, "It just hit me how tired I am", classifier=Fake("green"))
+    item = queue.open_item(demo, mid)
+    assert item is None or ("safety" not in item["reason"].lower() and item["tier"] != "red")
+    assert "neutral_call" not in _keys(demo, mid)
+
+
+def test_f8_hero_texts_are_still_ai_only():
+    from cura.triage.rules import apply_rules
+    assert apply_rules(scenarios.LUCIA_TEXT).hits == []
+    assert apply_rules(scenarios.CAMILLE_TEXT).hits == []
