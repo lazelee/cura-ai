@@ -354,3 +354,44 @@ def test_a5_stop_with_a_courtesy_word_is_a_stop(demo, text):
                                   "stop the bleeding please"])
 def test_a5_these_are_not_plain_stops(text):
     assert not gateway.is_stop(text)
+
+
+# --- A6: switch to neutral mode only on real evidence ---------------------------------------------------
+
+from cura import queue  # noqa: E402
+
+UNCAUGHT = "I'm scared of him when he drinks"      # no rule matches this
+
+
+def _safe_to_text(conn, mid):
+    return conn.execute("SELECT safe_to_text FROM mothers WHERE id = ?", (mid,)).fetchone()[0]
+
+
+@pytest.mark.parametrize("model", [
+    Fake("yellow", ["safety_at_home"], 0.2, []),                  # low confidence, no quote
+    Fake("red", ["safety_at_home"], 0.9, []),                     # confident, but no quote
+    Fake("red", ["safety_at_home"], 0.5, ["scared of him"]),      # quoted, but not confident
+])
+def test_a6_a_weak_model_finding_stays_red_but_does_not_switch_modes(demo, model):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    assert apply_rules(UNCAUGHT).hits == []
+    _send(demo, mid, UNCAUGHT, classifier=model)
+    assert _safe_to_text(demo, mid) == "yes"
+    item = queue.open_item(demo, mid)
+    assert item["tier"] == "red" and "call with care" in item["reason"]
+    assert _keys(demo, mid)[-1] == "neutral_call"                 # this reply is still answered discreetly
+
+
+def test_a6_a_confident_quoted_model_finding_switches(demo):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, UNCAUGHT, classifier=Fake("red", ["safety_at_home"], 0.9, ["scared of him"]))
+    assert _safe_to_text(demo, mid) == "neutral"
+
+
+def test_a6_a_rule_hit_switches_whatever_the_model_says(demo):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, "my husband hits me", classifier=Fake("green"))
+    assert _safe_to_text(demo, mid) == "neutral"

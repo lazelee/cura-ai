@@ -192,6 +192,7 @@ def triage_message(
     ai_needs: list[str] = []
     ai_actions: list[str] = []
     unavailable = False
+    model_abuse_evidence = False    # a confident model finding of abuse, with her words quoted
     if structured is None:
         if verdict is None:
             verdict = run_models(reply, question, mother["language"], classifier)
@@ -215,6 +216,11 @@ def triage_message(
             ai_evidence += [f'"{e}" {label}' for e in out.evidence]
             ai_evidence += notes
             ai_needs = list(out.needs)
+            if "safety_at_home" in out.needs:
+                model_abuse_evidence = out.confidence >= clinical.min_model_confidence and bool(out.evidence)
+                if not model_abuse_evidence and "safety_at_home" not in rule.needs:
+                    ai_evidence.append("Model reported safety at home without a confident quote: "
+                                       "not switched to neutral mode; nurse to decide")
             if ai_actions:
                 chosen = strictest(*ai_actions)
                 ai_evidence.append(f"Safety message chosen by {model_name}: {chosen} "
@@ -255,8 +261,11 @@ def triage_message(
                          model=model_name, error=verdict.error)
         if final != GREEN:
             escalate(conn, mother["id"], final, _reason(action, needs, screen_evidence))
-        if "safety_at_home" in needs:
-            switch_to_neutral(conn, mother["id"])   # discretion carries over to later messages
+        if "safety_at_home" in rule.needs or model_abuse_evidence:
+            # Discretion carries over to later messages, but only on real evidence: a rule hit, or
+            # a confident model finding that quotes her. A weaker finding stays red ("call with
+            # care") and the nurse decides.
+            switch_to_neutral(conn, mother["id"])
 
     return TriageOutcome(final, action, needs, evidence, screen, triage_id, model_name, actions)
 
