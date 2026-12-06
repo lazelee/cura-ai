@@ -643,3 +643,67 @@ def test_b2_psychosis_ranks_with_self_harm_in_the_queue(demo):
     assert item["tier"] == "red" and item["reason"].startswith("Possible postpartum psychosis (9-8-8 sent)")
     assert _severity(item["reason"]) == _severity("Self-harm or harm-to-baby concern (9-8-8 sent)")
     assert _keys(demo, mid)[-1] == "crisis"
+
+
+# --- A10 (add-on): results by writing style ---------------------------------------------------------------
+
+STYLE_HEADER = HEADER.replace(",reply", ",style,reply")
+STYLE_ROWS = ("s1,en,red,emergency,bleeding,audit,x,clean,I can't stop bleeding\n"
+              "s2,en,red,emergency,bleeding,audit,x,typos,I'm bleding a lot\n"
+              "s3,en,green,none,ok,audit,x,clean,All good thanks\n")
+
+
+def _style_line(out, name):
+    table = out.split("By writing style", 1)[1]
+    return next(line for line in table.splitlines() if line.startswith(name)).split()
+
+
+def test_a10_a_file_with_a_style_column_gets_a_table_per_style(tmp_path, monkeypatch, capsys):
+    fake = RawFake()
+    cr, d, ev = _setup(tmp_path, monkeypatch, fake)
+    styled = tmp_path / "styled.csv"
+    styled.write_text(STYLE_HEADER + STYLE_ROWS, encoding="utf-8")
+    assert STYLE_HEADER.strip().split(",") == cr.COLUMNS_WITH_STYLE
+    cr.main(["--testset-dir", str(d), "--evidence-dir", str(ev), "--only", str(styled)])
+    out = capsys.readouterr().out
+    assert "By writing style" in out
+    # name, rows, red caught (rules, +model), right message (rules, +model), under (2), over (2)
+    assert _style_line(out, "clean") == ["clean", "2", "1/1", "1/1", "2/2", "2/2", "0", "0", "0", "0"]
+    # "bleding" is read by the rules through A9; the fake model only knows "bleeding" (green), so rules carry it
+    assert _style_line(out, "typos") == ["typos", "1", "1/1", "1/1", "1/1", "1/1", "0", "0", "0", "0"]
+
+
+def test_a10_files_without_the_column_still_work_and_show_no_style_table(tmp_path, monkeypatch, capsys):
+    fake = RawFake()
+    cr, d, ev = _setup(tmp_path, monkeypatch, fake)
+    assert cr.main(["--testset-dir", str(d), "--evidence-dir", str(ev)]) in (0, 1)
+    assert "By writing style" not in capsys.readouterr().out
+
+
+def test_a10_a_mixed_set_counts_rows_without_the_column_apart(tmp_path, monkeypatch, capsys):
+    fake = RawFake()
+    cr, d, ev = _setup(tmp_path, monkeypatch, fake)
+    (d / "replies_labelled_styled.csv").write_text(STYLE_HEADER + STYLE_ROWS, encoding="utf-8")
+    cr.main(["--testset-dir", str(d), "--evidence-dir", str(ev)])
+    out = capsys.readouterr().out
+    assert _style_line(out, cr.NO_STYLE.split()[0])[0] == "(no"
+
+
+def test_a10_sealed_style_table_is_totals_only(tmp_path, monkeypatch, capsys):
+    fake = RawFake()
+    cr, d, ev = _setup(tmp_path, monkeypatch, fake)
+    holdout = tmp_path / "replies_holdout.csv"
+    holdout.write_text(STYLE_HEADER + STYLE_ROWS.replace("s1,", "hold-1,").replace("s2,", "hold-2,")
+                       .replace("s3,", "hold-3,"), encoding="utf-8")
+    cr.main(["--testset-dir", str(d), "--evidence-dir", str(ev), "--only", str(holdout), "--sealed"])
+    out = capsys.readouterr().out
+    assert "By writing style" in out and "typos" in out
+    assert "hold-" not in out and "bleding" not in out and "SECRET-TRANSLATION" not in out
+
+
+def test_a10_a_wrong_style_header_is_still_refused(tmp_path, monkeypatch):
+    cr = _load_script("catch_rate")
+    bad = tmp_path / "bad.csv"
+    bad.write_text(HEADER.replace(",reply", ",reply,style") + "b1,en,green,none,ok,a,b,fine,clean\n", encoding="utf-8")
+    with pytest.raises(cr.TestSetError):
+        cr.load_rows(files=[bad])

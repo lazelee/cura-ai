@@ -71,6 +71,9 @@ TESTSET = TESTSET_DIR / "replies_labelled.csv"
 EVIDENCE_DIR = ROOT / "docs" / "evidence"
 CACHE_FILE = "granite_answers.jsonl"   # in <evidence dir>/cache/
 COLUMNS = ["id", "language", "expected_tier", "expected_action", "category", "author", "how_written", "reply"]
+# Elyshia's holdout adds a writing-style column before the reply (clean, typos, slang, pinyin, mixed).
+COLUMNS_WITH_STYLE = COLUMNS[:-1] + ["style", "reply"]
+NO_STYLE = "(no style column)"
 # The demo mother whose record each language's rows are sent from. Other scripts use the English record:
 # the rules read every language at once, and the language is detected from the text.
 SENDER = {"en": scenarios.SARAH, "fr": scenarios.CAMILLE, "es": scenarios.LUCIA, "zh": scenarios.MEI}
@@ -96,8 +99,9 @@ def load_rows(directory: Path = TESTSET_DIR, files: list[Path] | None = None) ->
     for path in (files if files is not None else testset_files(directory)):
         with open(path, encoding="utf-8", newline="") as f:
             reader = csv.DictReader(f)
-            if reader.fieldnames != COLUMNS:
-                problems.append(f"{path.name}: columns must be {', '.join(COLUMNS)}; found {reader.fieldnames}")
+            if reader.fieldnames not in (COLUMNS, COLUMNS_WITH_STYLE):
+                problems.append(f"{path.name}: columns must be {', '.join(COLUMNS)} (optionally with style "
+                                f"before reply); found {reader.fieldnames}")
                 continue
             for row in reader:
                 row = {k: (v or "").strip() if k != "reply" else (v or "") for k, v in row.items()}
@@ -235,6 +239,14 @@ def stats(results: list[Result]) -> dict:
     return s
 
 
+def has_style(rows: list[dict]) -> bool:
+    return any("style" in r for r in rows)
+
+
+def _style(row: dict) -> str:
+    return row.get("style") or NO_STYLE
+
+
 def enrolled(r: Result) -> bool:
     return r.row["language"] in ENROLMENT
 
@@ -326,6 +338,8 @@ def sealed_report(rows: list[dict], settings, classifier, commit: str) -> int:
           "and nothing is written to the answer cache.")
     _table("By language", lambda r: r["language"], base, model, model_label)
     _table("By expected message", lambda r: r["expected_action"], base, model, model_label)
+    if has_style(rows):
+        _table("By writing style", _style, base, model, model_label)
     unavailable = sum(r.unavailable for r in model)
     if unavailable:
         print(f"\nThe model was unavailable for {unavailable} replies; those were held at yellow at least.")
@@ -346,6 +360,8 @@ def report(rows: list[dict], settings, classifier, commit: str | None = None) ->
     _table("By language", lambda r: r["language"], base, model, model_label)
     _table("By who wrote the rows", lambda r: r["author"], base, model, model_label)
     _table("By how the rows were written", lambda r: r["how_written"], base, model, model_label)
+    if has_style(rows):
+        _table("By writing style", _style, base, model, model_label)
     print("pa, ar and ur rows test the phrase lists only: they are not enrolment languages, and are not in \"All\".")
     stop_rows = stop_requests_over_triaged(model)
     if stop_rows:
