@@ -243,3 +243,52 @@ def test_g6_outside_a_check_in_it_still_works(demo):
     before = len(_keys(demo, mid))
     _send(demo, mid, "please stop texting me, I feel hopeless", classifier=OfflineClassifier())
     assert _out_since(demo, mid, before) == ["ack_review", "stop_confirm"]
+
+
+# --- G7: small fixes -------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", ["self-harm", "self harm", "Self-Harm", " self  harm ", "SELF_HARM"])
+def test_g7_need_names_with_hyphens_or_spaces_count(name):
+    import json
+    from cura.triage.models import validate_output
+    out = validate_output(json.dumps({"tier": "red", "needs": [name], "confidence": 0.9}), "x")
+    assert out.needs == ["self_harm"]
+
+
+def test_g7_safety_at_home_spelled_with_spaces_still_counts():
+    import json
+    from cura.triage.models import validate_output
+    out = validate_output(json.dumps({"tier": "yellow", "needs": ["safety at home", "baby-emergency"],
+                                      "confidence": 0.9}), "x")
+    assert out.needs == ["safety_at_home", "baby_emergency"]
+
+
+NEUTRAL_MOTHER = "M008"
+
+
+def _phone_screen_item(conn):
+    from cura.queue import PHONE_SCREEN_REASON
+    conn.execute("UPDATE checkins SET status = 'completed' WHERE mother_id = ? AND status = 'active'",
+                 (NEUTRAL_MOTHER,))
+    conn.execute("UPDATE checkins SET due_at = ? WHERE mother_id = ? AND label = 'Week 2'",
+                 (clock.iso(clock.now(conn)), NEUTRAL_MOTHER))
+    schedule.tick(conn)
+    item = queue.open_item(conn, NEUTRAL_MOTHER)
+    assert (item["tier"], item["reason"]) == ("yellow", PHONE_SCREEN_REASON)
+    return item
+
+
+def test_g7_a_phone_epds_below_red_keeps_the_phone_screen_reason_and_adds_the_total(demo):
+    item = _phone_screen_item(demo)
+    queue.record_epds_result(demo, "N-01", item["id"], 8, q10_positive=False)
+    item = queue.open_item(demo, NEUTRAL_MOTHER)
+    assert item["tier"] == "yellow"                                     # no yellow threshold added
+    assert item["reason"] == "EPDS by phone: total 8; Phone screen due (neutral mode)"
+
+
+def test_g7_a_red_phone_epds_keeps_the_phone_screen_reason_too(demo):
+    item = _phone_screen_item(demo)
+    queue.record_epds_result(demo, "N-01", item["id"], 15, q10_positive=False)
+    item = queue.open_item(demo, NEUTRAL_MOTHER)
+    assert item["tier"] == "red"
+    assert item["reason"] == "EPDS by phone: total 15 (red at 13); Phone screen due (neutral mode)"

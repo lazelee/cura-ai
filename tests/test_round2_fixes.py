@@ -578,7 +578,7 @@ def test_f13_a_phone_epds_total_at_the_red_threshold_raises_the_item(demo, total
     item = queue.open_item(demo, mid)
     assert item["tier"] == tier
     if tier == "red":
-        assert item["reason"] == f"EPDS by phone: total {total} (red at 13)"
+        assert item["reason"] == f"EPDS by phone: total {total} (red at 13); Mood screen: PHQ-2 = 2; mood"   # G7 keeps both
 
 
 def test_f13_epds_on_a_red_item_adds_to_the_reason(demo):

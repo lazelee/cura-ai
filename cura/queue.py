@@ -343,20 +343,23 @@ def record_epds_result(conn: sqlite3.Connection, nurse_id: str, item_id: int, to
         audit.record(conn, nurse_id, "epds_phone_recorded", item["mother_id"], "epds_phone_results", cur.lastrowid,
                      q10_positive=bool(q10_positive))
         red_at = get_settings().clinical.epds_red_at
+        red = bool(q10_positive) or total >= red_at
         found = (["question 10 positive"] if q10_positive else []) + (
-            [f"total {total} (red at {red_at})"] if total >= red_at else [])
-        if found:
-            reason = "EPDS by phone: " + ", ".join(found)
-            if item["status"] != "open":
+            [f"total {total} (red at {red_at})"] if total >= red_at else [f"total {total}"])
+        reason = "EPDS by phone: " + ", ".join(found)
+        if item["status"] != "open":
+            if red:
                 escalate(conn, item["mother_id"], "red", reason)
-            elif item["tier"] == "red":
-                conn.execute("UPDATE queue_items SET reason = ? WHERE id = ?",
-                             (merge_reasons(item["reason"], reason), item_id))
-                audit.record(conn, nurse_id, "queue_reason_updated", item["mother_id"], "queue_items", item_id,
-                             tier="red")
-            else:
+        else:
+            # The total always joins the reason; earlier reasons ("Phone screen due") stay.
+            merged = merge_reasons(item["reason"], reason)
+            if red and item["tier"] != "red":
                 conn.execute("UPDATE queue_items SET tier = 'red', reason = ?, escalated_at = ? WHERE id = ?",
-                             (reason, clock.iso(clock.now(conn)), item_id))
+                             (merged, clock.iso(clock.now(conn)), item_id))
                 audit.record(conn, nurse_id, "queue_escalated", item["mother_id"], "queue_items", item_id,
                              from_tier=item["tier"], to_tier="red")
+            elif merged != item["reason"]:
+                conn.execute("UPDATE queue_items SET reason = ? WHERE id = ?", (merged, item_id))
+                audit.record(conn, nurse_id, "queue_reason_updated", item["mother_id"], "queue_items", item_id,
+                             tier=item["tier"])
         return int(cur.lastrowid)

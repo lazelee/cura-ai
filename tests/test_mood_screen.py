@@ -180,7 +180,8 @@ def test_record_epds_result_with_q10_positive_is_red(demo):
     before = len(messages(demo, SARAH))
     queue.record_epds_result(demo, "N-01", item["id"], 9, q10_positive=True)
     item = queue.open_item(demo, SARAH)
-    assert item["tier"] == "red" and item["reason"] == "EPDS by phone: question 10 positive"
+    # Round 3 (G7): the total is always shown, and the earlier reason stays.
+    assert item["tier"] == "red" and item["reason"] == "EPDS by phone: question 10 positive, total 9; Mood screen: PHQ-2 = 2; mood"
     assert len(messages(demo, SARAH)) == before                     # nothing sent to her
     row = demo.execute("SELECT total, q10_positive FROM epds_phone_results WHERE mother_id = ?", (SARAH,)).fetchone()
     assert (row["total"], row["q10_positive"]) == (9, 1)
