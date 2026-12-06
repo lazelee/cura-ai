@@ -27,7 +27,8 @@ def _keys(conn, mid):
 
 def test_english_wording_is_the_official_text():
     w = phq.load_wording()
-    assert w.data["stem"]["en"] == "Over the last 2 weeks, how often have you been bothered by the following problems?"
+    stem = "Over the last 2 weeks, how often have you been bothered by the following problems?"
+    assert w.data["stem_gad7"]["en"] == w.data["stem_phq9"]["en"] == stem        # identical in English
     assert [w.item(i)["text"]["en"] for i in range(1, 6)] == [
         "Feeling nervous, anxious or on edge",                      # GAD-7 item 1
         "Not being able to stop or control worrying",               # GAD-7 item 2
@@ -35,7 +36,8 @@ def test_english_wording_is_the_official_text():
         "Feeling down, depressed, or hopeless",                     # PHQ-9 item 2
         "Thoughts that you would be better off dead or of hurting yourself in some way",   # PHQ-9 item 9
     ]
-    assert w.options("en") == ["Not at all", "Several days", "More than half the days", "Nearly every day"]
+    for n in range(1, 6):
+        assert w.options(n, "en") == ["Not at all", "Several days", "More than half the days", "Nearly every day"]
     assert w.data["attribution"] == (
         "Developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues, with an "
         "educational grant from Pfizer Inc. No permission required to reproduce, translate, display or distribute.")
@@ -44,7 +46,8 @@ def test_english_wording_is_the_official_text():
 def test_other_languages_are_official_text_or_a_marked_placeholder():
     w = phq.load_wording()
     for lang in ("fr", "es", "zh"):
-        values = [w.data["stem"][lang]] + [w.item(i)["text"][lang] for i in range(1, 6)] + w.options(lang)
+        values = ([w.data["stem_gad7"][lang], w.data["stem_phq9"][lang]] + [w.item(i)["text"][lang] for i in range(1, 6)]
+                  + w.data["options_gad7"][lang] + w.data["options_phq9"][lang])
         # Either every string is the marked placeholder, or none is (official text pasted in full).
         marked = [phq.is_placeholder(v) for v in values]
         assert all(marked) or not any(marked), lang
@@ -55,7 +58,7 @@ def test_other_languages_are_official_text_or_a_marked_placeholder():
 def test_placeholders_are_reported(tmp_path):
     data = json.loads(phq.SCREEN_PATH.read_text(encoding="utf-8"))
     for lang in ("fr", "es", "zh"):
-        data["stem"][lang] = f"[official {lang.upper()} translation needed]"
+        data["stem_phq9"][lang] = f"[official {lang.upper()} translation needed]"
     path = tmp_path / "screen.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     assert phq.load_wording.__wrapped__(path).placeholders() == ["es", "fr", "zh"]

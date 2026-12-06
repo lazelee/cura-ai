@@ -122,3 +122,107 @@ def test_f2_system_prompt_separates_harm_from_another_person():
     from cura.triage.models import SYSTEM_PROMPT
     assert ("Harm or threats from another person are safety_at_home, not self_harm or harm_baby, "
             "unless she also writes about harming herself or her baby.") in SYSTEM_PROMPT
+
+
+# --- F3: the mood screen holds each questionnaire's own wording --------------------------------------
+
+def _load_script(name):
+    import importlib.util
+    import sys
+    from pathlib import Path
+    path = Path(__file__).resolve().parent.parent / "scripts" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+# A FIXTURE ONLY, not the official wording: French labels that differ between the two forms.
+GAD7_FR = ["Jamais", "Plusieurs jours", "Plus de la moitié des jours", "Presque tous les jours"]
+PHQ9_FR = ["Jamais", "Plusieurs jours", "Plus de sept jours", "Presque tous les jours"]
+EN = ["Not at all", "Several days", "More than half the days", "Nearly every day"]
+
+
+def _official(**changes):
+    data = {
+        "attribution": "Developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues.",
+        "sources": {"en": "fixture", "fr": "fixture"},
+        "stem_gad7": {"en": "Over the last 2 weeks (GAD)?", "fr": "Au cours des 2 dernières semaines (GAD fixture) ?"},
+        "stem_phq9": {"en": "Over the last 2 weeks (PHQ)?", "fr": "Au cours des 2 dernières semaines (PHQ fixture) ?"},
+        "items": {k: {"en": f"{k} en", "fr": f"{k} fr fixture"}
+                  for k in ("gad7_1", "gad7_2", "phq9_1", "phq9_2", "phq9_9")},
+        "options_gad7": {"en": EN, "fr": GAD7_FR},
+        "options_phq9": {"en": EN, "fr": PHQ9_FR},
+    }
+    data.update(changes)
+    return data
+
+
+@pytest.fixture
+def french_fixture(tmp_path, monkeypatch):
+    from cura.triage import phq
+    build = _load_script("build_phq_wording")
+    src, out = tmp_path / "official.json", tmp_path / "phq4_item9.json"
+    src.write_text(json.dumps(_official(), ensure_ascii=False), encoding="utf-8")
+    assert build.main([str(src), "--out", str(out)]) == 0
+    monkeypatch.setattr(phq, "SCREEN_PATH", out)
+    phq.load_wording.cache_clear(); phq._word_options.cache_clear()
+    yield phq
+    phq.load_wording.cache_clear(); phq._word_options.cache_clear()
+
+
+def test_f3_gad7_items_use_gad7_labels_and_phq9_items_use_phq9_labels(french_fixture):
+    phq = french_fixture
+    w = phq.load_wording()
+    assert "Plus de la moitié des jours" in w.prompt(1, "fr") and "Plus de sept jours" not in w.prompt(1, "fr")
+    assert "GAD fixture" in w.prompt(2, "fr")
+    for n in (3, 4, 5):
+        assert "Plus de sept jours" in w.prompt(n, "fr") and "Plus de la moitié" not in w.prompt(n, "fr")
+        assert "PHQ fixture" in w.prompt(n, "fr")
+    assert w.placeholders() == ["es", "zh"]        # not in the official file: still marked
+
+
+def test_f3_both_answer_sets_parse_as_words(french_fixture):
+    phq = french_fixture
+    for item in (1, 3):
+        assert phq.parse_word(item, "Plus de sept jours") == 3
+        assert phq.parse_word(item, "plus de la moitie des jours") == 3     # accents folded
+        assert phq.parse_word(item, "Presque tous les jours.") == 4
+
+
+def test_f3_mood_1_and_mood_3_reach_a_french_mother_with_their_own_labels(demo, french_fixture):
+    mid = scenarios.CAMILLE
+    checkin = demo.execute("SELECT * FROM checkins WHERE mother_id = ? AND status = 'active'", (mid,)).fetchone()
+    assert checkin is not None
+    _send(demo, mid, "0")                                      # no danger signs: the mood screen starts
+    first = messages(demo, mid)[-1]
+    assert first["template_key"] == "mood_item" and "Plus de la moitié des jours" in first["body"]
+    _send(demo, mid, "1", "1")                                  # items 1 and 2
+    third = messages(demo, mid)[-1]
+    assert third["body"].startswith("3/5") and "Plus de sept jours" in third["body"]
+    _send(demo, mid, "Plus de sept jours")                     # PHQ-9 label, read as option 3
+    row = demo.execute("SELECT option FROM screen_answers WHERE item = 3 ORDER BY id DESC").fetchone()
+    assert row["option"] == 3
+
+
+@pytest.mark.parametrize("change, problem", [
+    ({"stem_phq9": {"en": "Over the last 2 weeks?", "fr": "[CHECK] Au cours des"}}, "[CHECK]"),
+    ({"options_gad7": {"en": EN, "fr": ["Jamais", "", "x", "y"]}}, "empty"),
+    ({"stem_gad7": {"en": "Over the last 2 weeks?"}}, "stem_gad7 has no fr"),
+    ({"options_phq9": {"en": EN, "fr": PHQ9_FR[:3]}}, "exactly 4"),
+])
+def test_f3_build_script_fails_loudly_and_writes_nothing(tmp_path, capsys, change, problem):
+    build = _load_script("build_phq_wording")
+    src, out = tmp_path / "official.json", tmp_path / "out.json"
+    src.write_text(json.dumps(_official(**change), ensure_ascii=False), encoding="utf-8")
+    assert build.main([str(src), "--out", str(out)]) == 1
+    assert not out.exists()
+    err = capsys.readouterr().err
+    assert "FAILED" in err and problem in err
+
+
+def test_f3_the_shipped_file_has_both_sets():
+    from cura.triage import phq
+    data = phq.load_wording().data
+    assert all(name in data for name in phq.WORDING_FIELDS) and "stem" not in data and "options" not in data

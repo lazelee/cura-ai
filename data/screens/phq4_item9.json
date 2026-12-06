@@ -2,14 +2,46 @@
   "instrument": "PHQ-4 (GAD-2 + PHQ-2) plus PHQ-9 item 9",
   "source": "English wording copied from the official GAD-7 and PHQ-9 forms (phqscreeners.com, English PDFs), checked Dec 5, 2026.",
   "attribution": "Developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues, with an educational grant from Pfizer Inc. No permission required to reproduce, translate, display or distribute.",
-  "rule": "Validated wording is never machine-translated. Paste the official French (Canada), Spanish and Simplified Chinese translations of the PHQ-9 and GAD-7 verbatim. Until then the placeholder stays, and the demo prints a warning.",
-  "stem": {
+  "rule": "Validated wording is never machine-translated. Official translations of the GAD-7 and the PHQ-9 differ (stems and answer labels), so each keeps its own: items 1-2 (GAD-2) use the GAD-7 stem and options, items 3-5 (PHQ-2 and item 9) the PHQ-9 ones. Build this file from the official wording with scripts/build_phq_wording.py. Until then the placeholder stays, and the demo prints a warning.",
+  "stem_gad7": {
     "en": "Over the last 2 weeks, how often have you been bothered by the following problems?",
     "fr": "[official FR translation needed]",
     "es": "[official ES translation needed]",
     "zh": "[official ZH translation needed]"
   },
-  "options": {
+  "stem_phq9": {
+    "en": "Over the last 2 weeks, how often have you been bothered by the following problems?",
+    "fr": "[official FR translation needed]",
+    "es": "[official ES translation needed]",
+    "zh": "[official ZH translation needed]"
+  },
+  "options_gad7": {
+    "en": [
+      "Not at all",
+      "Several days",
+      "More than half the days",
+      "Nearly every day"
+    ],
+    "fr": [
+      "[official FR translation needed]",
+      "[official FR translation needed]",
+      "[official FR translation needed]",
+      "[official FR translation needed]"
+    ],
+    "es": [
+      "[official ES translation needed]",
+      "[official ES translation needed]",
+      "[official ES translation needed]",
+      "[official ES translation needed]"
+    ],
+    "zh": [
+      "[official ZH translation needed]",
+      "[official ZH translation needed]",
+      "[official ZH translation needed]",
+      "[official ZH translation needed]"
+    ]
+  },
+  "options_phq9": {
     "en": [
       "Not at all",
       "Several days",
@@ -38,6 +70,7 @@
   "items": [
     {
       "item": 1,
+      "key": "gad7_1",
       "source": "GAD-7 item 1",
       "subscale": "GAD-2",
       "text": {
@@ -49,6 +82,7 @@
     },
     {
       "item": 2,
+      "key": "gad7_2",
       "source": "GAD-7 item 2",
       "subscale": "GAD-2",
       "text": {
@@ -60,6 +94,7 @@
     },
     {
       "item": 3,
+      "key": "phq9_1",
       "source": "PHQ-9 item 1",
       "subscale": "PHQ-2",
       "text": {
@@ -71,6 +106,7 @@
     },
     {
       "item": 4,
+      "key": "phq9_2",
       "source": "PHQ-9 item 2",
       "subscale": "PHQ-2",
       "text": {
@@ -82,6 +118,7 @@
     },
     {
       "item": 5,
+      "key": "phq9_9",
       "source": "PHQ-9 item 9",
       "subscale": "PHQ-9 item 9",
       "text": {

@@ -130,7 +130,7 @@ def _display_reply(row: sqlite3.Row) -> str:
         number = parse_single_option(row["body"], range(1, 5))
         option = number or phq.parse_word(item, row["body"])
         if option is not None:
-            label = phq.load_wording().options("en")[option - 1]
+            label = phq.load_wording().options(item, "en")[option - 1]
             if number is None:   # answered in words: show her words and how they were read
                 more = " or more" if item == phq.ITEM9 and option == 2 else ""
                 return f'Mood question {item} ({phq.SUBSCALE[item]}): "{row["body"].strip()}" (read as {label}{more})'

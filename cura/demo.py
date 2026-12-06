@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
         missing = phq.load_wording().placeholders()
         if missing:
             print(f"WARNING: the mood screen still has placeholder wording for: {', '.join(missing)}. "
-                  "Paste the official translations into data/screens/phq4_item9.json.")
+                  "Build it from the official wording: python scripts/build_phq_wording.py phq_official_wording.json")
         print(scenarios.setup(conn))
         scenarios.play_all(conn)
         for mid in (scenarios.LUCIA, scenarios.CAMILLE, scenarios.MEI, scenarios.SARAH):
