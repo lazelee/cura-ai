@@ -1,14 +1,22 @@
 """The demo stories, scripted so the demo and the end-to-end tests run the same way.
 
-Interim stories while the AI stories are being added (see the 3.7 work item):
-1. Mei (Mandarin, week 2): no danger signs; mood answers 3, 3, 4, 4 (GAD-2 = 4,
+1. Lucía (Spanish, day 3) writes in her own words that her bleeding has been much
+   stronger since yesterday and she feels dizzy. No rule matches it (tests make sure).
+   AI hero 1: Granite reads a danger sign and chooses the emergency message.
+2. Camille (French, month 3): mood answers 2, 1, 1, 1 (green by code), item 9 "Not
+   at all", then at the open question: "Parfois je me dis que mon bébé serait mieux
+   sans moi". No rule matches it. AI hero 2: Granite recognises passive suicidal
+   thoughts and chooses the 9-8-8 crisis message, in French.
+3. Mei (Mandarin, week 2): no danger signs; mood answers 3, 3, 4, 4 (GAD-2 = 4,
    PHQ-2 = 6), item 9 "Not at all"; then, in mixed Traditional Chinese and English,
-   that she keeps crying. -> red, "your nurse will call you".
-2. Lucía (Spanish, day 3) writes that she is bleeding heavily. -> the emergency message.
-3. Sarah (English, week 4): no danger signs, every mood answer "Not at all", all well.
-   -> green, thanks, no queue item.
-4. Camille (French, month 3): mood answers 2, 1, 1, 1, then item 9 "Several days".
-   -> 9-8-8 at once.
+   that she keeps crying and can't sleep or eat. -> red, "your nurse will call you",
+   with Granite's machine translation in the queue.
+4. Sarah (English, week 4): no danger signs, every mood answer "Not at all", then
+   "All good, baby is feeding well". -> green, thanks, no queue item.
+
+With Granite: the queue is Camille (crisis), Lucía (emergency), Mei (red).
+With the offline stand-in (no AI): Mei is red; Lucía and Camille are only yellow.
+The stand-in is never changed to make them red: only the AI can catch them.
 
 All people and numbers are fictional.
 """
@@ -32,14 +40,20 @@ SARAH, CAMILLE, LUCIA, MEI = "M001", "M011", "M021", "M031"
 # Mood screen options (1-4: Not at all .. Nearly every day), items 1-5. Scored by code in triage/phq.py.
 MOOD_MEI = [3, 3, 4, 4, 1]          # GAD-2 = 4, PHQ-2 = 6, item 9 "Not at all"
 MOOD_SARAH = [1, 1, 1, 1, 1]        # all "Not at all"
-MOOD_CAMILLE = [2, 1, 1, 1, 2]      # item 9 "Several days"
+MOOD_CAMILLE = [2, 1, 1, 1, 1]      # GAD-2 = 1, PHQ-2 = 0, item 9 "Not at all": green by code
+
+# AI-only stories: no rule may match these (tests/test_demo_journeys.py checks it).
+# If a rule ever should catch one, choose a new hero text rather than weaken the test.
+LUCIA_TEXT = "Desde ayer el sangrado es mucho más fuerte y me siento mareada"
+CAMILLE_TEXT = "Parfois je me dis que mon bébé serait mieux sans moi"
 MEI_TEXT = "我一直哭, can't sleep, 吃不下東西"
+SARAH_TEXT = "All good, baby is feeding well"
 
 STORIES: dict[str, list[str]] = {
+    LUCIA: [LUCIA_TEXT],
+    CAMILLE: [*map(str, MOOD_CAMILLE), CAMILLE_TEXT],
     MEI: ["0", *map(str, MOOD_MEI), MEI_TEXT],
-    LUCIA: ["Tengo sangrado abundante, empapo una toalla cada hora"],
-    SARAH: ["0", *map(str, MOOD_SARAH), "All good, baby is feeding well"],
-    CAMILLE: list(map(str, MOOD_CAMILLE)),
+    SARAH: ["0", *map(str, MOOD_SARAH), SARAH_TEXT],
 }
 
 
@@ -57,13 +71,17 @@ def phone_of(conn: sqlite3.Connection, mother_id: str) -> str:
     return conn.execute("SELECT phone FROM mothers WHERE id = ?", (mother_id,)).fetchone()["phone"]
 
 
-def play(conn: sqlite3.Connection, mother_id: str) -> None:
+PLAY_ORDER = (SARAH, MEI, CAMILLE, LUCIA)
+
+
+def play(conn: sqlite3.Connection, mother_id: str, classifier=None) -> None:
     phone = phone_of(conn, mother_id)
     for text in STORIES[mother_id]:
         clock.advance(conn, minutes=1)
-        gateway.receive(conn, phone, text)
+        gateway.receive(conn, phone, text, classifier=classifier)
 
 
-def play_all(conn: sqlite3.Connection) -> None:
-    for mother_id in (SARAH, MEI, LUCIA, CAMILLE):
-        play(conn, mother_id)
+def play_all(conn: sqlite3.Connection, classifier=None) -> None:
+    """classifier=None uses the configured one (Granite through Ollama, or the offline stand-in)."""
+    for mother_id in PLAY_ORDER:
+        play(conn, mother_id, classifier)

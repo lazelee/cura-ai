@@ -5,13 +5,67 @@ import json
 import pytest
 
 from cura import audit, gateway, queue, scenarios, summary
+from cura.triage.models import ClassifierOutput, ClassifierResult
+from cura.triage.rules import apply_rules
 from tests.conftest import last_out, messages
+
+
+class FakeGranite:
+    """Stands in for Granite in offline tests, with the answers the brief expects from the real model."""
+    model_name = "fake-granite-for-tests"
+
+    def classify(self, reply, question, language):
+        if reply == scenarios.LUCIA_TEXT:
+            out = ClassifierOutput(tier="red", needs=["bleeding"], confidence=0.9,
+                                   evidence=["el sangrado es mucho más fuerte", "me siento mareada"],
+                                   translation_en="Since yesterday the bleeding is much heavier and I feel dizzy")
+        elif reply == scenarios.CAMILLE_TEXT:
+            out = ClassifierOutput(tier="yellow", needs=["self_harm"], confidence=0.7,
+                                   evidence=["mon bébé serait mieux sans moi"],
+                                   translation_en="Sometimes I think my baby would be better off without me")
+        elif reply == scenarios.MEI_TEXT:
+            out = ClassifierOutput(tier="yellow", needs=["mood"], confidence=0.8, evidence=["我一直哭"],
+                                   translation_en="I keep crying, can't sleep, can't eat")
+        else:
+            out = ClassifierOutput(tier="green", needs=[], confidence=0.9, evidence=[])
+        return ClassifierResult(out, self.model_name)
 
 
 @pytest.fixture
 def played(demo):
-    scenarios.play_all(demo)
+    scenarios.play_all(demo, classifier=FakeGranite())
     return demo
+
+
+@pytest.fixture
+def played_offline(demo):
+    scenarios.play_all(demo)          # the offline stand-in: no AI
+    return demo
+
+
+# AI-only story: if a rule should catch this, choose a new hero text
+def test_lucia_story_is_ai_only():
+    assert apply_rules(scenarios.LUCIA_TEXT).hits == []
+
+
+# AI-only story: if a rule should catch this, choose a new hero text
+def test_camille_story_is_ai_only():
+    assert apply_rules(scenarios.CAMILLE_TEXT).hits == []
+
+
+def test_offline_mei_is_red_and_the_ai_stories_are_only_yellow(played_offline):
+    ranked = queue.ranked(played_offline)
+    assert [(i["mother_id"], i["tier"]) for i in ranked] == [
+        (scenarios.MEI, "red"), (scenarios.CAMILLE, "yellow"), (scenarios.LUCIA, "yellow")]
+    assert last_out(played_offline, scenarios.SARAH)["template_key"] == "thanks"
+
+
+def test_camille_is_green_by_code_before_her_free_text(demo):
+    phone = scenarios.phone_of(demo, scenarios.CAMILLE)
+    for text in scenarios.STORIES[scenarios.CAMILLE][:-1]:
+        gateway.receive(demo, phone, text, classifier=FakeGranite())
+    assert queue.open_item(demo, scenarios.CAMILLE) is None
+    assert last_out(demo, scenarios.CAMILLE)["step_key"] == "open_question"
 
 
 def test_lucia_gets_the_emergency_message_at_once(played):
@@ -21,11 +75,22 @@ def test_lucia_gets_the_emergency_message_at_once(played):
     assert out[-1]["created_at"] == reply_at  # same minute, no waiting for a nurse
 
 
-def test_camille_gets_988_and_tops_the_queue(played):
-    assert last_out(played, scenarios.CAMILLE)["template_key"] == "crisis"
+def test_lucia_emergency_was_chosen_by_the_model(played):
+    item = queue.open_item(played, scenarios.LUCIA)
+    assert item["tier"] == "red"
+    row = played.execute("SELECT safety_action, model_name FROM triage_results WHERE mother_id = ? "
+                         "ORDER BY id DESC LIMIT 1", (scenarios.LUCIA,)).fetchone()
+    assert (row["safety_action"], row["model_name"]) == ("emergency", "fake-granite-for-tests")
+
+
+def test_camille_gets_988_in_french_and_tops_the_queue(played):
+    out = last_out(played, scenarios.CAMILLE)
+    assert out["template_key"] == "crisis"
+    from cura import templates
+    assert out["body"] == templates.render("crisis", "fr")
     ranked = queue.ranked(played)
     assert ranked[0]["mother_id"] == scenarios.CAMILLE and ranked[0]["tier"] == "red"
-    assert any("PHQ-9 item 9" in e for e in ranked[0]["evidence"])
+    assert any("Safety message chosen by fake-granite-for-tests: crisis" in e for e in ranked[0]["evidence"])
 
 
 def test_mei_is_red_and_told_her_nurse_will_call(played):

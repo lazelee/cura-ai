@@ -80,18 +80,23 @@ def _print_queue(conn) -> None:
             print(f"          Machine translation (Granite): {i['translation_en'][:70]}")
         if i.get("model_name"):
             print(f"          model: {i['model_name']}")
-        for e in i["evidence"][:3]:
+        chosen = [e for e in i["evidence"] if e.startswith("Safety message chosen by")]
+        for e in chosen + [e for e in i["evidence"] if e not in chosen][:4 - len(chosen)]:
             print(f"          why: {e}")
     print()
 
 
 def _print_inbox(conn, mother_id: str) -> None:
-    rows = conn.execute("SELECT direction, body, created_at, template_key FROM messages WHERE mother_id = ? "
-                        "ORDER BY id", (mother_id,)).fetchall()
+    rows = conn.execute("SELECT m.direction, m.body, m.created_at, m.template_key, t.final_tier, t.safety_action, "
+                        "t.model_name FROM messages m LEFT JOIN triage_results t ON t.message_id = m.id "
+                        "WHERE m.mother_id = ? ORDER BY m.id", (mother_id,)).fetchall()
     for r in rows:
         who = "  her  >" if r["direction"] == "in" else "  us   <"
         when = clock.to_local(clock.parse(r["created_at"])).strftime("%b %d %H:%M")
         print(f"{when} {who} " + r["body"].replace("\n", "\n" + " " * 22))
+        if r["model_name"]:
+            print(" " * 22 + f"[triage: {r['final_tier']}, message: {r['safety_action'] or 'none'}, "
+                             f"model: {r['model_name']}]")
 
 
 def main(argv: list[str] | None = None) -> int:
