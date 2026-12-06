@@ -73,6 +73,9 @@ def test_single_option():
     assert parse_single_option("5") is None
 
 
-@pytest.mark.parametrize("text, lang", [("ਸਤ ਸ੍ਰੀ ਅਕਾਲ", "pa"), ("你好", "zh"), ("مرحبا", "ar"), ("hello", "en"), ("123", "pa")])
-def test_detect_language(text, lang):
-    assert detect_language(text, fallback="pa") == lang
+@pytest.mark.parametrize("text, fallback, lang", [
+    ("ਸਤ ਸ੍ਰੀ ਅਕਾਲ", "en", "pa"), ("你好", "fr", "zh"), ("مرحبا", "es", "ar"), ("hello", "en", "en"),
+    ("123", "fr", "fr"), ("j'ai de la fièvre", "fr", "fr"), ("tengo fiebre", "es", "es"), ("hello", "zh", "en"),
+])
+def test_detect_language(text, fallback, lang):
+    assert detect_language(text, fallback=fallback) == lang

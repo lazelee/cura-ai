@@ -28,7 +28,8 @@ from .normalize import normalize
 RULES_PATH = DATA_DIR / "rules" / "emergency_phrases.json"
 
 # Languages written with spaces between words use word boundaries; Chinese does not.
-_SPACED = {"en", "pa", "ar"}
+_SPACED = {"en", "fr", "es", "pa", "ar"}
+_WHOLE_WORDS = {"en", "fr", "es"}   # these match whole words at both ends
 _SEP = r"[\s.,!?;:\"'()\[\]\-،؟।。，！？]"
 
 
@@ -77,7 +78,7 @@ def load_rules(path: Path = RULES_PATH) -> tuple[dict, list[_Pattern]]:
                     if language == "ar":
                         prefix += "(?:و|ف)?(?:ب|ل|ك)?"  # common Arabic proclitics
                     # Short single words need an end boundary too, to avoid matching inside longer words.
-                    suffix = rf"(?=$|{_SEP})" if (" " not in norm and len(norm) <= 4) or language == "en" else ""
+                    suffix = rf"(?=$|{_SEP})" if (" " not in norm and len(norm) <= 4) or language in _WHOLE_WORDS else ""
                     regex = re.compile(prefix + body + suffix)
                 else:
                     regex = re.compile(body)
@@ -96,8 +97,14 @@ def _is_negated(text: str, start: int, end: int, language: str, cues: dict[str, 
         return any(c in before for c in cues.get("zh", []))
     words_before = text[:start].split()[-3:]
     words_after = text[end:].split()[:3] if language == "pa" else []  # Punjabi puts ਨਹੀਂ after the verb
-    window = set(words_before) | set(words_after)
-    return any(c in window for c in cues.get(language, []))
+    window = [w.strip(".,!?;:\"()") for w in words_before + words_after]
+    for cue in cues.get(language, []):
+        if cue.endswith("'"):   # French elision: n'ai, n'est
+            if any(w.startswith(cue) for w in window):
+                return True
+        elif cue in window:
+            return True
+    return False
 
 
 def apply_rules(reply: str) -> RuleResult:

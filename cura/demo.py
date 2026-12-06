@@ -130,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"AI mode: {settings.ai_mode} ({settings.model_name}). Templates: {templates.status()}")
         print(scenarios.setup(conn))
         scenarios.play_all(conn)
-        for mid in (scenarios.HARPREET, scenarios.MARIAM, scenarios.SARAH):
+        for mid in (scenarios.LUCIA, scenarios.CAMILLE, scenarios.MEI, scenarios.SARAH):
             print(f"\n=== Conversation with {mid} ===")
             _print_inbox(conn, mid)
         _print_queue(conn)

@@ -18,7 +18,9 @@ from . import audit, clock, templates
 from .db import transaction
 from .triage.normalize import normalize
 
-STOP_WORDS = {normalize(w) for w in ("stop", "unsubscribe", "ਬੰਦ", "ਬੰਦ ਕਰੋ", "停止", "退订", "توقف", "إيقاف", "الغاء")}
+STOP_WORDS = {normalize(w) for w in (
+    "stop", "unsubscribe", "ਬੰਦ", "ਬੰਦ ਕਰੋ", "停止", "退订", "توقف", "إيقاف", "الغاء",
+    "arrêt", "arrêter", "alto", "parar", "baja")}
 
 
 def is_stop(body: str) -> bool:

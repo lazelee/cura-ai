@@ -120,7 +120,14 @@ class OllamaClassifier:
             return ClassifierResult(None, self.model_name, raw=raw, error=f"invalid output: {type(exc).__name__}")
 
 
-_NEGATIONS = {"not", "no", "don't", "dont", "isn't", "ਨਹੀਂ", "ਨਹੀ", "لا", "ما", "مش", "مو", "ليس"}
+_NEGATIONS = {normalize(w) for w in (
+    "not", "no", "don't", "dont", "isn't", "ਨਹੀਂ", "ਨਹੀ", "لا", "ما", "مش", "مو", "ليس",
+    "pas", "ne", "jamais", "sans", "aucun", "aucune", "rien",            # French
+    "no", "nunca", "sin", "nada", "ningún", "ninguna")}                  # Spanish
+# Words that mean a "fine" reply is not fine ("me siento bien mal"). Never green with these.
+_WORRY = {normalize(w) for w in (
+    "mal", "malo", "mala", "bad", "worse", "worst", "awful", "terrible", "sad", "help", "hurt", "hurts", "pain",
+    "pire", "triste", "aide", "douleur", "peor", "ayuda", "dolor", "duele")}
 
 
 class OfflineClassifier:
@@ -131,14 +138,17 @@ class OfflineClassifier:
     def classify(self, reply: str, question: str, language: str) -> ClassifierResult:
         rules = apply_rules(reply)
         text = normalize(reply)
-        words = set(re.split(r"[\s.,!?;:،؟।。，！？]+", text))
+        words = set(re.split(r"[\s.,!?;:،؟।。，！？¿¡]+", text))
         found = [w for ws in reassurance_words().values() for w in ws
                  if ((w in words) if (" " not in w and w.isascii()) else (w in text))]
         rest = text
         for w in found:
             rest = rest.replace(w, " ")
         reassured = bool(found)
-        negated = bool(words & _NEGATIONS) or any(c in rest for c in ("没", "不"))
+        rest_words = set(re.split(r"[\s.,!?;:،؟।。，！？¿¡]+", rest))
+        negated = bool(words & _NEGATIONS) or bool(rest_words & _WORRY) or any(c in rest for c in ("没", "不"))
+        # elided French negation: n'ai, n'est, n'arrive
+        negated = negated or any(w.startswith("n'") for w in words)
         if rules.hits:
             tier, conf = rules.tier, 0.9
             evidence = [h.matched for h in rules.hits if h.matched in reply]

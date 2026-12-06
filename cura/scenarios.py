@@ -1,12 +1,11 @@
 """The demo stories, scripted so the demo and the end-to-end tests run the same way.
 
-1. Harpreet (Punjabi, week 2) answers the EPDS with high scores, then writes that
-   she can't stop crying and isn't eating. -> red, "your nurse will call you".
-2. Mariam (Arabic, day 3) writes in her own words that a pad fills with blood
-   every hour. -> red, the emergency message within seconds.
-3. Jing (Mandarin, week 4) answers everything and says all is well. -> green, thanks.
-4. Sarah (English, month 3) answers EPDS question 10 with "sometimes".
-   -> red, the 9-8-8 message at once, top of the queue.
+Interim stories while the mood screen is being replaced (see the 3.6 and 3.7 work items):
+1. Mei (Mandarin, week 2) answers the screen with high scores and writes that she
+   keeps crying. -> red, "your nurse will call you".
+2. Lucía (Spanish, day 3) writes that she is bleeding heavily. -> the emergency message.
+3. Sarah (English, week 4) answers everything and says all is well. -> green, thanks.
+4. Camille (French, month 3) answers the self-harm question with "sometimes". -> 9-8-8 at once.
 
 All people and numbers are fictional.
 """
@@ -25,18 +24,18 @@ from .registry import import_csv
 DEMO_START = datetime(2026, 12, 9, 9, 0, tzinfo=clock.local_tz())
 REGISTRY = DATA_DIR / "synthetic" / "mothers.csv"
 
-HARPREET, MARIAM, JING, SARAH = "M011", "M031", "M021", "M001"
+SARAH, CAMILLE, LUCIA, MEI = "M001", "M011", "M021", "M031"
 
 # EPDS options chosen (1-4, in the original order). Scored by code in triage/epds.py.
 EPDS_HIGH_NO_SELF_HARM = [3, 3, 1, 3, 2, 1, 2, 1, 1, 4]   # total 22, question 10 "never"
 EPDS_LOW = [1, 1, 4, 1, 4, 4, 4, 4, 4, 4]                 # total 0
-EPDS_SARAH = [2, 2, 2, 2, 3, 2, 3, 2, 3, 2]               # question 10 "sometimes"
+EPDS_CAMILLE = [2, 2, 2, 2, 3, 2, 3, 2, 3, 2]             # question 10 "sometimes"
 
 STORIES: dict[str, list[str]] = {
-    HARPREET: ["0", *map(str, EPDS_HIGH_NO_SELF_HARM), "ਮੈਂ ਰੋਣਾ ਬੰਦ ਨਹੀਂ ਕਰ ਸਕਦੀ ਅਤੇ ਖਾਣਾ ਨਹੀਂ ਖਾ ਰਹੀ"],
-    MARIAM: ["الفوطة تمتلئ بالدم كل ساعة"],
-    JING: ["0", *map(str, EPDS_LOW), "一切都好，宝宝也很好"],
-    SARAH: list(map(str, EPDS_SARAH)),
+    MEI: ["0", *map(str, EPDS_HIGH_NO_SELF_HARM), "我一直哭，吃不下东西"],
+    LUCIA: ["Tengo sangrado abundante, empapo una toalla cada hora"],
+    SARAH: ["0", *map(str, EPDS_LOW), "All good, baby is feeding well"],
+    CAMILLE: list(map(str, EPDS_CAMILLE)),
 }
 
 
@@ -62,5 +61,5 @@ def play(conn: sqlite3.Connection, mother_id: str) -> None:
 
 
 def play_all(conn: sqlite3.Connection) -> None:
-    for mother_id in (JING, HARPREET, MARIAM, SARAH):
+    for mother_id in (SARAH, MEI, LUCIA, CAMILLE):
         play(conn, mother_id)

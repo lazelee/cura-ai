@@ -14,8 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
-SUPPORTED_LANGUAGES = ("en", "pa", "zh", "ar")
-LANGUAGE_NAMES = {"en": "English", "pa": "Punjabi", "zh": "Mandarin", "ar": "Arabic"}
+SUPPORTED_LANGUAGES = ("en", "fr", "es", "zh")
+LANGUAGE_NAMES = {"en": "English", "fr": "French", "es": "Spanish", "zh": "Mandarin Chinese"}
 
 
 def _load_dotenv(path: Path) -> None:
