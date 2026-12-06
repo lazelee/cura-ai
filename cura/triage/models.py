@@ -121,7 +121,8 @@ def quoted_in(evidence: str, reply: str) -> bool:
 
 
 def _clean(data):
-    """Forgive harmless drift before validation: "Red" -> "red", and unknown need names dropped.
+    """Forgive harmless drift before validation: "Red" -> "red", "self-harm" -> "self_harm", and
+    unknown need names dropped.
 
     A dropped need never makes a reply look fine: a green verdict that lost one becomes yellow.
     Anything else wrong (an unknown tier, a missing confidence) still fails validation.
@@ -131,7 +132,9 @@ def _clean(data):
     if isinstance(data.get("tier"), str):
         data["tier"] = data["tier"].strip().lower()
     if isinstance(data.get("needs"), list):
-        named = [n.strip().lower() if isinstance(n, str) else n for n in data["needs"]]
+        # "Self-harm" and "self harm" are self_harm.
+        named = ["_".join(n.strip().lower().replace("-", " ").split()) if isinstance(n, str) else n
+                 for n in data["needs"]]
         kept = [n for n in named if n in NEEDS]
         data["needs"] = list(dict.fromkeys(kept))
         if len(kept) < len(named) and data.get("tier") == "green":

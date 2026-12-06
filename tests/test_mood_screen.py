@@ -27,8 +27,10 @@ def _keys(conn, mid):
 
 def test_english_wording_is_the_official_text():
     w = phq.load_wording()
-    stem = "Over the last 2 weeks, how often have you been bothered by the following problems?"
-    assert w.data["stem_gad7"]["en"] == w.data["stem_phq9"]["en"] == stem        # identical in English
+    # The two forms differ even in English: the PHQ-9 says "any of the following problems".
+    assert w.data["stem_gad7"]["en"] == "Over the last 2 weeks, how often have you been bothered by the following problems?"
+    assert w.data["stem_phq9"]["en"] == (
+        "Over the last 2 weeks, how often have you been bothered by any of the following problems?")
     assert [w.item(i)["text"]["en"] for i in range(1, 6)] == [
         "Feeling nervous, anxious or on edge",                      # GAD-7 item 1
         "Not being able to stop or control worrying",               # GAD-7 item 2
@@ -180,7 +182,8 @@ def test_record_epds_result_with_q10_positive_is_red(demo):
     before = len(messages(demo, SARAH))
     queue.record_epds_result(demo, "N-01", item["id"], 9, q10_positive=True)
     item = queue.open_item(demo, SARAH)
-    assert item["tier"] == "red" and item["reason"] == "EPDS by phone: question 10 positive"
+    # Round 3 (G7): the total is always shown, and the earlier reason stays.
+    assert item["tier"] == "red" and item["reason"] == "EPDS by phone: question 10 positive, total 9; Mood screen: PHQ-2 = 2; mood"
     assert len(messages(demo, SARAH)) == before                     # nothing sent to her
     row = demo.execute("SELECT total, q10_positive FROM epds_phone_results WHERE mother_id = ?", (SARAH,)).fetchone()
     assert (row["total"], row["q10_positive"]) == (9, 1)

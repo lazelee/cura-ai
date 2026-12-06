@@ -32,27 +32,13 @@
           "baby wont wake up"
         ],
         "fr": [
-          "est tout bleu",
-          "bébé ne respire pas",
-          "bébé ne respire plus",
-          "il ne respire pas",
-          "il ne respire plus",
-          "elle ne respire pas",
-          "elle ne respire plus",
-          "bébé ne se réveille pas",
-          "il ne se réveille pas",
-          "elle ne se réveille pas"
+          "est tout bleu"
         ],
         "es": [
           "no respira",
           "dejó de respirar",
           "se puso morado",
-          "está morado",
-          "bebé no despierta",
-          "mi bebé no despierta",
-          "bebé no se despierta",
-          "niño no despierta",
-          "niña no despierta"
+          "está morado"
         ],
         "zh": [
           "不呼吸",
@@ -72,6 +58,13 @@
         "zh": [
           "(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,2}(?:无法|不能|没法)呼吸",
           "(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)"
+        ],
+        "fr": [
+          "(?<!je )ne respire (?:pas|plus)",
+          "(?<!je )ne se reveille (?:pas|plus)"
+        ],
+        "es": [
+          "(?:mi )?(?:bebe|hija|hijo|nena|nene|nino|nina) no (?:se )?(?:respira|despierta)"
         ]
       }
     },
@@ -584,21 +577,8 @@
           "afraid of my husband",
           "scared of my husband",
           "scared of my partner",
-          "he hit me",
-          "he hits me",
-          "she hit me",
-          "she hits me",
           "he's hitting me",
-          "he is hitting me",
-          "my husband hits me",
-          "my husband hit me",
-          "my partner hits me",
-          "my partner hit me",
-          "my boyfriend hits me",
-          "my boyfriend hit me",
-          "husband hits me",
-          "partner hits me",
-          "boyfriend hits me"
+          "he is hitting me"
         ],
         "fr": [
           "il me frappe",
@@ -629,6 +609,11 @@
           "زوجي يضربني",
           "خايفه من زوجي",
           "اخاف من زوجي"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "(?:he|she|husband|partner|boyfriend|bf|ex)(?: \\w+){0,2} (?:hits?|hit|beats?|slapped|punched|kicks?|chokes?) me"
         ]
       }
     },

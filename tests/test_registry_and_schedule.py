@@ -113,7 +113,7 @@ def test_after_stop_only_emergencies_get_a_reply(demo):
     gateway.receive(demo, "+14165550130", "thanks")
     assert last_out(demo, "M031")["template_key"] == "stopped"
     gateway.receive(demo, "+14165550130", "我胸口痛")
-    assert last_out(demo, "M031")["template_key"] == "emergency"
+    assert last_out(demo, "M031")["template_key"] == "emergency_neutral"  # round 3 (G4): rule-caught, sent before the model, so neutral
 
 
 @pytest.mark.parametrize("lang", ["pa", "ar"])

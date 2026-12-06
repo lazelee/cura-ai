@@ -58,7 +58,7 @@ By text, mothers answer the **PHQ-4** (GAD-2 for anxiety: GAD-7 items 1 and 2; P
 
 All thresholds are placeholders until a clinical reviewer signs them off. The EPDS is not sent by text: the nurse gives it by phone and records only the total and whether question 10 was positive (`queue.record_epds_result`).
 
-The English wording is copied from the official PHQ-9 and GAD-7 forms (`data/screens/phq4_item9.json`). The French, Spanish and Chinese wording must be the official translations, pasted in verbatim; validated wording is never machine-translated. Official translations of the two forms differ, so each keeps its own stem and answer labels: the two anxiety questions use the GAD-7 ones, the other three the PHQ-9 ones. To install the official wording, run `python scripts/build_phq_wording.py phq_official_wording.json`; it refuses to write anything while a value is empty or still marked `[CHECK]`. Until then, those languages show a marked placeholder and `python -m cura.demo run` prints a warning.
+The wording in all four languages is copied verbatim from the official PHQ-9 and GAD-7 forms and their official translations (`data/screens/phq4_item9.json`, with the source of each language); validated wording is never machine-translated. The two forms differ, even in English, so each keeps its own stem and answer labels: the two anxiety questions use the GAD-7 ones, the other three the PHQ-9 ones. The file is built from `data/screens/phq_official_wording.json` with `python scripts/build_phq_wording.py data/screens/phq_official_wording.json`, which refuses to write anything while a value is empty or still marked `[CHECK]`. A language without official wording would show a marked placeholder, and `python -m cura.demo run` would print a warning.
 
 *PHQ-9 and GAD-7 (the source of the PHQ-4 items): developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues, with an educational grant from Pfizer Inc. No permission required to reproduce, translate, display or distribute.*
 
@@ -93,7 +93,7 @@ The catch-rate report runs each labelled reply through the real triage pipeline 
 3. Copy `.env.example` to `.env` and set `CURA_AI_MODE=ollama` and `OLLAMA_MODEL=granite4.1:8b`.
 4. Run `python -m cura.demo check` to confirm Ollama is reachable, the model is downloaded and its output passes the schema.
 
-Timing: rule-caught messages get their safety reply immediately, before Granite runs; Granite reads free text in about 5–15 s on a laptop, and a stricter message it chooses follows then. Granite is kept loaded for 30 minutes between replies, so a pause in the demo doesn't bring a slow cold start.
+Timing: rule-caught messages get their safety reply immediately, before Granite runs, in its neutral wording (every 911 and 9-8-8 instruction, without "nurse" or "baby", in case Granite then finds abuse); Granite reads free text in about 5–15 s on a laptop, and a stricter message it chooses follows then. Granite is kept loaded for 30 minutes between replies, so a pause in the demo doesn't bring a slow cold start.
 
 In the demo, Granite runs locally, so no message data leaves the machine. A pilot would run the same open-source model on the health unit's own servers or in Canadian cloud. Without Ollama, the pipeline runs in `offline` mode with a clearly labelled stand-in, so tests work. **The stand-in is not the product.**
 
@@ -105,8 +105,8 @@ In the demo, Granite runs locally, so no message data leaves the machine. A pilo
 - **Unclear means a nurse reads it.** Invalid model output, low confidence or an unreachable model all mean at least yellow.
 - **Evidence is checked.** Model evidence must be words that are actually in her reply.
 - **Truthful crisis wording.** 9-8-8 texting is offered only in English and French. Spanish and Mandarin speakers are told to call 911 and say their language if in danger, or to call 9-8-8 and ask for an interpreter, or 811.
-- **Neutral mode.** Mothers whose phone isn't safe for health texts still get every safety message, in neutral wording.
-- **STOP** works in all four languages, with or without punctuation or emoji ("Stop?", "STOP 🙏"), and so do END, CANCEL, QUIT, UNSUBSCRIBE, ARRÊTEZ and 退订短信. "Please stop texting me" inside a sentence gets "reply STOP to stop", but only after triage finds no safety concern (green, or yellow with nothing more than "read her message").
+- **Neutral mode.** Mothers whose phone isn't safe for health texts still get every safety message, in neutral wording. A reply that suggests abuse at home switches her to neutral mode from then on; only a nurse switches her back, with a reason.
+- **STOP** works in all four languages, with or without punctuation or emoji ("Stop?", "STOP 🙏"), and so do END, CANCEL, QUIT, UNSUBSCRIBE, ARRÊTEZ and 退订短信. "Please stop texting me" inside a sentence gets "reply STOP to stop", but only after triage finds no safety concern (green, or yellow with nothing more than "read her message"). If she also mentions a worry ("please stop texting me, I feel hopeless"), she is told her nurse will read her message, and the check-in in progress ends, so no reminder follows.
 - **No message is lost.** A reply stored but not yet triaged is picked up by the scheduler; one that still can't be read automatically opens a yellow item for a nurse to read. Texts from unknown numbers are read by rules only: emergencies and crises always get the neutral safety message, anything else gets one short reply a day that names no program, and nothing goes to the queue. A green message sent outside a check-in opens a green FYI item, so "your nurse will read your message" is true.
 
 ## Privacy

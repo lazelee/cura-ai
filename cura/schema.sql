@@ -168,7 +168,7 @@ CREATE TABLE IF NOT EXISTS nurse_actions (
     queue_item_id       INTEGER REFERENCES queue_items(id),
     mother_id           TEXT NOT NULL REFERENCES mothers(id),
     nurse_id            TEXT NOT NULL REFERENCES nurses(id),
-    action              TEXT NOT NULL,          -- override, outcome, close, pause, resume, reenrol
+    action              TEXT NOT NULL,          -- override, outcome, close, pause, resume, reenrol, safe_to_text
     from_tier           TEXT,
     to_tier             TEXT,
     outcome             TEXT,

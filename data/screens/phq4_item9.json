@@ -1,19 +1,24 @@
 {
   "instrument": "PHQ-4 (GAD-2 + PHQ-2) plus PHQ-9 item 9",
-  "source": "English wording copied from the official GAD-7 and PHQ-9 forms (phqscreeners.com, English PDFs), checked Dec 5, 2026.",
+  "source": {
+    "en": "PATIENT HEALTH QUESTIONNAIRE-9 (PHQ-9), English (file PHQ-9_English.pdf); GAD-7, English (file GAD-7_English.pdf). Downloaded from phqscreeners.com on 2026-12-05.",
+    "fr": "QUESTIONNAIRE SUR LA SANTÉ DU PATIENT-9 (PHQ-9), French for Canada (file PHQ9_French for Canada.pdf); GAD-7, French for Canada (file GAD7_French for Canada.pdf). Downloaded from phqscreeners.com on 2026-12-05.",
+    "es": "CUESTIONARIO SOBRE LA SALUD DEL PACIENTE-9 (PHQ-9), Spanish for the USA (file PHQ9_Spanish for the USA.pdf); GAD-7, Spanish for the USA (file GAD7_Spanish for the USA.pdf). Downloaded from phqscreeners.com on 2026-12-05.",
+    "zh": "病人健康状况问卷 － 9 (PHQ-9), Simplified Chinese for Mainland China (file PHQ9_Simplified Chinese for Mainland China.pdf); GAD-7, Chinese for China (file GAD7_Chinese for China.pdf). Downloaded from phqscreeners.com on 2026-12-05."
+  },
   "attribution": "Developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues, with an educational grant from Pfizer Inc. No permission required to reproduce, translate, display or distribute.",
-  "rule": "Validated wording is never machine-translated. Official translations of the GAD-7 and the PHQ-9 differ (stems and answer labels), so each keeps its own: items 1-2 (GAD-2) use the GAD-7 stem and options, items 3-5 (PHQ-2 and item 9) the PHQ-9 ones. Build this file from the official wording with scripts/build_phq_wording.py. Until then the placeholder stays, and the demo prints a warning.",
+  "rule": "Validated wording is never machine-translated. Official translations of the GAD-7 and the PHQ-9 differ (stems and answer labels), so each keeps its own: items 1-2 (GAD-2) use the GAD-7 stem and options, items 3-5 (PHQ-2 and item 9) the PHQ-9 ones. Built by scripts/build_phq_wording.py from the official wording; do not edit by hand.",
   "stem_gad7": {
     "en": "Over the last 2 weeks, how often have you been bothered by the following problems?",
-    "fr": "[official FR translation needed]",
-    "es": "[official ES translation needed]",
-    "zh": "[official ZH translation needed]"
+    "fr": "Au cours des 14 derniers jours, à quelle fréquence avez-vous été dérangé(e) par les problèmes suivants?",
+    "es": "Durante las últimas 2 semanas, ¿qué tan seguido ha tenido molestias debido a los siguientes problemas?",
+    "zh": "在过去2周里，您被以下问题困扰的频率如何？"
   },
   "stem_phq9": {
-    "en": "Over the last 2 weeks, how often have you been bothered by the following problems?",
-    "fr": "[official FR translation needed]",
-    "es": "[official ES translation needed]",
-    "zh": "[official ZH translation needed]"
+    "en": "Over the last 2 weeks, how often have you been bothered by any of the following problems?",
+    "fr": "Au cours des deux dernières semaines, à quelle fréquence avez-vous été dérangé(e) par les problèmes suivants?",
+    "es": "Durante las últimas 2 semanas, ¿qué tan seguido ha tenido molestias debido a los siguientes problemas?",
+    "zh": "在过去两周，您经常受到以下问题的困扰吗？"
   },
   "options_gad7": {
     "en": [
@@ -23,22 +28,22 @@
       "Nearly every day"
     ],
     "fr": [
-      "[official FR translation needed]",
-      "[official FR translation needed]",
-      "[official FR translation needed]",
-      "[official FR translation needed]"
+      "Jamais",
+      "Plusieurs jours",
+      "Plus de la moitié des jours",
+      "Presque tous les jours"
     ],
     "es": [
-      "[official ES translation needed]",
-      "[official ES translation needed]",
-      "[official ES translation needed]",
-      "[official ES translation needed]"
+      "Ningún día",
+      "Varios días",
+      "Más de la mitad de los días",
+      "Casi todos los días"
     ],
     "zh": [
-      "[official ZH translation needed]",
-      "[official ZH translation needed]",
-      "[official ZH translation needed]",
-      "[official ZH translation needed]"
+      "根本没有",
+      "有几天",
+      "超过一半天数",
+      "几乎每天"
     ]
   },
   "options_phq9": {
@@ -49,22 +54,22 @@
       "Nearly every day"
     ],
     "fr": [
-      "[official FR translation needed]",
-      "[official FR translation needed]",
-      "[official FR translation needed]",
-      "[official FR translation needed]"
+      "Jamais",
+      "Plusieurs jours",
+      "Plus de sept jours",
+      "Presque tous les jours"
     ],
     "es": [
-      "[official ES translation needed]",
-      "[official ES translation needed]",
-      "[official ES translation needed]",
-      "[official ES translation needed]"
+      "Ningún día",
+      "Varios días",
+      "Más de la mitad de los días",
+      "Casi todos los días"
     ],
     "zh": [
-      "[official ZH translation needed]",
-      "[official ZH translation needed]",
-      "[official ZH translation needed]",
-      "[official ZH translation needed]"
+      "从来沒有",
+      "有几天",
+      "刚超过一半天数",
+      "接近每天"
     ]
   },
   "items": [
@@ -75,9 +80,9 @@
       "subscale": "GAD-2",
       "text": {
         "en": "Feeling nervous, anxious or on edge",
-        "fr": "[official FR translation needed]",
-        "es": "[official ES translation needed]",
-        "zh": "[official ZH translation needed]"
+        "fr": "Sentiment de nervosité, d’anxiété ou de tension",
+        "es": "Se ha sentido nervioso(a), ansioso(a) o con los nervios de punta",
+        "zh": "感觉紧张、焦虑或不安"
       }
     },
     {
@@ -87,9 +92,9 @@
       "subscale": "GAD-2",
       "text": {
         "en": "Not being able to stop or control worrying",
-        "fr": "[official FR translation needed]",
-        "es": "[official ES translation needed]",
-        "zh": "[official ZH translation needed]"
+        "fr": "Incapable d’arrêter de vous inquiéter ou de contrôler vos inquiétudes",
+        "es": "No ha sido capaz de parar o controlar su preocupación",
+        "zh": "无法停止或控制担忧"
       }
     },
     {
@@ -99,9 +104,9 @@
       "subscale": "PHQ-2",
       "text": {
         "en": "Little interest or pleasure in doing things",
-        "fr": "[official FR translation needed]",
-        "es": "[official ES translation needed]",
-        "zh": "[official ZH translation needed]"
+        "fr": "Peu d’intérêt ou de plaisir à faire des choses",
+        "es": "Poco interés o placer en hacer cosas",
+        "zh": "做任何事都觉得沉闷或者根本不想做任何事"
       }
     },
     {
@@ -111,9 +116,9 @@
       "subscale": "PHQ-2",
       "text": {
         "en": "Feeling down, depressed, or hopeless",
-        "fr": "[official FR translation needed]",
-        "es": "[official ES translation needed]",
-        "zh": "[official ZH translation needed]"
+        "fr": "Se sentir triste, déprimé(e) ou désespéré(e)",
+        "es": "Se ha sentido decaído(a), deprimido(a) o sin esperanzas",
+        "zh": "情绪低落、抑郁或绝望"
       }
     },
     {
@@ -123,10 +128,22 @@
       "subscale": "PHQ-9 item 9",
       "text": {
         "en": "Thoughts that you would be better off dead or of hurting yourself in some way",
-        "fr": "[official FR translation needed]",
-        "es": "[official ES translation needed]",
-        "zh": "[official ZH translation needed]"
+        "fr": "Vous avez pensé que vous seriez mieux mort(e) ou pensé à vous blesser d’une façon ou d’une autre",
+        "es": "Pensamientos de que estaría mejor muerto(a) o de lastimarse de alguna manera",
+        "zh": "想到自己最好去死或者自残"
       }
     }
+  ],
+  "source_notes": [
+    "Stems are the question line only. The answer-marking instruction under each stem (for example '(Use “✔” to indicate your answer)') is left out, as is bold and underline formatting. Text that wraps across lines on the form is joined with one space (no space in Chinese).",
+    "en gad7_1: the uploaded GAD-7 English form reads 'Feeling nervous, anxious or on edge' (no comma before 'or'), unlike the brief's reference 'Feeling nervous, anxious, or on edge'. The form's wording is used.",
+    "en: the PHQ-9 and GAD-7 stems differ. PHQ-9: 'bothered by any of the following problems?'; GAD-7: 'bothered by the following problems?'. Both recorded exactly; do not merge. The four options are the same on both English forms.",
+    "attribution: this is the exact text given in the project brief. The English forms print two spaces between 'Pfizer Inc.' and 'No permission'; the attribution here has one.",
+    "fr: the PHQ-9 and GAD-7 forms differ. Stem: 'deux dernières semaines' (PHQ-9) vs '14 derniers jours' (GAD-7). Option 3: 'Plus de sept jours' (PHQ-9) vs 'Plus de la moitié des jours' (GAD-7). Both recorded exactly; do not merge.",
+    "fr: apostrophes are typographic (’, U+2019) and there is no space before '?', as printed on both forms.",
+    "fr gad7_2: the form's text has two space characters between 'contrôler' and 'vos'; recorded with a single space.",
+    "es: the PHQ-9 and GAD-7 forms use the same stem and the same four options.",
+    "zh: the PHQ-9 form (Simplified Chinese for Mainland China) and the GAD-7 form (Chinese for China) are different translations, so the stems and all options except '有几天' differ. Both recorded exactly; do not merge.",
+    "zh options_phq9[0] '从来沒有': the PHQ-9 form uses 沒 (U+6C92, the traditional form), not 没 (U+6CA1) as in the GAD-7 form's '根本没有'. The form's text uses 沒 consistently (also in item 4 and in a difficulty option), and a zoomed visual check of the printed form on 2026-12-05 confirmed 沒. Copied as printed; do not 'correct' it."
   ]
 }

@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from .. import audit, clock
 from ..config import get_settings
 from ..db import transaction
-from ..queue import escalate
+from ..queue import escalate, switch_to_neutral
 from ..tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages, strictest
 from . import phq
 from .models import Classifier, ClassifierOutput, get_classifier
@@ -69,7 +69,7 @@ def model_action(out: ClassifierOutput, min_confidence: float) -> tuple[str, lis
     - baby emergency: the 911 baby message if her words are quoted, else "your nurse will call you";
     - a danger sign with tier red: "go to emergency" if confident and quoted, else "your nurse will call you";
     - a danger sign with tier green is inconsistent output: at least yellow, for a nurse to read;
-    - safety at home: the neutral nurse-call reply, at least yellow;
+    - safety at home: red, with the neutral nurse-call reply (as when a rule finds it);
     - any other red: "your nurse will call you".
     """
     needs = set(out.needs)
@@ -98,7 +98,9 @@ def model_action(out: ClassifierOutput, min_confidence: float) -> tuple[str, lis
         tier = highest(tier, YELLOW)
         notes.append("Model said green but reported a danger sign; nurse to read")
     if "safety_at_home" in needs:
-        tier = highest(tier, YELLOW)
+        # Red, as when a rule finds it: the check-in ends with the neutral call message
+        # instead of asking her more questions on a phone someone else may read.
+        tier = RED
         actions.append("nurse_call")
     if tier == RED and not actions:
         actions.append("nurse_will_call")
@@ -253,6 +255,8 @@ def triage_message(
                          model=model_name, error=verdict.error)
         if final != GREEN:
             escalate(conn, mother["id"], final, _reason(action, needs, screen_evidence))
+        if "safety_at_home" in needs:
+            switch_to_neutral(conn, mother["id"])   # discretion carries over to later messages
 
     return TriageOutcome(final, action, needs, evidence, screen, triage_id, model_name, actions)
 

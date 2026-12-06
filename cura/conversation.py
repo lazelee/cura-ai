@@ -40,7 +40,8 @@ from .triage.pipeline import ModelVerdict, Structured, TriageOutcome, run_models
 from .triage.rules import apply_rules
 
 # Fixed messages sent at once, never waiting for a nurse (the first three of tiers.ACTIONS).
-# A rule-caught one goes before the model runs; one the model adds follows when it has read the reply.
+# A rule-caught one goes before the model runs, in its neutral wording; one the model adds follows
+# when it has read the reply.
 IMMEDIATE = {a: a for a in ACTIONS if a in ("baby_emergency", "crisis", "emergency")}
 
 ANY_TIME_QUESTION = "(message sent any time)"
@@ -168,32 +169,39 @@ def _already_sent(conn, message_id: int | None, key: str) -> bool:
 
 
 def _send_safety(conn, mother, outcome: TriageOutcome, checkin_id: int | None, message_id: int | None = None,
-                 keys: list[str] | None = None) -> None:
+                 keys: list[str] | None = None, neutral: bool | None = None) -> None:
     """The 911 message first, then 9-8-8 if crisis also applies to the same reply.
 
     Safety at home: the neutral variants, because someone else may read her phone. 9-8-8 is
     kept, because abuse and suicidal thoughts often occur together.
     A message already sent for this reply (rules first, before the model ran) is never sent twice.
     """
-    neutral = "safety_at_home" in outcome.needs
+    if neutral is None:
+        neutral = "safety_at_home" in outcome.needs
     for key in (outcome.immediate if keys is None else keys):
         if _already_sent(conn, message_id, key):
             continue
-        gateway.send_template(conn, mother, f"{key}_neutral" if neutral else IMMEDIATE[key], checkin_id)
+        template = f"{key}_neutral" if neutral else IMMEDIATE[key]
+        gateway.send_template(conn, mother, template, checkin_id)
         audit.record(conn, "system", "safety_reply_sent", mother["id"], "messages" if message_id else None,
-                     message_id, kind=key)
+                     message_id, kind=key, template=template)
 
 
 def _send_rules_first(conn, mother, message_id: int, body: str, checkin_id: int | None) -> None:
     """Rule-caught emergencies and crises go out at once, before the (slow) model runs.
 
-    Triage then runs as usual; if the model adds a stricter or extra message, it is sent afterwards.
+    Always the neutral variant: the model may yet find abuse in the same message, and the
+    neutral text keeps every 911, 9-8-8 and 811 instruction while leaving out "nurse" and
+    "baby". The same message is not sent again after the model answers; if the model finds
+    abuse, the reply closes with the neutral call message. If the model adds a stricter or
+    extra message, that one is sent afterwards.
     """
     rule = apply_rules(body)
     keys = immediate_messages(rule.actions)
     if keys:
         with transaction(conn):
-            _send_safety(conn, mother, TriageOutcome(RED, keys[0], needs=rule.needs), checkin_id, message_id, keys=keys)
+            _send_safety(conn, mother, TriageOutcome(RED, keys[0], needs=rule.needs), checkin_id, message_id,
+                         keys=keys, neutral=True)
 
 
 def _late_question(conn: sqlite3.Connection, mother_id: str, before_id: int) -> tuple[sqlite3.Row, str] | None:
@@ -293,8 +301,18 @@ def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageO
         if structured is None and _only_review(outcome) and gateway.is_stop_request(body):
             # "Please stop texting me": checked only after triage found no safety concern. Models read
             # such a request as yellow (a reply to read), so yellow with only "review" counts too.
-            gateway.send_template(conn, mother, "stop_confirm", checkin["id"] if checkin else None)
+            checkin_id = checkin["id"] if checkin else None
+            if outcome.final_tier == YELLOW and set(outcome.needs) - {"other"}:
+                # "Please stop texting me, I feel hopeless": a real worry is in the queue, so say so.
+                gateway.send_template(conn, mother, "ack_review", checkin_id)
+            gateway.send_template(conn, mother, "stop_confirm", checkin_id)
             audit.record(conn, "system", "stop_request_seen", mother["id"])
+            if checkin is not None:
+                # No reminder and no more questions for this check-in.
+                conn.execute("UPDATE checkins SET status = 'cancelled' WHERE id = ? AND status = 'active'",
+                             (checkin["id"],))
+                audit.record(conn, "system", "checkin_cancelled_stop_request", mother["id"], "checkins",
+                             checkin["id"])
             if message_id is not None:
                 _set_status(conn, message_id, "skipped")
             return

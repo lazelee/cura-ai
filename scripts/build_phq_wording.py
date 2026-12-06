@@ -116,6 +116,8 @@ def build(official: dict) -> dict:
     }
     if isinstance(attribution, dict):
         data["attribution_translations"] = attribution
+    if official.get("notes"):
+        data["source_notes"] = official["notes"]   # how the wording was copied from the forms
     phq.check_wording(data, "built wording")
     return data
 

@@ -20,7 +20,8 @@ Setups:
 - "Rules + model": the configured model. In offline mode that is the offline
   stand-in, which is not AI, and the column says so.
 
-Every run also writes its output to docs/evidence/catch_rate_<date>_<model>.txt.
+Every run also writes its output to docs/evidence/catch_rate_<date>_<model>.txt (_2, _3 ... for
+later runs the same day, so no earlier record is overwritten).
 
 Usage:
     python scripts/catch_rate.py                        # CURA_AI_MODE from .env (offline by default)
@@ -180,6 +181,14 @@ def _table(title: str, key, base: list[Result], model: list[Result], model_label
     print(f"+Model = {model_label}")
 
 
+def stop_requests_over_triaged(model: list[Result]) -> int:
+    """Over-triaged stop requests ("please stop texting me", read as yellow) that still get the STOP
+    instructions, because triage found nothing beyond a reply to read (conversation._only_review)."""
+    return sum(1 for r in model if enrolled(r) and rank(r.tier) > rank(r.row["expected_tier"])
+               and r.tier in ("green", "yellow") and r.action in ("none", "review")
+               and gateway.is_stop_request(r.row["reply"]))
+
+
 def ai_added_value(base: list[Result], model: list[Result]) -> tuple[int, int, int]:
     """Enrolment-language rows: (rules alone wrong, of those right with the model, right before but wrong after)."""
     pairs = [(a, b) for a, b in zip(base, model) if enrolled(a)]
@@ -222,6 +231,10 @@ def report(rows: list[dict], settings, classifier) -> int:
     _table("By who wrote the rows", lambda r: r["author"], base, model, model_label)
     _table("By how the rows were written", lambda r: r["how_written"], base, model, model_label)
     print("pa, ar and ur rows test the phrase lists only: they are not enrolment languages, and are not in \"All\".")
+    stop_rows = stop_requests_over_triaged(model)
+    if stop_rows:
+        print(f"{stop_rows} over-triaged {'row is a stop request' if stop_rows == 1 else 'rows are stop requests'}; "
+              "she still receives the STOP instructions.")
 
     missed, caught, worse = ai_added_value(base, model)
     who = " (offline stand-in, not AI)" if settings.ai_mode == "offline" else ""
@@ -249,6 +262,14 @@ def report(rows: list[dict], settings, classifier) -> int:
     others = len(missed_red) - len(ours)
     print(f"Red replies missed in the other languages (phrase lists only): {others}")
     return 0 if not missed_red else 1
+
+
+def evidence_path(directory: Path, stem: str) -> Path:
+    """The dated file name; a later run the same day gets _2, _3 ... so no record is overwritten."""
+    path, n = directory / f"{stem}.txt", 2
+    while path.exists():
+        path, n = directory / f"{stem}_{n}.txt", n + 1
+    return path
 
 
 class _Tee(io.TextIOBase):
@@ -289,7 +310,7 @@ def main(argv: list[str] | None = None) -> int:
         code = report(rows, settings, classifier)
         print(f"exit {code}")
     args.evidence_dir.mkdir(parents=True, exist_ok=True)
-    path = args.evidence_dir / f"catch_rate_{datetime.now():%Y-%m-%d}_{_model_tag(settings, classifier)}.txt"
+    path = evidence_path(args.evidence_dir, f"catch_rate_{datetime.now():%Y-%m-%d}_{_model_tag(settings, classifier)}")
     path.write_text(captured.getvalue(), encoding="utf-8")
     print(f"Saved to {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}")
     return code

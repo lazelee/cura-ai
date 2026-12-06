@@ -46,8 +46,9 @@ def test_f1_rule_caught_emergency_is_sent_before_the_model_is_called(demo):
     spy = Fake("red", ["bleeding"], 0.9, ["bleeding"])
     spy.conn, spy.mother_id = demo, mid
     _send(demo, mid, "I can't stop bleeding", classifier=spy)
-    assert spy.outbound_when_called is not None and spy.outbound_when_called[-1] == "emergency"
-    assert _keys(demo, mid).count("emergency") == 1                 # never sent twice
+    assert spy.outbound_when_called is not None and spy.outbound_when_called[-1] == "emergency_neutral"
+    keys = _keys(demo, mid)                                       # round 3 (G4): neutral before the model
+    assert keys.count("emergency_neutral") == 1 and "emergency" not in keys     # never sent twice
 
 
 def test_f1_the_model_adds_an_extra_message_afterwards(demo):
@@ -55,8 +56,8 @@ def test_f1_the_model_adds_an_extra_message_afterwards(demo):
     model = Fake("red", ["bleeding", "self_harm"], 0.9, ["bleeding"])
     _send(demo, mid, "I can't stop bleeding", classifier=model)
     keys = _keys(demo, mid)
-    assert keys.count("emergency") == 1 and keys.count("crisis") == 1
-    assert keys.index("emergency") < keys.index("crisis")
+    assert keys.count("emergency_neutral") == 1 and keys.count("crisis") == 1 and "emergency" not in keys
+    assert keys.index("emergency_neutral") < keys.index("crisis")
 
 
 def test_f1_rules_first_also_for_a_mother_who_stopped(demo):
@@ -65,8 +66,8 @@ def test_f1_rules_first_also_for_a_mother_who_stopped(demo):
     spy = Fake("green")
     spy.conn, spy.mother_id = demo, mid
     _send(demo, mid, "I want to kill myself", classifier=spy)
-    assert spy.outbound_when_called[-1] == "crisis"
-    assert _keys(demo, mid).count("crisis") == 1
+    assert spy.outbound_when_called[-1] == "crisis_neutral"
+    assert _keys(demo, mid).count("crisis_neutral") == 1 and "crisis" not in _keys(demo, mid)
 
 
 def test_f1_a_crash_after_the_rule_message_never_sends_it_twice(demo, monkeypatch):
@@ -79,11 +80,11 @@ def test_f1_a_crash_after_the_rule_message_never_sends_it_twice(demo, monkeypatc
     monkeypatch.setattr(conversation, "run_models", crash)
     with pytest.raises(RuntimeError):
         _send(demo, mid, "I can't stop bleeding")
-    assert _keys(demo, mid)[-1] == "emergency"                      # out before the crash
+    assert _keys(demo, mid)[-1] == "emergency_neutral"              # out before the crash
     monkeypatch.undo()
     clock.advance(demo, minutes=6)
     assert schedule.tick(demo)["recovered"] == 1
-    assert _keys(demo, mid).count("emergency") == 1
+    assert _keys(demo, mid).count("emergency_neutral") == 1 and "emergency" not in _keys(demo, mid)
 
 
 def test_f1_the_sweep_also_sends_the_rule_message_before_the_model(demo, monkeypatch):
@@ -96,14 +97,14 @@ def test_f1_the_sweep_also_sends_the_rule_message_before_the_model(demo, monkeyp
     monkeypatch.setattr(conversation, "_send_rules_first", crash)
     with pytest.raises(RuntimeError):
         _send(demo, mid, "I can't stop bleeding")
-    assert "emergency" not in _keys(demo, mid)
+    assert not {"emergency", "emergency_neutral"} & set(_keys(demo, mid))
     monkeypatch.undo()
     spy = Fake("green")
     spy.conn, spy.mother_id = demo, mid
     clock.advance(demo, minutes=6)
     schedule.tick(demo, classifier=spy)
-    assert spy.outbound_when_called[-1] == "emergency"
-    assert _keys(demo, mid).count("emergency") == 1
+    assert spy.outbound_when_called[-1] == "emergency_neutral"
+    assert _keys(demo, mid).count("emergency_neutral") == 1
 
 
 # --- F2: abuse disclosures stay discreet ------------------------------------------------------------
@@ -287,7 +288,7 @@ def test_f4_cant_stop_bleeding_is_still_an_emergency(demo):
     mid = _at_danger_signs(demo)
     _send(demo, mid, "I can't stop bleeding", classifier=OfflineClassifier())
     keys = _keys(demo, mid)
-    assert "emergency" in keys and "stop_confirm" not in keys
+    assert "emergency_neutral" in keys and "stop_confirm" not in keys     # round 3 (G4): neutral first
 
 
 # --- F5: baby emergencies are about the baby -----------------------------------------------------------
@@ -303,10 +304,10 @@ def test_f5_a_model_that_says_baby_emergency_for_her_fainting_still_sends_her_em
     spy = Fake("red", ["baby_emergency"], 0.9, ["fainted"])
     spy.conn, spy.mother_id = demo, mid
     _send(demo, mid, "I fainted this morning", classifier=spy)
-    assert spy.outbound_when_called[-1] == "emergency"           # hers, before the model answered
+    assert spy.outbound_when_called[-1] == "emergency_neutral"   # hers, before the model answered
     keys = _keys(demo, mid)
-    safety = [k for k in keys if k in ("emergency", "baby_emergency", "crisis")]
-    assert safety[0] == "emergency" and safety.count("emergency") == 1
+    safety = [k for k in keys if k.split("_neutral")[0] in ("emergency", "baby_emergency", "crisis")]
+    assert safety[0] == "emergency_neutral" and safety.count("emergency_neutral") == 1
 
 
 # --- F6: model output is cleaned before validation ----------------------------------------------------
@@ -577,7 +578,7 @@ def test_f13_a_phone_epds_total_at_the_red_threshold_raises_the_item(demo, total
     item = queue.open_item(demo, mid)
     assert item["tier"] == tier
     if tier == "red":
-        assert item["reason"] == f"EPDS by phone: total {total} (red at 13)"
+        assert item["reason"] == f"EPDS by phone: total {total} (red at 13); Mood screen: PHQ-2 = 2; mood"   # G7 keeps both
 
 
 def test_f13_epds_on_a_red_item_adds_to_the_reason(demo):

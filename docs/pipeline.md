@@ -50,7 +50,7 @@ The strictest applicable message wins.
 | Granite says green but reports a danger sign | Yellow | "Your nurse will read your message" |
 | Granite says red otherwise | Red | "Your nurse will call you" |
 | Danger-sign phrase that is negated ("no fever", "je n'ai pas de fièvre"): the negation must govern the phrase, in the same clause | Yellow | "Your nurse will read your message" |
-| Safety at home ("he hits me"), from a phrase or from Granite | Red | "Thanks. Someone will call you." Any safety message for the same reply uses its neutral wording (9-8-8 is kept), and the queue reason adds "safety at home: call with care" |
+| Safety at home ("he hits me"), from a phrase or from Granite | Red | "Thanks. Someone will call you." Any safety message for the same reply uses its neutral wording (9-8-8 is kept), and the queue reason adds "safety at home: call with care". From then on she is in neutral mode (audited as switched_to_neutral): every later message uses neutral wording and her check-ins become neutral ones. Only a nurse switches her back, with a reason (`queue.set_safe_to_text`); a registry re-import does not. |
 | PHQ-2 or GAD-2 score of 3 or more (placeholder) | Red | "Your nurse will call you" at the end of the check-in |
 | PHQ-2 or GAD-2 score of exactly 2 (placeholder) | Yellow | "Your nurse will read your message" |
 | Mood words, or Granite says yellow | Yellow | Same |
@@ -58,7 +58,7 @@ The strictest applicable message wins.
 
 Crisis and emergency together send both: the emergency message first, then 9-8-8.
 "Quoting her words" means a quote found in her reply after normalization, at least 3 characters long (2 for Chinese); a shorter quote doesn't count.
-A rule-caught emergency or crisis is sent before Granite reads the reply; anything stricter or extra that Granite finds is sent afterwards, and no safety message is sent twice for one reply.
+A rule-caught emergency or crisis is sent before Granite reads the reply, always in its neutral wording: it keeps every 911, 9-8-8 and 811 instruction but leaves out "nurse" and "baby", because Granite may yet find abuse in the same message. If Granite finds abuse, the reply closes with "Thanks. Someone will call you."; otherwise nothing more is sent for that message. Anything stricter or extra that Granite finds is sent afterwards, and no safety message is sent twice for one reply. A numbered answer is read by code at once, so it gets the full wording.
 
 All thresholds live in `cura/config.py` (`ClinicalSettings`). They are placeholders until a clinical reviewer signs off.
 
@@ -68,7 +68,7 @@ All thresholds live in `cura/config.py` (`ClinicalSettings`). They are placehold
 |---|---|
 | Registry import, plans, scheduler, quiet hours, reminders, STOP, re-enrolment | Working and tested |
 | Phrase rules and number parsing | Working and tested, in English, French, Spanish and Mandarin (Simplified and Traditional), with baby emergencies, accent folding and clause-aware negation. All lists need native-speaker and clinical review. |
-| Mood screen | PHQ-4 plus item 9, working and tested. The English wording is official. The official French, Spanish and Simplified Chinese wording must be pasted in; until then those languages show a marked placeholder. It is never machine-translated. |
+| Mood screen | PHQ-4 plus item 9, working and tested. The English, French, Spanish and Chinese wording is the official wording of each form, copied verbatim (sources in `data/screens/phq4_item9.json`). It is never machine-translated. |
 | Granite classifier | Runs locally through Ollama, with schema-constrained output. It can choose stricter fixed safety messages. `python -m cura.demo check` confirms the setup. |
 | Offline stand-in | For tests and dry runs only. Never used for the demo video. |
 | Message translations | Machine-drafted. They need professional translation and back-translation. |

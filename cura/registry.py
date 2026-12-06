@@ -20,6 +20,7 @@ from pathlib import Path
 from . import audit, clock
 from .config import LANGUAGE_NAMES, SUPPORTED_LANGUAGES
 from .db import transaction
+from .queue import neutral_by_safety_finding
 from .schedule import build_plan, rebuild_future_plan
 
 REQUIRED_COLUMNS = (
@@ -191,6 +192,11 @@ def _upsert(conn: sqlite3.Connection, r: dict, report: ImportReport, actor: str)
             return
         if existing["unit_id"] != r["unit_id"]:
             raise ValueError(f"{r['id']} belongs to another health unit")
+        if (existing["safe_to_text"] == "neutral" and r["safe_to_text"] != "neutral"
+                and neutral_by_safety_finding(conn, r["id"])):
+            # A safety finding switched her to neutral: only a nurse, with a reason, switches back.
+            r = dict(r, safe_to_text="neutral")
+            audit.record(conn, actor, "import_kept_neutral", r["id"])
         changed = [c for c in _UPDATABLE if existing[c] != r[c]]
         if not changed:
             report.unchanged.append(r["id"])

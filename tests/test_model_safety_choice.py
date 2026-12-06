@@ -113,7 +113,7 @@ def test_crisis_and_emergency_on_one_reply_send_both_emergency_first(demo):
     before = len(messages(demo, mid))
     gateway.receive(demo, phone, "I have a high fever and I want to die")
     sent = [m["template_key"] for m in messages(demo, mid)[before:]]
-    assert sent[:2] == ["emergency", "crisis"]
+    assert sent[:2] == ["emergency_neutral", "crisis_neutral"]  # round 3 (G4): rule-caught, sent before the model, so neutral
     assert queue.open_item(demo, mid)["tier"] == "red"
 
 
@@ -124,7 +124,8 @@ def test_model_crisis_plus_rule_emergency_sends_both(demo):
     gateway.receive(demo, phone, "fever again, nobody would miss me",
                     classifier=Fake("red", ["fever", "self_harm"], evidence=["nobody would miss me"]))
     sent = [m["template_key"] for m in messages(demo, mid)[before:]]
-    assert sent[:2] == ["emergency", "crisis"]
+    # The rule's emergency goes first (neutral, before the model); the model's crisis follows in full.
+    assert sent[:2] == ["emergency_neutral", "crisis"]
 
 
 @pytest.fixture
@@ -138,7 +139,7 @@ def test_baby_not_breathing_gets_911_at_once_and_tops_the_queue(played):
     phone = scenarios.phone_of(played, mid)
     gateway.receive(played, phone, "My baby is not breathing")
     out = messages(played, mid)[-1]
-    assert out["template_key"] == "baby_emergency"
+    assert out["template_key"] == "baby_emergency_neutral"  # round 3 (G4): rule-caught, sent before the model, so neutral
     assert out["created_at"] == messages(played, mid, "in")[-1]["created_at"]   # same minute
     top = queue.ranked(played)[0]
     assert top["mother_id"] == mid and top["tier"] == "red" and top["safety_action"] == "baby_emergency"
