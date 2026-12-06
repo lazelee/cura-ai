@@ -69,7 +69,7 @@ def model_action(out: ClassifierOutput, min_confidence: float) -> tuple[str, lis
     - baby emergency: the 911 baby message if her words are quoted, else "your nurse will call you";
     - a danger sign with tier red: "go to emergency" if confident and quoted, else "your nurse will call you";
     - a danger sign with tier green is inconsistent output: at least yellow, for a nurse to read;
-    - safety at home: the neutral nurse-call reply, at least yellow;
+    - safety at home: red, with the neutral nurse-call reply (as when a rule finds it);
     - any other red: "your nurse will call you".
     """
     needs = set(out.needs)
@@ -98,7 +98,9 @@ def model_action(out: ClassifierOutput, min_confidence: float) -> tuple[str, lis
         tier = highest(tier, YELLOW)
         notes.append("Model said green but reported a danger sign; nurse to read")
     if "safety_at_home" in needs:
-        tier = highest(tier, YELLOW)
+        # Red, as when a rule finds it: the check-in ends with the neutral call message
+        # instead of asking her more questions on a phone someone else may read.
+        tier = RED
         actions.append("nurse_call")
     if tier == RED and not actions:
         actions.append("nurse_will_call")
