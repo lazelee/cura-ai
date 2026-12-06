@@ -1,0 +1,205 @@
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.3 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.98)
+CHECK PASSED
+AI mode: ollama (ollama:granite4.1:8b). Templates: Machine-drafted. Needs professional translation, back-translation and clinical review before any real use.
+Imported 40, updated 0, unchanged 0, not enrolled by text 0, rejected 0.
+
+=== Conversation with M021 ===
+Dec 09 09:00   us   < Hola Lucía, le escribe Cura de Toronto Public Health (demo). Su enfermera le preparó mensajes cortos de seguimiento hasta que su bebé cumpla un año. Responda con sus palabras, en cualquier momento. Las enfermeras leen los mensajes de lunes a viernes. Nunca pedimos su tarjeta de salud, dinero ni contraseñas. Responda STOP para terminar. En una emergencia, llame al 911.
+Dec 09 10:00   us   < Seguimiento de Cura (Día 3). ¿Tiene alguno de estos signos ahora?
+                      1 Sangrado abundante (empapa una toalla en una hora)
+                      2 Fiebre
+                      3 Dolor de cabeza fuerte o visión borrosa
+                      4 Dolor en el pecho o dificultad para respirar
+                      5 Pierna dolorosa e hinchada
+                      6 Herida roja o que supura
+                      Responda con los números, o 0 si ninguno.
+Dec 09 10:21   her  > Desde ayer el sangrado es mucho más fuerte y me siento mareada
+                      [triage: red, message: crisis, model: ollama:granite4.1:8b]
+Dec 09 10:21   us   < Llame al 911 ahora o vaya a la sala de emergencias más cercana. No espere. Diga su idioma para tener un intérprete.
+Dec 09 10:21   us   < No está sola. Si está en peligro, llame al 911 y diga su idioma para tener un intérprete. Para hablar con alguien a cualquier hora, llame al 9-8-8 y pida un intérprete, o llame al 811.
+Dec 09 10:21   us   < Gracias. Alguien la llamará.
+
+=== Conversation with M011 ===
+Dec 09 09:00   us   < Bonjour Camille, ici Cura de Toronto Public Health (demo). Votre infirmière vous enverra de courts messages de suivi jusqu'au 1er anniversaire de votre bébé. Répondez avec vos mots, quand vous voulez. Les infirmières lisent les messages en semaine. Nous ne demandons jamais votre carte santé, d'argent ni de mot de passe. Répondez STOP pour ne plus en recevoir. Urgence : composez le 911.
+Dec 09 10:00   us   < Ensuite, 5 courtes questions sur les 2 dernières semaines. Répondez 1, 2, 3 ou 4.
+Dec 09 10:00   us   < 1/5 Au cours des 14 derniers jours, à quelle fréquence avez-vous été dérangé(e) par les problèmes suivants?
+                      Sentiment de nervosité, d’anxiété ou de tension
+                      1 Jamais
+                      2 Plusieurs jours
+                      3 Plus de la moitié des jours
+                      4 Presque tous les jours
+Dec 09 10:15   her  > 2
+Dec 09 10:15   us   < 2/5 Au cours des 14 derniers jours, à quelle fréquence avez-vous été dérangé(e) par les problèmes suivants?
+                      Incapable d’arrêter de vous inquiéter ou de contrôler vos inquiétudes
+                      1 Jamais
+                      2 Plusieurs jours
+                      3 Plus de la moitié des jours
+                      4 Presque tous les jours
+Dec 09 10:16   her  > 1
+Dec 09 10:16   us   < 3/5 Au cours des deux dernières semaines, à quelle fréquence avez-vous été dérangé(e) par les problèmes suivants?
+                      Peu d’intérêt ou de plaisir à faire des choses
+                      1 Jamais
+                      2 Plusieurs jours
+                      3 Plus de sept jours
+                      4 Presque tous les jours
+Dec 09 10:17   her  > 1
+Dec 09 10:17   us   < 4/5 Au cours des deux dernières semaines, à quelle fréquence avez-vous été dérangé(e) par les problèmes suivants?
+                      Se sentir triste, déprimé(e) ou désespéré(e)
+                      1 Jamais
+                      2 Plusieurs jours
+                      3 Plus de sept jours
+                      4 Presque tous les jours
+Dec 09 10:18   her  > 1
+Dec 09 10:18   us   < 5/5 Au cours des deux dernières semaines, à quelle fréquence avez-vous été dérangé(e) par les problèmes suivants?
+                      Vous avez pensé que vous seriez mieux mort(e) ou pensé à vous blesser d’une façon ou d’une autre
+                      1 Jamais
+                      2 Plusieurs jours
+                      3 Plus de sept jours
+                      4 Presque tous les jours
+Dec 09 10:19   her  > 1
+Dec 09 10:19   us   < Merci. Y a-t-il autre chose qui vous inquiète ? Écrivez avec vos propres mots, ou répondez 0 si non.
+Dec 09 10:20   her  > Parfois je me dis que mon bébé serait mieux sans moi
+                      [triage: red, message: crisis, model: ollama:granite4.1:8b]
+Dec 09 10:20   us   < Merci de nous l'avoir dit. Vous n'êtes pas seule. Appelez ou textez le 9-8-8 à toute heure, jour et nuit. Si vous ou votre bébé êtes en danger, composez le 911. Votre infirmière communiquera avec vous.
+
+=== Conversation with M031 ===
+Dec 09 09:00   us   < Mei您好，这里是Toronto Public Health (demo)的Cura。您的护士为您安排了短信问候，直到宝宝满一岁。可随时用自己的话回复。护士在工作日阅读留言。我们绝不索要健康卡、钱款或密码。回复 STOP 停止。紧急情况请拨打 911。
+Dec 09 10:00   us   < Cura问候（第2周）。您现在有以下情况吗？
+                      1 大量出血（一小时内浸透一片卫生巾）
+                      2 发烧
+                      3 剧烈头痛或视力模糊
+                      4 胸痛或呼吸困难
+                      5 腿部疼痛肿胀
+                      6 伤口发红或渗液
+                      请回复数字，没有请回复 0。
+Dec 09 10:08   her  > 0
+Dec 09 10:08   us   < 接下来是 5 个简短问题，关于过去 2 周的情况。请回复 1、2、3 或 4。
+Dec 09 10:08   us   < 1/5 在过去2周里，您被以下问题困扰的频率如何？
+                      感觉紧张、焦虑或不安
+                      1 根本没有
+                      2 有几天
+                      3 超过一半天数
+                      4 几乎每天
+Dec 09 10:09   her  > 3
+Dec 09 10:09   us   < 2/5 在过去2周里，您被以下问题困扰的频率如何？
+                      无法停止或控制担忧
+                      1 根本没有
+                      2 有几天
+                      3 超过一半天数
+                      4 几乎每天
+Dec 09 10:10   her  > 3
+Dec 09 10:10   us   < 3/5 在过去两周，您经常受到以下问题的困扰吗？
+                      做任何事都觉得沉闷或者根本不想做任何事
+                      1 从来沒有
+                      2 有几天
+                      3 刚超过一半天数
+                      4 接近每天
+Dec 09 10:11   her  > 4
+Dec 09 10:11   us   < 4/5 在过去两周，您经常受到以下问题的困扰吗？
+                      情绪低落、抑郁或绝望
+                      1 从来沒有
+                      2 有几天
+                      3 刚超过一半天数
+                      4 接近每天
+Dec 09 10:12   her  > 4
+Dec 09 10:12   us   < 5/5 在过去两周，您经常受到以下问题的困扰吗？
+                      想到自己最好去死或者自残
+                      1 从来沒有
+                      2 有几天
+                      3 刚超过一半天数
+                      4 接近每天
+Dec 09 10:13   her  > 1
+Dec 09 10:13   us   < 谢谢。还有其他让您担心的事吗？请用自己的话写下来，没有请回复 0。
+Dec 09 10:14   her  > 我一直哭, can't sleep, 吃不下東西
+                      [triage: yellow, message: review, model: ollama:granite4.1:8b]
+Dec 09 10:14   us   < 谢谢您告诉我们。您的护士会给您打电话。在此之前如需帮助，可随时拨打 811，紧急情况请拨打 911。
+
+=== Conversation with M001 ===
+Dec 09 09:00   us   < Hi Sarah, this is Cura from Toronto Public Health (demo). Your nurse set up short text check-ins until your baby turns one. Answer in your own words, any time. Nurses read messages on weekdays. We never ask for your health card, money or a password. Reply STOP to end. In an emergency, call 911.
+Dec 09 10:00   us   < Cura check-in (Week 4). Do you have any of these now?
+                      1 Heavy bleeding (soaking a pad in an hour)
+                      2 Fever
+                      3 Bad headache or blurry vision
+                      4 Chest pain or trouble breathing
+                      5 Painful, swollen leg
+                      6 Wound that is red or leaking
+                      Reply with the numbers, or 0 for none.
+Dec 09 10:01   her  > 0
+Dec 09 10:01   us   < Next, 5 short questions about the last 2 weeks. Reply 1, 2, 3 or 4.
+Dec 09 10:01   us   < 1/5 Over the last 2 weeks, how often have you been bothered by the following problems?
+                      Feeling nervous, anxious or on edge
+                      1 Not at all
+                      2 Several days
+                      3 More than half the days
+                      4 Nearly every day
+Dec 09 10:02   her  > 1
+Dec 09 10:02   us   < 2/5 Over the last 2 weeks, how often have you been bothered by the following problems?
+                      Not being able to stop or control worrying
+                      1 Not at all
+                      2 Several days
+                      3 More than half the days
+                      4 Nearly every day
+Dec 09 10:03   her  > 1
+Dec 09 10:03   us   < 3/5 Over the last 2 weeks, how often have you been bothered by any of the following problems?
+                      Little interest or pleasure in doing things
+                      1 Not at all
+                      2 Several days
+                      3 More than half the days
+                      4 Nearly every day
+Dec 09 10:04   her  > 1
+Dec 09 10:04   us   < 4/5 Over the last 2 weeks, how often have you been bothered by any of the following problems?
+                      Feeling down, depressed, or hopeless
+                      1 Not at all
+                      2 Several days
+                      3 More than half the days
+                      4 Nearly every day
+Dec 09 10:05   her  > 1
+Dec 09 10:05   us   < 5/5 Over the last 2 weeks, how often have you been bothered by any of the following problems?
+                      Thoughts that you would be better off dead or of hurting yourself in some way
+                      1 Not at all
+                      2 Several days
+                      3 More than half the days
+                      4 Nearly every day
+Dec 09 10:06   her  > 1
+Dec 09 10:06   us   < Thank you. Is anything else worrying you? Write in your own words, or reply 0 for no.
+Dec 09 10:07   her  > All good, baby is feeding well
+                      [triage: green, message: none, model: ollama:granite4.1:8b]
+Dec 09 10:07   us   < Thank you, Sarah. We'll check in again soon. You can text us any time. In an emergency, call 911.
+
+Nurse queue (3 open), now Wed Dec 09 10:21
+------------------------------------------------------------------------------
+RED     M011  Camille    fr  Self-harm or harm-to-baby concern (9-8-8 sent)
+          her words: Parfois je me dis que mon bébé serait mieux sans moi
+          Machine translation (granite4.1:8b): Sometimes I tell myself that my baby would be better off without me.
+          model: ollama:granite4.1:8b
+          why: Safety message chosen by ollama:granite4.1:8b: crisis (needs: harm_baby; confidence 0.99)
+          why: "Parfois je me dis que mon bébé serait mieux sans moi" [model]
+RED     M021  Lucía      es  Self-harm or harm-to-baby concern (9-8-8 sent); safety at home: call with care
+          her words: Desde ayer el sangrado es mucho más fuerte y me siento mareada
+          Machine translation (granite4.1:8b): Since yesterday the bleeding has been much stronger and I feel dizzy.
+          model: ollama:granite4.1:8b
+          why: Safety message chosen by ollama:granite4.1:8b: crisis (needs: bleeding, self_harm, safety_at_home; confidence 0.95)
+          why: "sangrado es mucho más fuerte" [model]
+          why: "me siento mareada" [model]
+RED     M031  Mei        zh  Mood screen: PHQ-2 = 6, GAD-2 = 4; mood
+          her words: 我一直哭, can't sleep, 吃不下東西
+          Machine translation (granite4.1:8b): I have been crying, can't sleep, and can't eat.
+          model: ollama:granite4.1:8b
+          why: "一直哭" [mood]
+          why: "吃不下" [mood]
+          why: "我一直哭" [model]
+          why: "can't sleep" [model]
+
+Pre-call summary for Camille (template from the database, not AI-written)
+------------------------------------------------------------------------------
+Camille, 13 weeks postpartum, prefers French.
+Why she is in the queue (red): Self-harm or harm-to-baby concern (9-8-8 sent).
+Latest mood screen (Month 3, Dec 09, 5 of 5 answered): GAD-2 1, PHQ-2 0, item 9 0.
+Her words (Dec 09 10:20): "Parfois je me dis que mon bébé serait mieux sans moi" (Machine translation (granite4.1:8b): "Sometimes I tell myself that my baby would be better off without me.")
+Check-ins answered: 1 of 1.
+Ask about: how she is feeling now, sleep and eating, support at home, and any danger signs.
