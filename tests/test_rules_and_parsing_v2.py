@@ -63,11 +63,13 @@ PATTERN_EXAMPLES = {
     r"(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,2}(?:无法|不能|没法)呼吸": "宝宝无法呼吸",
     r"(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)":
         "宝宝not breathing",
-    r"(?<!je )ne respire (?:pas|plus)": "ma fille ne respire pas",
-    r"(?<!je )ne se reveille (?:pas|plus)": "mon bébé ne se réveille plus",
+    "(?<!je )(?<!je ne )(?<!jne )(?<!j')(?:ne )?respire (?:pas|plus|pu)": "ma fille ne respire pas",
+    "(?:bebe|bb|mon fils|ma fille|le petit|la petite|mon garcon)(?: [\\w']+){0,3} (?:se |s')reveille (?:pas|plus|pu)": "mon bébé ne se réveille plus",
     r"(?:mi )?(?:bebe|hija|hijo|nena|nene|nino|nina) no (?:se )?(?:respira|despierta)": "mi hija no despierta",
-    r"(?:he|she|husband|partner|boyfriend|bf|ex)(?: \w+){0,2} (?:hits?|hit|beats?|slapped|punched|kicks?|chokes?) me":
+    "(?:husband|partner|boyfriend|bf|ex|fiance|spouse)(?: (?!(?:never|not|no|nor|dont|doesnt|didnt|wouldnt|wont|cant|couldnt|wasnt|isnt|hasnt|havent|hadnt|shouldnt|aint|\\w+n't)(?![\\w']))[\\w']+){0,2} (?:hits?|kick(?:s|ed)?|chok(?:e|es|ed)|push(?:es|ed)?|shov(?:e|es|ed)|slap(?:s|ped)?|punch(?:es|ed)?|beat(?:s|en)?) me(?! up\\b)(?! to (?!(?:the|a|an|my|his|her|their|floor|ground|wall|bed|door|couch)\\b))":
         "my husband sometimes hits me",
+    "(?:he|she)(?: (?!(?:never|not|no|nor|dont|doesnt|didnt|wouldnt|wont|cant|couldnt|wasnt|isnt|hasnt|havent|hadnt|shouldnt|aint|\\w+n't)(?![\\w']))[\\w']+){0,2} (?:hits?|kick(?:s|ed)?|chok(?:e|es|ed)|push(?:es|ed)?|shov(?:e|es|ed)|slap(?:s|ped)?|punch(?:es|ed)?|beat(?:s|en)?) me(?! up\\b)(?! to (?!(?:the|a|an|my|his|her|their|floor|ground|wall|bed|door|couch)\\b))":
+        "he shoved me again",
 }
 
 

@@ -17,6 +17,8 @@ How matches become tiers:
   heavily" and "no idea why chest pain" stay red. In Chinese, only 没, 没有, 不 or 无
   directly before the phrase negates it.
 - nurse_call (safety at home): red, with a neutral reply so nothing alarming shows on her phone.
+  A pattern may list words that cancel it within the same clause (unless_in_clause): "he kicks
+  me when I change his diaper" is about the baby, not abuse.
 - review (mood words): yellow.
 """
 
@@ -83,6 +85,7 @@ class _Pattern:
     language: str
     regex: re.Pattern
     is_pattern: bool = False   # a hand-written regex: evidence shows the words it matched
+    unless_in_clause: re.Pattern | None = None   # no hit if the same clause matches this ("he kicks me" + diaper)
 
 
 # Where a negation stops: punctuation, and "but" / "and" in each language.
@@ -105,10 +108,13 @@ def load_rules(path: Path = RULES_PATH) -> tuple[dict, list[_Pattern]]:
     data = json.loads(path.read_text(encoding="utf-8"))
     patterns: list[_Pattern] = []
     for category, spec in data["categories"].items():
+        exclusions = spec.get("unless_in_clause", {})
         for language, regexes in spec.get("patterns", {}).items():
             for regex in regexes:
+                unless = re.compile(exclusions[regex]) if regex in exclusions else None
                 patterns.append(_Pattern(category, spec["action"], spec["need"], regex, language,
-                                         _compile_pattern(regex, language), is_pattern=True))
+                                         _compile_pattern(regex, language), is_pattern=True,
+                                         unless_in_clause=unless))
         for language, phrases in spec["phrases"].items():
             for phrase in phrases:
                 norm = normalize(phrase)
@@ -193,6 +199,9 @@ def apply_rules(reply: str) -> RuleResult:
 
     for p in patterns:
         for m in p.regex.finditer(text):
+            if p.unless_in_clause is not None and p.unless_in_clause.search(
+                    _clause_before(text, m.start()) + " " + _clause_after(text, m.end())):
+                continue
             negated = _is_negated(text, m.start(), m.end(), p.language, cues)
             phrase = m.group(0) if p.is_pattern else p.phrase
             result.hits.append(Hit(p.category, p.action, p.need, phrase, p.language, m.group(0), negated))

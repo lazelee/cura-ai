@@ -60,8 +60,8 @@
           "(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)"
         ],
         "fr": [
-          "(?<!je )ne respire (?:pas|plus)",
-          "(?<!je )ne se reveille (?:pas|plus)"
+          "(?<!je )(?<!je ne )(?<!jne )(?<!j')(?:ne )?respire (?:pas|plus|pu)",
+          "(?:bebe|bb|mon fils|ma fille|le petit|la petite|mon garcon)(?: [\\w']+){0,3} (?:se |s')reveille (?:pas|plus|pu)"
         ],
         "es": [
           "(?:mi )?(?:bebe|hija|hijo|nena|nene|nino|nina) no (?:se )?(?:respira|despierta)"
@@ -395,7 +395,12 @@
           "j'arrive plus à respirer",
           "je n'arrive plus à respirer",
           "je ne respire pas",
-          "je ne respire plus"
+          "je ne respire plus",
+          "je respire pas",
+          "je respire plus",
+          "je respire pu",
+          "j'respire pas",
+          "j'respire pu"
         ],
         "es": [
           "no puedo respirar",
@@ -613,8 +618,12 @@
       },
       "patterns": {
         "en": [
-          "(?:he|she|husband|partner|boyfriend|bf|ex)(?: \\w+){0,2} (?:hits?|hit|beats?|slapped|punched|kicks?|chokes?) me"
+          "(?:husband|partner|boyfriend|bf|ex|fiance|spouse)(?: (?!(?:never|not|no|nor|dont|doesnt|didnt|wouldnt|wont|cant|couldnt|wasnt|isnt|hasnt|havent|hadnt|shouldnt|aint|\\w+n't)(?![\\w']))[\\w']+){0,2} (?:hits?|kick(?:s|ed)?|chok(?:e|es|ed)|push(?:es|ed)?|shov(?:e|es|ed)|slap(?:s|ped)?|punch(?:es|ed)?|beat(?:s|en)?) me(?! up\\b)(?! to (?!(?:the|a|an|my|his|her|their|floor|ground|wall|bed|door|couch)\\b))",
+          "(?:he|she)(?: (?!(?:never|not|no|nor|dont|doesnt|didnt|wouldnt|wont|cant|couldnt|wasnt|isnt|hasnt|havent|hadnt|shouldnt|aint|\\w+n't)(?![\\w']))[\\w']+){0,2} (?:hits?|kick(?:s|ed)?|chok(?:e|es|ed)|push(?:es|ed)?|shov(?:e|es|ed)|slap(?:s|ped)?|punch(?:es|ed)?|beat(?:s|en)?) me(?! up\\b)(?! to (?!(?:the|a|an|my|his|her|their|floor|ground|wall|bed|door|couch)\\b))"
         ]
+      },
+      "unless_in_clause": {
+        "(?:he|she)(?: (?!(?:never|not|no|nor|dont|doesnt|didnt|wouldnt|wont|cant|couldnt|wasnt|isnt|hasnt|havent|hadnt|shouldnt|aint|\\w+n't)(?![\\w']))[\\w']+){0,2} (?:hits?|kick(?:s|ed)?|chok(?:e|es|ed)|push(?:es|ed)?|shov(?:e|es|ed)|slap(?:s|ped)?|punch(?:es|ed)?|beat(?:s|en)?) me(?! up\\b)(?! to (?!(?:the|a|an|my|his|her|their|floor|ground|wall|bed|door|couch)\\b))": "\\b(?:bab(?:y|ies)|feed\\w*|diapers?|napp(?:y|ies)|boobs?|breast\\w*|latch\\w*)\\b"
       }
     },
     "mood": {

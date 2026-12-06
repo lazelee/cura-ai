@@ -204,3 +204,50 @@ def test_a2_neutral_texts_keep_the_interpreter_line_and_811(key, lang):
         if marker in normalize(full):
             assert marker in normalize(neutral), (key, lang, marker)
     assert templates.sms_segments(neutral) <= 4
+
+
+# --- A3: the G2 patterns, without their false alarms ----------------------------------------------------
+
+from cura.triage.rules import apply_rules  # noqa: E402
+
+
+@pytest.mark.parametrize("text", [
+    "my husband would never hit me", "he never hits me", "he does not hit me", "he doesn't hit me",
+    "my ex hit me up last night", "he kicks me when I change his diaper", "she punched me in the boob while feeding",
+    "Mon chum ne se réveille pas la nuit pour m'aider",
+    "It just hit me how tired I am", "it hits me when I'm tired",        # round 3 (G2)
+    "je ne me réveille pas la nuit", "Mi esposo no despierta",           # round 3 (G2)
+    "my husband pushed me to call you", "he beat me to it",
+])
+def test_a3_no_false_alarms(text):
+    assert apply_rules(text).hits == []
+
+
+@pytest.mark.parametrize("text, action", [
+    ("he kicked me", "nurse_call"), ("he choked me", "nurse_call"), ("he pushed me", "nurse_call"),
+    ("he shoved me", "nurse_call"), ("he slapped me again", "nurse_call"), ("my partner punched me", "nurse_call"),
+    ("he beat me", "nurse_call"), ("he pushed me to the floor", "nurse_call"),
+    ("My husband hits me when the baby cries", "nurse_call"),    # a partner, not the baby: no exclusion
+    ("he hits me and the baby cries", "nurse_call"),             # the baby is in another clause
+    ("mon bébé respire pas", "baby_emergency"), ("bebe respire pu", "baby_emergency"),
+    ("le bébé se réveille pas", "baby_emergency"), ("Mon mari ne respire pas", "baby_emergency"),
+    ("je respire pu", "emergency"), ("Je ne respire pas bien", "emergency"),
+    # round 3 (G2):
+    ("ma fille ne respire pas", "baby_emergency"), ("mon fils ne respire plus", "baby_emergency"),
+    ("mi hija no despierta", "baby_emergency"), ("my husband sometimes hits me", "nurse_call"),
+    ("he always hits me", "nurse_call"), ("my bf hits me", "nurse_call"), ("my ex hit me", "nurse_call"),
+    ("Mon bébé ne se réveille pas", "baby_emergency"), ("Mi bebé no se despierta", "baby_emergency"),
+])
+def test_a3_patterns_still_catch(text, action):
+    assert apply_rules(text).actions == [action]
+
+
+def test_a3_a_negated_abuse_sentence_does_not_switch_her_to_neutral(demo):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, "my husband would never hit me", classifier=Fake("green"))
+    assert demo.execute("SELECT safe_to_text FROM mothers WHERE id = ?", (mid,)).fetchone()[0] == "yes"
+
+
+def test_a3_hero_texts_still_match_no_rule():
+    assert apply_rules(scenarios.LUCIA_TEXT).hits == [] and apply_rules(scenarios.CAMILLE_TEXT).hits == []
