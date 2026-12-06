@@ -1,7 +1,7 @@
 {
   "version": "0.1-draft",
   "status": "Not yet clinically reviewed. Drafted from WHO postpartum danger signs. Phrase lists in Punjabi, Mandarin and Arabic need native-speaker review.",
-  "how_it_works": "Phrases are matched after normalization in every language, not just the mother's own. 'crisis' categories always go red and send the 9-8-8 message, even if negated. 'emergency' categories go red and send the emergency message; if every match is negated ('no fever') they go yellow for a nurse instead. 'nurse_call' goes red with a neutral reply. 'review' goes yellow.",
+  "how_it_works": "Phrases are matched after normalization in every language, not just the mother's own. 'baby_emergency' always goes red and sends the 911 baby message, and is never downgraded by negation, because its phrases contain negations. 'crisis' categories always go red and send the 9-8-8 message, even if negated. 'emergency' categories go red and send the emergency message; if every match is negated ('no fever') they go yellow for a nurse instead. 'nurse_call' goes red with a neutral reply. 'review' goes yellow.",
   "danger_sign_codes": {
     "1": "bleeding",
     "2": "fever",
@@ -11,6 +11,49 @@
     "6": "wound"
   },
   "categories": {
+    "baby_emergency": {
+      "action": "baby_emergency",
+      "need": "baby_emergency",
+      "phrases": {
+        "en": [
+          "baby isn't breathing",
+          "baby isnt breathing",
+          "baby is not breathing",
+          "baby's not breathing",
+          "baby not breathing",
+          "baby stopped breathing",
+          "baby can't breathe",
+          "baby cant breathe",
+          "baby turned blue",
+          "baby is blue",
+          "baby is limp",
+          "baby is unresponsive",
+          "baby won't wake up",
+          "baby wont wake up"
+        ],
+        "es": [
+          "no respira",
+          "dejó de respirar",
+          "se puso morado",
+          "está morado",
+          "no despierta"
+        ],
+        "fr": [
+          "ne respire pas",
+          "ne respire plus",
+          "est tout bleu",
+          "ne se réveille pas"
+        ],
+        "zh": [
+          "不呼吸",
+          "没有呼吸",
+          "没呼吸",
+          "停止呼吸",
+          "发紫",
+          "叫不醒"
+        ]
+      }
+    },
     "self_harm": {
       "action": "crisis",
       "need": "mood",

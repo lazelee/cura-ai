@@ -29,11 +29,12 @@ from datetime import timedelta
 from . import audit, clock, gateway, templates
 from .db import transaction
 from .schedule import STEPS, send_step, step_prompt
-from .tiers import GREEN, RED, YELLOW, highest
+from .tiers import ACTIONS, GREEN, RED, YELLOW, highest
 from .triage.normalize import parse_numbers, parse_single_option
 from .triage.pipeline import ModelVerdict, Structured, TriageOutcome, run_models, triage_message
 
-IMMEDIATE = {"crisis": "crisis", "emergency": "emergency"}
+# Fixed messages sent within seconds, never waiting for a nurse (the first three of tiers.ACTIONS).
+IMMEDIATE = {a: a for a in ACTIONS if a in ("baby_emergency", "crisis", "emergency")}
 
 ANY_TIME_QUESTION = "(message sent any time)"
 AFTER_STOP_QUESTION = "(message after STOP)"
@@ -112,8 +113,10 @@ def _finish(conn, mother, checkin, ended_early: bool) -> None:
 
 
 def _send_safety(conn, mother, outcome: TriageOutcome, checkin_id: int | None) -> None:
-    gateway.send_template(conn, mother, IMMEDIATE[outcome.safety_action], checkin_id)
-    audit.record(conn, "system", "safety_reply_sent", mother["id"], kind=outcome.safety_action)
+    """The 911 message first, then 9-8-8 if crisis also applies to the same reply."""
+    for key in outcome.immediate:
+        gateway.send_template(conn, mother, IMMEDIATE[key], checkin_id)
+        audit.record(conn, "system", "safety_reply_sent", mother["id"], kind=key)
 
 
 class _CheckinMoved(Exception):

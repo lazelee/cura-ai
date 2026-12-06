@@ -39,7 +39,8 @@ def test_model_can_never_lower_a_rule_tier(demo, mother):
     assert out.final_tier == "red" and out.safety_action == "emergency"
 
 
-def test_model_can_raise_a_tier(demo, mother):
+def test_model_red_with_no_safety_need_means_nurse_will_call(demo, mother):
+    """The "any other red" row: red with no danger-sign, crisis or safety need."""
     body = "things feel very dark lately"
     out = triage_message(demo, mother, _inbound(demo, "M002", body), body, "q",
                          classifier=FakeClassifier(_out("red", needs=["mood"])))

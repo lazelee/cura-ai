@@ -11,7 +11,7 @@ import sqlite3
 
 from . import audit, clock
 from .db import transaction
-from .tiers import GREEN, TIERS, rank
+from .tiers import GREEN, TIERS, action_rank, rank, strictest
 
 OUTCOMES = (
     "reached_ok",            # spoke with her, no further action
@@ -82,14 +82,11 @@ def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
             "translation_en": latest["translation_en"] if latest else None,
             "model_name": latest["model_name"] if latest else None,
             "evidence": evidence,
-            "safety_action": max(actions, key=lambda a: ACTION_PRIORITY.get(a, 0)) if actions else None,
+            "safety_action": strictest(*actions),
         })
-    # Most urgent tier first; within a tier, crisis before emergency before the rest; then longest waiting.
-    items.sort(key=lambda i: (-rank(i["tier"]), -ACTION_PRIORITY.get(i["safety_action"], 0), i["waiting_since"]))
+    # Most urgent tier first; within a tier, the strictest fixed message (tiers.ACTIONS); then longest waiting.
+    items.sort(key=lambda i: (-rank(i["tier"]), -action_rank(i["safety_action"]), i["waiting_since"]))
     return items
-
-
-ACTION_PRIORITY = {"crisis": 5, "emergency": 4, "nurse_call": 3, "nurse_will_call": 2, "neutral_call": 1, "review": 1}
 
 
 def _display_reply(row: sqlite3.Row) -> str:

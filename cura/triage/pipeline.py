@@ -7,7 +7,9 @@
    called before the database transaction because a local model can be slow).
    Invalid output, low confidence or an unreachable model -> at least yellow.
 5. Final tier = highest of rule, screen and model tiers. Nothing here can lower a tier.
-6. Choose the fixed safety reply (code chooses it; the AI never writes it).
+6. Choose the fixed safety reply. Rules, the screen and Granite each propose one of
+   the fixed messages; the strictest wins (tiers.ACTIONS). Granite can choose a
+   stricter message than the rules, but it never writes text to the mother.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from .. import audit, clock
 from ..config import get_settings
 from ..db import transaction
 from ..queue import escalate
-from ..tiers import GREEN, RED, YELLOW, highest
+from ..tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages, strictest
 from . import epds as epds_mod
 from .models import Classifier, ClassifierOutput, get_classifier
 from .normalize import detect_language
@@ -37,15 +39,61 @@ class Structured:
     nothing_else: bool = False              # "0" to the open question
 
 
+DANGER_SIGN_NEEDS = {"bleeding", "fever", "headache_vision", "breathing_chest", "seizure", "leg", "wound"}
+CRISIS_NEEDS = {"self_harm", "harm_baby"}
+
+
 @dataclass
 class TriageOutcome:
     final_tier: str
-    safety_action: str | None   # crisis, emergency, nurse_call, review, neutral_call or None
+    safety_action: str | None   # the strictest fixed message that applies (tiers.ACTIONS), or None
     needs: list[str] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)
     epds_total: int | None = None
     triage_id: int | None = None
     model_name: str | None = None
+    actions: list[str] = field(default_factory=list)   # every fixed message that applies, strictest first
+
+    @property
+    def immediate(self) -> list[str]:
+        """Safety templates to send at once: the 911 message first, then 9-8-8."""
+        return immediate_messages(self.actions or [self.safety_action])
+
+
+def model_action(out: ClassifierOutput, min_confidence: float) -> tuple[str, list[str], list[str]]:
+    """Turn validated model output into (model tier, fixed messages, evidence notes).
+
+    The model chooses among fixed messages only. Rules for each row are in the brief's table:
+    a self-harm or harm-to-baby need is always crisis; a baby emergency needs a quoted
+    sentence; "go to emergency" needs red, enough confidence and a quoted sentence.
+    """
+    needs = set(out.needs)
+    has_quote = bool(out.evidence)
+    confident = out.confidence >= min_confidence
+    tier, actions, notes = out.tier, [], []
+    if needs & CRISIS_NEEDS:
+        tier = RED
+        actions.append("crisis")
+    if "baby_emergency" in needs:
+        tier = RED
+        if has_quote:
+            actions.append("baby_emergency")
+        else:
+            actions.append("nurse_will_call")
+            notes.append("Model reported a baby emergency without quoting her words; nurse to call")
+    if tier == RED and not actions:
+        if needs & DANGER_SIGN_NEEDS:
+            if confident and has_quote:
+                actions.append("emergency")
+            else:
+                actions.append("nurse_will_call")
+                why = "low confidence" if not confident else "no quote from her reply"
+                notes.append(f"Model reported a danger sign ({why}); nurse to call, no emergency message on a guess")
+        elif "safety_at_home" in needs:
+            actions.append("nurse_call")
+        else:
+            actions.append("nurse_will_call")
+    return tier, actions, notes
 
 
 @dataclass
@@ -80,10 +128,10 @@ def _structured_rules(s: Structured) -> RuleResult:
     result = RuleResult()
     if s.danger_codes:
         needs = danger_sign_needs(s.danger_codes)
-        result.tier, result.action, result.needs = RED, "emergency", needs
+        result.tier, result.action, result.actions, result.needs = RED, "emergency", ["emergency"], needs
         result.evidence = [f"Danger-sign answer {', '.join(map(str, s.danger_codes))} ({', '.join(needs)})"]
     elif s.neutral_choice == 2:
-        result.tier, result.action, result.needs = YELLOW, "neutral_call", ["wants_call"]
+        result.tier, result.action, result.actions, result.needs = YELLOW, "neutral_call", ["neutral_call"], ["wants_call"]
         result.evidence = ["Asked for a call (neutral check-in)"]
     return result
 
@@ -127,6 +175,7 @@ def triage_message(
     model_tier, model_output, model_name, translation = None, None, None, None
     ai_evidence: list[str] = []
     ai_needs: list[str] = []
+    ai_actions: list[str] = []
     unavailable = False
     if structured is None:
         if verdict is None:
@@ -143,31 +192,31 @@ def triage_message(
             out = verdict.output
             model_output = out.model_dump_json()
             translation = out.translation_en
-            model_tier = out.tier
+            model_tier, ai_actions, notes = model_action(out, clinical.min_model_confidence)
             if out.confidence < clinical.min_model_confidence:
                 model_tier = highest(model_tier, YELLOW)
                 ai_evidence.append(f"Low model confidence ({out.confidence:.2f}); nurse to read")
             label = _evidence_label(model_name)
             ai_evidence += [f'"{e}" {label}' for e in out.evidence]
+            ai_evidence += notes
             ai_needs = list(out.needs)
+            if ai_actions:
+                chosen = strictest(*ai_actions)
+                ai_evidence.append(f"Safety message chosen by {model_name}: {chosen} "
+                                   f"(needs: {', '.join(out.needs) or 'none'}; confidence {out.confidence:.2f})")
 
     final = highest(rule.tier, epds_tier, model_tier)
 
-    # The fixed reply is chosen by code, from the strongest signal.
-    if self_harm or rule.action == "crisis":
-        action = "crisis"
-    elif rule.action == "emergency":
-        action = "emergency"
-    elif rule.action == "nurse_call":
-        action = "nurse_call"   # e.g. safety at home: neutral wording only
-    elif rule.action == "neutral_call":
-        action = "neutral_call"
-    elif final == RED:
-        action = "nurse_will_call"
+    # Every signal proposes fixed messages; the strictest wins (invariant 3).
+    candidates = set(rule.actions) | set(ai_actions)
+    if self_harm:
+        candidates.add("crisis")
+    if final == RED:
+        candidates.add("nurse_will_call")
     elif final == YELLOW:
-        action = "review"
-    else:
-        action = None
+        candidates.add("review")
+    actions = [a for a in ACTIONS if a in candidates]
+    action = actions[0] if actions else None
 
     needs = list(dict.fromkeys(rule.needs + (["mood"] if epds_tier != GREEN else []) + ai_needs))
     evidence = rule.evidence + epds_evidence + ai_evidence
@@ -192,11 +241,12 @@ def triage_message(
         if final != GREEN:
             escalate(conn, mother["id"], final, _reason(action, needs, epds_total))
 
-    return TriageOutcome(final, action, needs, evidence, epds_total, triage_id, model_name)
+    return TriageOutcome(final, action, needs, evidence, epds_total, triage_id, model_name, actions)
 
 
 def _reason(action: str | None, needs: list[str], epds_total: int | None) -> str:
-    labels = {"crisis": "Self-harm or harm-to-baby concern (9-8-8 sent)",
+    labels = {"baby_emergency": "Baby emergency reported (911 message sent)",
+              "crisis": "Self-harm or harm-to-baby concern (9-8-8 sent)",
               "emergency": "Danger sign reported (emergency message sent)",
               "nurse_call": "Safety concern: call with care",
               "neutral_call": "Asked for a call"}

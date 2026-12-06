@@ -20,3 +20,33 @@ def highest(*tiers: str | None) -> str:
     if not present:
         return GREEN
     return max(present, key=rank)
+
+
+# Fixed messages, strictest first. Defined once; rules, pipeline, conversation and queue import it.
+ACTIONS = ("baby_emergency", "crisis", "emergency", "nurse_call", "neutral_call", "nurse_will_call", "review")
+# Sent at once, in this order, when they apply: the 911 message first, then the 9-8-8 message.
+IMMEDIATE_ORDER = ("baby_emergency", "emergency", "crisis")
+
+
+def action_rank(action: str | None) -> int:
+    """Higher is stricter. None (no fixed message) ranks lowest."""
+    if action is None:
+        return 0
+    try:
+        return len(ACTIONS) - ACTIONS.index(action)
+    except ValueError:
+        raise ValueError(f"unknown action: {action!r}") from None
+
+
+def strictest(*actions: str | None) -> str | None:
+    present = [a for a in actions if a]
+    return max(present, key=action_rank) if present else None
+
+
+def immediate_messages(actions) -> list[str]:
+    """The safety templates to send at once: at most one 911 message, then 9-8-8 if it applies."""
+    actions = set(actions)
+    out = [a for a in ("baby_emergency", "emergency") if a in actions][:1]
+    if "crisis" in actions:
+        out.append("crisis")
+    return out

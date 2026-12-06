@@ -4,6 +4,8 @@ Matching is done in every pilot language at once, because mothers often mix
 languages. Phrases and replies are normalized the same way first.
 
 How matches become tiers:
+- baby_emergency (baby not breathing, blue, limp): always red and the 911 message, never
+  downgraded by negation, because the phrases themselves contain negations.
 - crisis (self-harm, harming the baby): always red and the 9-8-8 message, even if negated.
 - emergency (WHO danger signs): red and the emergency message; if every match is
   negated ("no fever"), yellow for a nurse to check instead. Never ignored.
@@ -20,7 +22,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ..config import DATA_DIR
-from ..tiers import GREEN, RED, YELLOW, highest
+from ..tiers import GREEN, RED, YELLOW, highest, strictest
 from .normalize import normalize
 
 RULES_PATH = DATA_DIR / "rules" / "emergency_phrases.json"
@@ -28,7 +30,6 @@ RULES_PATH = DATA_DIR / "rules" / "emergency_phrases.json"
 # Languages written with spaces between words use word boundaries; Chinese does not.
 _SPACED = {"en", "pa", "ar"}
 _SEP = r"[\s.,!?;:\"'()\[\]\-،؟।。，！？]"
-_ACTION_PRIORITY = {"crisis": 4, "emergency": 3, "nurse_call": 2, "review": 1}
 
 
 @dataclass(frozen=True)
@@ -45,7 +46,8 @@ class Hit:
 @dataclass
 class RuleResult:
     tier: str = GREEN
-    action: str | None = None   # crisis, emergency, nurse_call, review or None
+    action: str | None = None   # the strictest of `actions` (order in tiers.ACTIONS), or None
+    actions: list[str] = field(default_factory=list)
     needs: list[str] = field(default_factory=list)
     hits: list[Hit] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)
@@ -109,10 +111,9 @@ def apply_rules(reply: str) -> RuleResult:
             negated = _is_negated(text, m.start(), m.end(), p.language, cues)
             result.hits.append(Hit(p.category, p.action, p.need, p.phrase, p.language, m.group(0), negated))
 
-    best_action_rank = 0
     for hit in result.hits:
-        if hit.action == "crisis":
-            tier, action = RED, "crisis"
+        if hit.action in ("baby_emergency", "crisis"):
+            tier, action = RED, hit.action
         elif hit.action == "emergency":
             tier, action = (YELLOW, "review") if hit.negated else (RED, "emergency")
         elif hit.action == "nurse_call":
@@ -120,9 +121,9 @@ def apply_rules(reply: str) -> RuleResult:
         else:
             tier, action = YELLOW, "review"
         result.tier = highest(result.tier, tier)
-        if _ACTION_PRIORITY[action] > best_action_rank:
-            best_action_rank = _ACTION_PRIORITY[action]
-            result.action = action
+        if action not in result.actions:
+            result.actions.append(action)
+        result.action = strictest(result.action, action)
         if hit.need not in result.needs:
             result.needs.append(hit.need)
         note = " (negated, nurse to check)" if hit.negated and hit.action == "emergency" else ""

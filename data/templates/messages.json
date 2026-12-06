@@ -3,9 +3,24 @@
   "status": "Machine-drafted. Needs professional translation, back-translation and clinical review before any real use.",
   "notes": "Every message to a mother comes from this file. The AI never writes messages to mothers. Punjabi is in Gurmukhi script; a Shahmukhi version is needed for Pakistani Punjabi speakers.",
   "labels": {
-    "day":   {"en": "Day {n}",   "pa": "ਦਿਨ {n}",   "zh": "第{n}天",   "ar": "اليوم {n}"},
-    "week":  {"en": "Week {n}",  "pa": "ਹਫ਼ਤਾ {n}", "zh": "第{n}周",   "ar": "الأسبوع {n}"},
-    "month": {"en": "Month {n}", "pa": "ਮਹੀਨਾ {n}", "zh": "第{n}个月", "ar": "الشهر {n}"}
+    "day": {
+      "en": "Day {n}",
+      "pa": "ਦਿਨ {n}",
+      "zh": "第{n}天",
+      "ar": "اليوم {n}"
+    },
+    "week": {
+      "en": "Week {n}",
+      "pa": "ਹਫ਼ਤਾ {n}",
+      "zh": "第{n}周",
+      "ar": "الأسبوع {n}"
+    },
+    "month": {
+      "en": "Month {n}",
+      "pa": "ਮਹੀਨਾ {n}",
+      "zh": "第{n}个月",
+      "ar": "الشهر {n}"
+    }
   },
   "messages": {
     "welcome": {
@@ -67,6 +82,12 @@
       "pa": "ਕਿਰਪਾ ਕਰਕੇ ਹੁਣੇ ਸਭ ਤੋਂ ਨੇੜਲੇ ਐਮਰਜੈਂਸੀ ਵਿਭਾਗ ਵਿੱਚ ਜਾਓ, ਜਾਂ 911 'ਤੇ ਕਾਲ ਕਰੋ। ਉਡੀਕ ਨਾ ਕਰੋ। ਅਸੀਂ ਤੁਹਾਡੀ ਨਰਸ ਨੂੰ ਵੀ ਸੂਚਿਤ ਕਰ ਦਿੱਤਾ ਹੈ।",
       "zh": "请立即前往最近的急诊室，或拨打 911。不要等待。我们也已通知您的护士。",
       "ar": "يرجى الذهاب إلى أقرب قسم طوارئ الآن، أو الاتصال بـ 911. لا تنتظري. لقد أبلغنا ممرضتكِ أيضاً."
+    },
+    "baby_emergency": {
+      "en": "Call 911 now. Put the phone on speaker next to your baby. The 911 operator will tell you what to do. Do not wait for a reply to this text.",
+      "pa": "ਹੁਣੇ 911 'ਤੇ ਕਾਲ ਕਰੋ। ਫ਼ੋਨ ਸਪੀਕਰ 'ਤੇ ਲਾ ਕੇ ਆਪਣੇ ਬੱਚੇ ਕੋਲ ਰੱਖੋ। 911 ਆਪਰੇਟਰ ਤੁਹਾਨੂੰ ਦੱਸੇਗਾ ਕਿ ਕੀ ਕਰਨਾ ਹੈ। ਇਸ ਸੁਨੇਹੇ ਦੇ ਜਵਾਬ ਦੀ ਉਡੀਕ ਨਾ ਕਰੋ। ਦੁਭਾਸ਼ੀਏ ਲਈ ਆਪਣੀ ਭਾਸ਼ਾ ਦੱਸੋ।",
+      "zh": "请立即拨打 911。打开免提，把手机放在宝宝旁边。911 接线员会告诉您该怎么做。不要等待这条短信的回复。请说出您的语言以获得翻译。",
+      "ar": "اتصلي بـ 911 الآن. شغّلي مكبّر الصوت وضعي الهاتف بجانب طفلكِ. سيخبركِ موظف 911 بما يجب فعله. لا تنتظري ردّاً على هذه الرسالة. اذكري لغتكِ للحصول على مترجم."
     },
     "crisis": {
       "en": "Thank you for telling us. You are not alone. Please call or text 9-8-8 now, any time, day or night. If you or your baby are in danger, call 911. Your nurse will call you.",
