@@ -317,3 +317,47 @@ def test_the_stop_request_labels_stay_green():
     from cura.config import DATA_DIR
     rows = {r["id"]: r for r in csv.DictReader(open(DATA_DIR / "testset" / "replies_labelled.csv", encoding="utf-8"))}
     assert (rows["audit50"]["expected_tier"], rows["audit51"]["expected_tier"]) == ("green", "green")
+
+
+# --- G3: the official wording and Elyshia's test set -----------------------------------------------------
+
+def test_g3_the_shipped_wording_is_built_from_the_official_file_with_no_placeholders(tmp_path):
+    import json
+    from cura.config import DATA_DIR
+    from cura.triage import phq
+    from tests.test_round2_fixes import _load_script
+    build = _load_script("build_phq_wording")
+    out = tmp_path / "rebuilt.json"
+    assert build.main([str(DATA_DIR / "screens" / "phq_official_wording.json"), "--out", str(out)]) == 0
+    assert json.loads(out.read_text(encoding="utf-8")) == json.loads(phq.SCREEN_PATH.read_text(encoding="utf-8"))
+    w = phq.load_wording()
+    assert w.placeholders() == []
+    text = json.dumps(w.data, ensure_ascii=False)
+    assert "[CHECK]" not in text and "translation needed" not in text
+
+
+def test_g3_french_mood_questions_use_each_forms_own_labels():
+    from cura.triage import phq
+    w = phq.load_wording()
+    assert "Plus de la moitié des jours" in w.prompt(1, "fr") and "14 derniers jours" in w.prompt(1, "fr")
+    assert "Plus de sept jours" in w.prompt(3, "fr") and "deux dernières semaines" in w.prompt(3, "fr")
+    assert phq.parse_word(5, "Plus de sept jours") == 3 and phq.parse_word(5, "varios dias") == 2
+    assert phq.parse_word(5, "从来沒有") == 1 and phq.parse_word(2, "根本没有") == 1
+
+
+def test_g3_the_demo_shows_no_translation_needed_text(tmp_path, monkeypatch, capsys):
+    from cura import demo as demo_cli
+    monkeypatch.setenv("CURA_DB_PATH", str(tmp_path / "demo.db"))
+    assert demo_cli.main(["run"]) == 0
+    out = capsys.readouterr().out
+    assert "translation needed" not in out and "placeholder" not in out.lower()
+
+
+def test_g3_the_catch_rate_report_reads_elyshias_rows():
+    from tests.test_round2_fixes import _load_script
+    cr = _load_script("catch_rate")
+    rows = cr.load_rows()
+    ely = [r for r in rows if r["_file"] == "replies_labelled_elyshia.csv"]
+    assert len(ely) == 347 and {r["author"] for r in ely} == {"elyshia"}
+    replies = {r["reply"] for r in rows}
+    assert scenarios.LUCIA_TEXT not in replies and scenarios.CAMILLE_TEXT not in replies

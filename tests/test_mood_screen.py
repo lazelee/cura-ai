@@ -27,8 +27,10 @@ def _keys(conn, mid):
 
 def test_english_wording_is_the_official_text():
     w = phq.load_wording()
-    stem = "Over the last 2 weeks, how often have you been bothered by the following problems?"
-    assert w.data["stem_gad7"]["en"] == w.data["stem_phq9"]["en"] == stem        # identical in English
+    # The two forms differ even in English: the PHQ-9 says "any of the following problems".
+    assert w.data["stem_gad7"]["en"] == "Over the last 2 weeks, how often have you been bothered by the following problems?"
+    assert w.data["stem_phq9"]["en"] == (
+        "Over the last 2 weeks, how often have you been bothered by any of the following problems?")
     assert [w.item(i)["text"]["en"] for i in range(1, 6)] == [
         "Feeling nervous, anxious or on edge",                      # GAD-7 item 1
         "Not being able to stop or control worrying",               # GAD-7 item 2
