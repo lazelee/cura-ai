@@ -92,10 +92,11 @@ def test_model_crisis_and_danger_sign_send_both_emergency_first(demo):
     assert _keys(demo, mid)[-2:] == ["emergency", "crisis"]
 
 
-def test_model_green_with_a_danger_sign_need_is_at_least_yellow(demo):
+def test_model_green_with_a_danger_sign_need_is_red_nurse_will_call(demo):
+    # Round 4 (B1): a danger sign the model reports is never less than red; no 911 message on its green.
     mid = scenarios.LUCIA
     _send(demo, mid, scenarios.LUCIA_TEXT, classifier=Fake("green", ["bleeding"], 0.9, ["mareada"]))
-    assert queue.open_item(demo, mid)["tier"] == "yellow"
+    assert queue.open_item(demo, mid)["tier"] == "red"
 
 
 def test_model_safety_at_home_always_proposes_the_neutral_nurse_call():

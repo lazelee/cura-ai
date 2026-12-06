@@ -531,3 +531,72 @@ def test_a9_fuzzy_never_touches_short_words_or_chinese():
 
 def test_a9_hero_texts_still_match_no_rule():
     assert apply_rules(scenarios.LUCIA_TEXT).hits == [] and apply_rules(scenarios.CAMILLE_TEXT).hits == []
+
+
+# --- B1: a danger sign the model reports floors the tier at red ------------------------------------------
+
+HOT = "I feel really hot and shaky"          # no rule matches this
+
+
+def _last_triage(conn, mid):
+    return conn.execute("SELECT final_tier, safety_action FROM triage_results t JOIN messages m "
+                        "ON m.id = t.message_id WHERE m.mother_id = ? ORDER BY t.id DESC", (mid,)).fetchone()
+
+
+def test_b1_the_probe_text_matches_no_rule():
+    assert apply_rules(HOT).hits == []
+
+
+@pytest.mark.parametrize("tier", ["yellow", "green"])
+def test_b1_outside_a_check_in_a_model_fever_is_red_nurse_will_call(demo, tier):
+    mid = _at_danger_signs(demo)
+    _outside_checkin(demo, mid)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, HOT, classifier=Fake(tier, ["fever"], 0.9, ["really hot"]))
+    assert queue.open_item(demo, mid)["tier"] == "red"
+    assert _keys(demo, mid)[before:] == ["nurse_will_call"]
+
+
+@pytest.mark.parametrize("tier", ["yellow", "green"])
+def test_b1_floor_red_is_never_a_911_message(tier):
+    out = ClassifierOutput(tier=tier, needs=["fever"], confidence=0.99, evidence=["hot"])
+    assert model_action(out, 0.7)[:2] == ("red", ["nurse_will_call"])
+
+
+def test_b1_at_the_danger_signs_step_the_list_is_asked_again_and_a_number_sends_emergency(demo):
+    mid = _at_danger_signs(demo)
+    before = len(_keys(demo, mid))
+    list_key = _keys(demo, mid)[-1]
+    _send(demo, mid, HOT, classifier=Fake("yellow", ["fever"], 0.9, ["really hot"]))
+    assert queue.open_item(demo, mid)["tier"] == "red"
+    assert _keys(demo, mid)[before:] == ["nurse_will_call", list_key]
+    active = demo.execute("SELECT current_step FROM checkins WHERE mother_id = ? AND status = 'active'",
+                          (mid,)).fetchone()
+    assert active is not None and active["current_step"] == 0          # still at the danger-signs question
+    _send(demo, mid, "2")
+    assert "emergency" in _keys(demo, mid)[before + 2:]
+
+
+def test_b1_a_model_red_at_the_danger_signs_step_still_ends_the_check_in(demo):
+    mid = _at_danger_signs(demo)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, HOT, classifier=Fake("red", ["fever"], 0.9, ["really hot"]))
+    assert _keys(demo, mid)[before:][0] == "emergency"
+    assert demo.execute("SELECT 1 FROM checkins WHERE mother_id = ? AND status = 'active'", (mid,)).fetchone() is None
+
+
+def test_b1_a_negated_rule_finding_in_the_stand_in_is_not_a_danger_need():
+    from cura.triage.models import OfflineClassifier
+    out = OfflineClassifier().classify("No tengo fiebre", "", "es").output
+    assert "fever" not in out.needs
+
+
+def test_b1_the_catch_rate_report_can_turn_it_off():
+    cr = _load_script("catch_rate")
+    from cura.triage import pipeline
+    off = cr._turn_off(["b1"])
+    try:
+        out = ClassifierOutput(tier="yellow", needs=["fever"], confidence=0.9, evidence=["hot"])
+        assert pipeline.model_action(out, 0.7)[0] == "yellow"
+    finally:
+        off()

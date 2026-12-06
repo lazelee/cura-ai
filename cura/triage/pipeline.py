@@ -53,6 +53,7 @@ class TriageOutcome:
     triage_id: int | None = None
     model_name: str | None = None
     actions: list[str] = field(default_factory=list)   # every fixed message that applies, strictest first
+    danger_floor_only: bool = False   # red only because the model reported a danger sign it did not call red
 
     @property
     def immediate(self) -> list[str]:
@@ -60,8 +61,15 @@ class TriageOutcome:
         return immediate_messages(self.actions or [self.safety_action])
 
 
+def red_only_from_the_danger_floor(out: ClassifierOutput) -> bool:
+    """The model reported a danger sign but did not itself say red, and nothing else it found is red."""
+    needs = set(out.needs)
+    return (bool(needs & DANGER_SIGN_NEEDS) and out.tier != RED
+            and not needs & (CRISIS_NEEDS | {"baby_emergency", "safety_at_home"}))
+
+
 def model_action(out: ClassifierOutput, min_confidence: float, *,
-                 gate_baby_911: bool = True) -> tuple[str, list[str], list[str]]:
+                 gate_baby_911: bool = True, danger_floor: bool = True) -> tuple[str, list[str], list[str]]:
     """Turn validated model output into (model tier, fixed messages, evidence notes).
 
     The model chooses among fixed messages only. Each need is read on its own, so
@@ -71,13 +79,15 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
       quotes her words; otherwise "your nurse will call you". If a danger sign for the mother
       is also reported, her emergency message is chosen instead of the baby's (a mother who
       fainted or has a fever is not told to put the phone next to the baby);
-    - a danger sign with tier red: "go to emergency" if confident and quoted, else "your nurse will call you";
-    - a danger sign with tier green is inconsistent output: at least yellow, for a nurse to read;
+    - a danger sign (bleeding, fever, headache or vision, breathing or chest, seizure or fainting, leg,
+      wound) is always red, whatever tier the model gave. "Go to emergency" still needs the model's
+      own red, its confidence and a quote; otherwise "your nurse will call you";
     - safety at home: red, with the neutral nurse-call reply (as when a rule finds it);
     - any other red: "your nurse will call you".
 
     gate_baby_911=False restores the round-3 behaviour (a quote alone sends the baby 911
-    message). It exists only so the catch-rate report can measure this change; never in use.
+    message), and danger_floor=False the round-3 danger-sign rule (red only if the model said
+    red). They exist only so the catch-rate report can measure these changes; never in use.
     """
     needs = set(out.needs)
     has_quote = bool(out.evidence)
@@ -104,12 +114,13 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
             why = ("tier " + out.tier) if out.tier != RED else ("low confidence" if not confident else "no quote")
             notes.append(f"Model reported a baby emergency ({why}); nurse to call, no 911 message on a guess")
     danger = needs & DANGER_SIGN_NEEDS
-    if danger and out.tier == RED:
-        if confident and has_quote:
+    if danger and (danger_floor or out.tier == RED):
+        tier = RED                                   # a danger sign is never less than red
+        if out.tier == RED and confident and has_quote:
             actions.append("emergency")
         else:
             actions.append("nurse_will_call")
-            why = "low confidence" if not confident else "no quote from her reply"
+            why = ("tier " + out.tier) if out.tier != RED else ("low confidence" if not confident else "no quote from her reply")
             notes.append(f"Model reported a danger sign ({why}); nurse to call, no emergency message on a guess")
     elif danger and out.tier == GREEN:
         tier = highest(tier, YELLOW)
@@ -210,6 +221,7 @@ def triage_message(
     ai_actions: list[str] = []
     unavailable = False
     model_abuse_evidence = False    # a confident model finding of abuse, with her words quoted
+    floor_only = False
     if structured is None:
         if verdict is None:
             verdict = run_models(reply, question, mother["language"], classifier)
@@ -226,6 +238,7 @@ def triage_message(
             model_output = out.model_dump_json()
             translation = out.translation_en
             model_tier, ai_actions, notes = model_action(out, clinical.min_model_confidence)
+            floor_only = model_tier == RED and red_only_from_the_danger_floor(out)
             if out.confidence < clinical.min_model_confidence:
                 model_tier = highest(model_tier, YELLOW)
                 ai_evidence.append(f"Low model confidence ({out.confidence:.2f}); nurse to read")
@@ -284,7 +297,8 @@ def triage_message(
             # care") and the nurse decides.
             switch_to_neutral(conn, mother["id"])
 
-    return TriageOutcome(final, action, needs, evidence, screen, triage_id, model_name, actions)
+    floor_only = floor_only and rule.tier != RED and screen_tier != RED and action == "nurse_will_call"
+    return TriageOutcome(final, action, needs, evidence, screen, triage_id, model_name, actions, floor_only)
 
 
 def _reason(action: str | None, needs: list[str], screen_evidence: list[str]) -> str:

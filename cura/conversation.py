@@ -358,7 +358,12 @@ def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageO
             return
         if structured is None and step != "open_question":
             # She wrote in her own words where we asked for a number.
-            if outcome.final_tier == RED:
+            if outcome.final_tier == RED and step == "danger_signs" and outcome.danger_floor_only:
+                # The model heard a danger sign but did not call it red: her nurse will call, and the
+                # numbered list is asked again. A number then sends the full emergency message.
+                gateway.send_template(conn, mother, "nurse_will_call", current["id"])
+                send_step(conn, mother, current)
+            elif outcome.final_tier == RED:
                 _finish(conn, mother, current, ended_early=True)
             else:
                 send_step(conn, mother, current, prefix_key="reprompt_after_text")

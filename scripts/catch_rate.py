@@ -381,7 +381,8 @@ def report(rows: list[dict], settings, classifier, commit: str | None = None) ->
 
 
 # Changes that can be turned off for one run, to measure their effect on cached answers.
-ABLATIONS = {"a7": "the model's baby 911 message needs Granite red, confidence and a quote"}
+ABLATIONS = {"a7": "the model's baby 911 message needs Granite red, confidence and a quote",
+             "b1": "a danger sign Granite reports is red even if Granite said yellow or green"}
 
 
 def _turn_off(names: list[str]):
@@ -390,7 +391,7 @@ def _turn_off(names: list[str]):
     original = pipeline.model_action
     if not names:
         return lambda: None
-    options = {"a7": {"gate_baby_911": False}}
+    options = {"a7": {"gate_baby_911": False}, "b1": {"danger_floor": False}}
     kwargs = {k: v for name in names for k, v in options[name].items()}
 
     def ablated(out, min_confidence, **kw):

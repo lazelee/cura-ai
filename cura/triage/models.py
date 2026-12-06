@@ -232,7 +232,8 @@ class OfflineClassifier:
         if rules.hits:
             tier, conf = rules.tier, 0.9
             evidence = [h.matched for h in rules.hits if h.matched in reply]
-            needs = [n for n in rules.needs if n in NEEDS]
+            # Only what she reports: "no fever" is not a fever need (a danger-sign need makes it red).
+            needs = list(dict.fromkeys(h.need for h in rules.hits if not h.negated and h.need in NEEDS)) or ["other"]
         elif text in {"0", "no", "nothing", "none"} or (reassured and not negated):
             tier, conf, evidence, needs = GREEN, 0.9, [], []
         else:
