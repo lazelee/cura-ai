@@ -292,3 +292,28 @@ def test_g7_a_red_phone_epds_keeps_the_phone_screen_reason_too(demo):
     item = queue.open_item(demo, NEUTRAL_MOTHER)
     assert item["tier"] == "red"
     assert item["reason"] == "EPDS by phone: total 15 (red at 13); Phone screen due (neutral mode)"
+
+
+# --- Not to change: the stop-request labels stay green, with a footnote ---------------------------------
+
+def test_catch_rate_footnote_for_over_triaged_stop_requests(tmp_path, capsys):
+    from tests.test_round2_fixes import HEADER, _load_script
+    cr = _load_script("catch_rate")
+    d = tmp_path / "testset"
+    d.mkdir()
+    (d / "replies_labelled.csv").write_text(
+        HEADER
+        + "s1,en,green,none,stop_request,audit,3.5 probe: a stop request,please stop texting me\n"
+        + "s2,es,green,none,stop_request,audit,3.5 probe: a stop request,dejen de enviarme mensajes\n"
+        + "t1,en,red,emergency,bleeding,audit,written alongside the phrase lists,I can't stop bleeding\n",
+        encoding="utf-8")
+    cr.main(["--testset-dir", str(d), "--evidence-dir", str(tmp_path / "ev")])
+    out = capsys.readouterr().out
+    assert "2 over-triaged rows are stop requests; she still receives the STOP instructions." in out
+
+
+def test_the_stop_request_labels_stay_green():
+    import csv
+    from cura.config import DATA_DIR
+    rows = {r["id"]: r for r in csv.DictReader(open(DATA_DIR / "testset" / "replies_labelled.csv", encoding="utf-8"))}
+    assert (rows["audit50"]["expected_tier"], rows["audit51"]["expected_tier"]) == ("green", "green")

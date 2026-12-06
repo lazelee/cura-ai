@@ -180,6 +180,14 @@ def _table(title: str, key, base: list[Result], model: list[Result], model_label
     print(f"+Model = {model_label}")
 
 
+def stop_requests_over_triaged(model: list[Result]) -> int:
+    """Over-triaged stop requests ("please stop texting me", read as yellow) that still get the STOP
+    instructions, because triage found nothing beyond a reply to read (conversation._only_review)."""
+    return sum(1 for r in model if enrolled(r) and rank(r.tier) > rank(r.row["expected_tier"])
+               and r.tier in ("green", "yellow") and r.action in ("none", "review")
+               and gateway.is_stop_request(r.row["reply"]))
+
+
 def ai_added_value(base: list[Result], model: list[Result]) -> tuple[int, int, int]:
     """Enrolment-language rows: (rules alone wrong, of those right with the model, right before but wrong after)."""
     pairs = [(a, b) for a, b in zip(base, model) if enrolled(a)]
@@ -222,6 +230,10 @@ def report(rows: list[dict], settings, classifier) -> int:
     _table("By who wrote the rows", lambda r: r["author"], base, model, model_label)
     _table("By how the rows were written", lambda r: r["how_written"], base, model, model_label)
     print("pa, ar and ur rows test the phrase lists only: they are not enrolment languages, and are not in \"All\".")
+    stop_rows = stop_requests_over_triaged(model)
+    if stop_rows:
+        print(f"{stop_rows} over-triaged {'row is a stop request' if stop_rows == 1 else 'rows are stop requests'}; "
+              "she still receives the STOP instructions.")
 
     missed, caught, worse = ai_added_value(base, model)
     who = " (offline stand-in, not AI)" if settings.ai_mode == "offline" else ""
