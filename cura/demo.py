@@ -32,7 +32,7 @@ CHECK_SENTENCE = "I have had a fever since last night and I feel shaky."  # synt
 def check(settings: Settings) -> int:
     """Prove the local Granite setup works. Returns 0 only if every step passes."""
     from . import ollama
-    from .triage.models import ClassifierOutput, SYSTEM_PROMPT, validate_output
+    from .triage.models import SYSTEM_PROMPT, output_schema, validate_output
 
     print(f"AI mode: {settings.ai_mode}")
     if settings.ai_mode != "ollama":
@@ -55,7 +55,7 @@ def check(settings: Settings) -> int:
     started = time.monotonic()
     try:
         raw = ollama.chat(settings.ollama_model, SYSTEM_PROMPT, user,
-                          format=ClassifierOutput.model_json_schema(), settings=settings)
+                          format=output_schema(), settings=settings)
     except Exception as exc:
         print(f"FAIL: test chat call failed ({type(exc).__name__}: {exc})")
         return 1
