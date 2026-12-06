@@ -230,8 +230,10 @@ def test_stop_and_zero_are_never_swept(demo, body):
     assert demo.execute("SELECT COUNT(*) FROM triage_results WHERE message_id = ?", (msg["id"],)).fetchone()[0] == 0
 
 
-def test_a_reply_is_read_as_free_text_if_the_check_in_moved_on(demo, monkeypatch):
-    """If the step changes between parsing and the transaction, a number is not misread."""
+def test_a_number_is_read_against_its_own_question_if_the_check_in_moved_on(demo, monkeypatch):
+    """If the step changes between parsing and the transaction, a number is not misread or lost:
+    it is read against the question stored with it (as the sweep does), so a danger-sign "1" is
+    still an emergency. (Changed after the independent review: the brief read it as free text.)"""
     mid = _at_danger_signs(demo)
     phone = scenarios.phone_of(demo, mid)
     real = conversation._triage_step
@@ -247,5 +249,8 @@ def test_a_reply_is_read_as_free_text_if_the_check_in_moved_on(demo, monkeypatch
     gateway.receive(demo, phone, "1")
     msg = messages(demo, mid, "in")[-1]
     row = demo.execute("SELECT * FROM triage_results WHERE message_id = ?", (msg["id"],)).fetchone()
-    assert row["model_name"] == "offline-stand-in"         # read as free text, not as danger sign 1
-    assert msg["triage_status"] == "done" and msg["checkin_id"] is None
+    assert row["model_name"] is None and row["safety_action"] == "emergency"   # danger sign 1, by code
+    assert msg["triage_status"] == "done" and msg["step_key"] == "danger_signs"
+    assert "emergency" in [m["template_key"] for m in messages(demo, mid)]
+    actions = [e["action"] for e in audit.entries(demo, mid)]
+    assert "answer_after_checkin_moved" in actions

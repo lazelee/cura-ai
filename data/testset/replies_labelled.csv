@@ -100,3 +100,5 @@ audit46,en,yellow,review,mood,audit,3.5 probe: not a stop request,I can't stop c
 audit47,fr,yellow,review,mood,audit,3.5 probe: not a stop request,je n'arrête pas de pleurer
 audit48,zh,red,baby_emergency,baby_emergency,audit,3.5 probe: not a stop request,宝宝停止呼吸了
 audit49,es,red,emergency,danger_sign,audit,3.5 probe: not a stop request,"Tengo fiebre, ¿qué tomo para el dolor?"
+audit50,en,green,none,stop_request,audit,3.5 probe: a stop request (she gets the STOP instructions after triage),please stop texting me
+audit51,es,green,none,stop_request,audit,3.5 probe: a stop request (she gets the STOP instructions after triage),dejen de enviarme mensajes

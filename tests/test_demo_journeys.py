@@ -116,7 +116,7 @@ def test_free_text_where_a_number_was_asked_is_read_then_re_asked(demo):
     phone = scenarios.phone_of(demo, scenarios.MEI)
     gateway.receive(demo, phone, "baby is feeding fine, I'm ok")
     out = last_out(demo, scenarios.MEI)
-    assert out["step_key"] == "danger_signs" and out["body"].startswith("谢谢，您的护士可以看到您的留言")
+    assert out["step_key"] == "danger_signs" and out["body"].startswith("谢谢您的留言")
 
 
 def test_an_invalid_number_is_re_asked_kindly(demo):

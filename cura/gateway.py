@@ -120,7 +120,13 @@ def send_template(conn: sqlite3.Connection, mother: sqlite3.Row, key: str, check
 
 
 def find_mother_by_phone(conn: sqlite3.Connection, phone: str) -> sqlite3.Row | None:
-    return conn.execute("SELECT * FROM mothers WHERE phone = ?", (phone,)).fetchone()
+    """Match in E.164, so '4165550101' or '(416) 555-0101' still finds her."""
+    from .registry import normalize_phone   # avoid an import cycle
+    return conn.execute("SELECT * FROM mothers WHERE phone = ?", (normalize_phone(phone) or phone,)).fetchone()
+
+
+class InboundError(RuntimeError):
+    """Handling an inbound message failed. Carries the message id and error type only, never her words."""
 
 
 def receive(conn: sqlite3.Connection, phone: str, body: str, classifier=None) -> int | None:
@@ -143,7 +149,12 @@ def receive(conn: sqlite3.Connection, phone: str, body: str, classifier=None) ->
         message_id = _store(conn, mother["id"], "in", body, mother["language"], "received",
                             checkin["id"] if checkin else None, step_key=step, triage_status="pending")
         audit.record(conn, "system", "message_received", mother["id"], "messages", message_id)
-    handle_inbound(conn, mother, message_id, body, classifier=classifier)
+    try:
+        handle_inbound(conn, mother, message_id, body, classifier=classifier)
+    except Exception as exc:
+        # The message is already stored; the scheduler's sweep picks it up if it is still pending.
+        # The error names the message id and type only: exception text can quote her reply.
+        raise InboundError(f"inbound message {message_id} not handled ({type(exc).__name__})") from None
     return message_id
 
 
@@ -179,9 +190,11 @@ def receive_unknown(conn: sqlite3.Connection, phone: str, body: str) -> int:
     that names no program, at most once per number per day. STOP gets no reply.
     Returns the unmatched_messages row id.
     """
-    from .tiers import immediate_messages
+    from .registry import normalize_phone
+    from .tiers import immediate_messages, strictest
     from .triage.rules import apply_rules
 
+    phone = normalize_phone(phone) or phone
     rule = apply_rules(body)
     safety = immediate_messages(rule.actions)
     now = clock.now(conn)
@@ -195,7 +208,7 @@ def receive_unknown(conn: sqlite3.Connection, phone: str, body: str) -> int:
         cur = conn.execute(
             "INSERT INTO unmatched_messages (phone, body, received_at, rule_tier, safety_action, replies, replied_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (phone, body, clock.iso(now), rule.tier, safety[0] if safety else None,
+            (phone, body, clock.iso(now), rule.tier, strictest(*safety) if safety else None,
              json.dumps(replies) if replies else None, clock.iso(now) if replies else None))
         row_id = int(cur.lastrowid)
         audit.record(conn, "system", "unknown_sender", None, "unmatched_messages", row_id)

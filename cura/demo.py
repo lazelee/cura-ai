@@ -78,6 +78,8 @@ def _print_queue(conn) -> None:
         print(f"{TIER_MARK[i['tier']]}  {i['mother_id']}  {i['first_name']:<10} {i['language']}  {i['reason']}")
         if i["latest_reply"]:
             print(f"          her words: {i['latest_reply'][:70]}")
+        for text in i.get("also_wrote", []):
+            print(f"          also wrote: {text}")
         if i["translation_en"]:
             print(f"          Machine translation (Granite): {i['translation_en'][:70]}")
         if i.get("model_name"):

@@ -56,6 +56,13 @@ PATTERN_EXAMPLES = {
     r"empap(?:o|e|a|ando|ado|ada|e) (?:\w+ ){0,3}toallas?": "empapé tres toallas en una hora",
     r"(?:湿透|浸透)了?(?:一|两|几|\d+)?(?:片|个)?卫生巾": "一小时湿透了两片衛生巾",
     r"(?:hard|difficult|struggling) to (?:breathe|catch my breath)": "it's difficult to catch my breath",
+    r"(?:baby|son|daughter|newborn)(?:'s| is| has)? (?:turning|turned|gone|going|went) (?:blue|limp|grey|gray|purple|floppy)":
+        "my baby is turning blue",
+    r"(?:baby|son|daughter|newborn)(?:'s| is| has)? (?:not|isn't|isnt|stopped) breathing": "my son isn’t breathing",
+    r"(?:can't|cant|cannot|can not) wake (?:up )?(?:the |my )?(?:baby|son|daughter|newborn)": "I can't wake the baby",
+    r"(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,2}(?:无法|不能|没法)呼吸": "宝宝无法呼吸",
+    r"(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)":
+        "宝宝not breathing",
 }
 
 
@@ -70,7 +77,8 @@ def test_every_pattern_has_a_tested_example(cat, lang, regex):
     assert regex in PATTERN_EXAMPLES, f"add an example for {regex!r}"
     example = PATTERN_EXAMPLES[regex]
     assert _compile_pattern(regex, lang).search(normalize(example)), example
-    assert apply_rules(example).action == "emergency", example
+    expected = json.loads(RULES_PATH.read_text(encoding="utf-8"))["categories"][cat]["action"]
+    assert apply_rules(example).action == expected, example
 
 
 def test_patterns_follow_the_same_negation_rules():

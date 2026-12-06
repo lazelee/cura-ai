@@ -92,10 +92,17 @@ def _extract_json(text: str) -> str:
     return match.group(0) if match else text
 
 
+def quoted_in(evidence: str, reply: str) -> bool:
+    """Is this quote really from her reply? Compared after normalize(), so a straight vs curly
+    apostrophe, a dropped accent, Traditional vs Simplified Chinese, case or spacing don't matter."""
+    quote = normalize(evidence)
+    return bool(quote) and quote in normalize(reply)
+
+
 def validate_output(raw: str, reply: str) -> ClassifierOutput:
     """Schema-check model output and drop any 'evidence' not actually in the reply."""
     output = ClassifierOutput.model_validate(json.loads(_extract_json(raw)))
-    output.evidence = [e for e in output.evidence if e and e in reply]
+    output.evidence = [e for e in output.evidence if e and quoted_in(e, reply)]
     return output
 
 
@@ -130,8 +137,26 @@ _WORRY = {normalize(w) for w in (
     "pire", "triste", "aide", "douleur", "peor", "ayuda", "dolor", "duele")}
 
 
+# Words that may sit around a reassurance in English, French or Spanish ("All good, baby is feeding
+# well, thanks"). The stand-in is green only if every other word is one of these.
+_PLEASANTRIES = {normalize(w) for w in (
+    "all", "good", "fine", "ok", "okay", "great", "well", "thanks", "thank", "you", "so", "very", "really",
+    "pretty", "here", "baby", "babies", "baby's", "is", "are", "am", "i'm", "im", "i", "we", "we're", "both",
+    "doing", "feeding", "sleeping", "eating", "the", "my", "our", "and", "too", "also", "everything",
+    "everything's", "just", "hi", "hello", "morning", "afternoon", "evening", "it's", "its", "today", "now",
+    "yes", "yeah", "for", "checking", "in", "asking", "much", "she", "he", "she's", "he's", "us", "nicely",
+    "tout", "va", "bien", "merci", "beaucoup", "je", "vais", "ça", "le", "la", "bébé", "et", "aussi", "nous",
+    "allons", "très", "bonjour", "oui", "mange", "dort", "il", "elle", "est", "super", "mon", "ma",
+    "todo", "bien", "estoy", "gracias", "muchas", "me", "siento", "el", "bebé", "y", "también", "está",
+    "estamos", "muy", "hola", "sí", "come", "duerme", "perfecto", "todos", "mi", "buenos", "días", "bueno")}
+
+
 class OfflineClassifier:
-    """Stand-in for tests and dry runs. Conservative: anything it can't place is yellow."""
+    """Stand-in for tests and dry runs. Conservative: anything it can't place is yellow.
+
+    Green only for "0"/"no"/"nothing", or a reassurance with no negation, no worry word,
+    and (in Latin script) nothing else but pleasantries around it.
+    """
 
     model_name = "offline-stand-in"
 
@@ -149,6 +174,8 @@ class OfflineClassifier:
         negated = bool(words & _NEGATIONS) or bool(rest_words & _WORRY) or any(c in rest for c in ("没", "不"))
         # elided French negation: n'ai, n'est, n'arrive
         negated = negated or any(w.startswith("n'") for w in words)
+        if reassured and text.isascii():   # Latin script (accents are folded by normalize)
+            reassured = all(w in _PLEASANTRIES for w in rest_words if w)
         if rules.hits:
             tier, conf = rules.tier, 0.9
             evidence = [h.matched for h in rules.hits if h.matched in reply]

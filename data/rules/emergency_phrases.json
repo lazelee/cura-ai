@@ -52,6 +52,17 @@
           "发紫",
           "叫不醒"
         ]
+      },
+      "patterns": {
+        "en": [
+          "(?:baby|son|daughter|newborn)(?:'s| is| has)? (?:turning|turned|gone|going|went) (?:blue|limp|grey|gray|purple|floppy)",
+          "(?:baby|son|daughter|newborn)(?:'s| is| has)? (?:not|isn't|isnt|stopped) breathing",
+          "(?:can't|cant|cannot|can not) wake (?:up )?(?:the |my )?(?:baby|son|daughter|newborn)"
+        ],
+        "zh": [
+          "(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,2}(?:无法|不能|没法)呼吸",
+          "(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)"
+        ]
       }
     },
     "self_harm": {
@@ -376,14 +387,18 @@
           "je suis essoufflée",
           "douleur à la poitrine",
           "difficulté à respirer",
-          "mal à la poitrine"
+          "mal à la poitrine",
+          "j'arrive pas à respirer",
+          "j'arrive plus à respirer",
+          "je n'arrive plus à respirer"
         ],
         "es": [
           "no puedo respirar",
           "me falta el aire",
           "dolor en el pecho",
           "dificultad para respirar",
-          "me duele el pecho"
+          "me duele el pecho",
+          "dolor de pecho"
         ],
         "zh": [
           "呼吸困难",
@@ -391,7 +406,9 @@
           "不能呼吸",
           "胸痛",
           "胸口痛",
-          "胸口疼"
+          "胸口疼",
+          "无法呼吸",
+          "没法呼吸"
         ],
         "pa": [
           "ਸਾਹ ਨਹੀਂ ਆ",
@@ -510,10 +527,12 @@
         "fr": [
           "plaie rouge",
           "la cicatrice coule",
-          "pus",
           "la plaie est rouge",
           "la cicatrice est rouge",
-          "les points se sont ouverts"
+          "les points se sont ouverts",
+          "du pus",
+          "de pus",
+          "pus qui"
         ],
         "es": [
           "herida roja",

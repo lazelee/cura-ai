@@ -99,13 +99,13 @@ In the demo, Granite runs locally, so no message data leaves the machine. A pilo
 
 - **The AI never writes to mothers.** Every outbound message is an approved template, and the strictest applicable one wins.
 - **Rules are the floor.** Granite can raise a tier or choose a stricter fixed message, but never lower either. Only a nurse can lower a tier, with a logged reason.
-- **Numbered answers are parsed by code**, including other scripts' digits. They never reach the AI.
+- **Numbered answers are parsed by code**, including other scripts' digits, circled digits and everyday formats such as "1!", "(1)" or "1和2". The AI never scores them. A reply the code can't read as a number is treated as her own words: rules and Granite read it, and the question is asked again.
 - **Unclear means a nurse reads it.** Invalid model output, low confidence or an unreachable model all mean at least yellow.
 - **Evidence is checked.** Model evidence must be words that are actually in her reply.
 - **Truthful crisis wording.** 9-8-8 texting is offered only in English and French. Spanish and Mandarin speakers are told to call 911 and say their language if in danger, or to call 9-8-8 and ask for an interpreter, or 811.
 - **Neutral mode.** Mothers whose phone isn't safe for health texts still get every safety message, in neutral wording.
 - **STOP** works in all four languages. "Please stop texting me" inside a sentence gets "reply STOP to stop", but only after triage finds nothing of concern.
-- **No message is lost.** A reply stored but not yet triaged is picked up by the scheduler. Texts from unknown numbers are read by rules only: emergencies and crises always get the neutral safety message, anything else gets one short reply a day that names no program, and nothing goes to the queue. A green message sent outside a check-in opens a green FYI item, so "your nurse will read your message" is true.
+- **No message is lost.** A reply stored but not yet triaged is picked up by the scheduler; one that still can't be read automatically opens a yellow item for a nurse to read. Texts from unknown numbers are read by rules only: emergencies and crises always get the neutral safety message, anything else gets one short reply a day that names no program, and nothing goes to the queue. A green message sent outside a check-in opens a green FYI item, so "your nurse will read your message" is true.
 
 ## Privacy
 

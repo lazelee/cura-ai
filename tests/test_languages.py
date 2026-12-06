@@ -72,7 +72,7 @@ def test_accents_fold_only_on_latin_letters():
 
 
 def test_traditional_chinese_maps_to_simplified():
-    assert normalize("我發燒了，頭很痛") == "我发烧了，头很痛"
+    assert normalize("我發燒了，頭很痛") == "我发烧了,头很痛"      # NFKC also makes the full-width comma plain
     assert normalize("吃不下東西") == "吃不下东西"
 
 

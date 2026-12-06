@@ -134,8 +134,10 @@ def test_reprompt_after_text_becomes_the_plain_reprompt_in_neutral_mode(demo):
 
 # --- SMS length -----------------------------------------------------------------------------------
 
-# Over the limit and kept whole, listed for Caleb: French and Spanish need letters outside GSM-7,
-# so they go as UCS-2 (67 characters per part), and these can't fit in 2 parts without dropping content.
+# Over the 2-segment limit and kept whole, listed for Caleb: French and Spanish need letters outside
+# GSM-7, so they go as UCS-2 (67 characters per part), and these can't fit in 2 parts without dropping
+# required content or misspelling words (the brief also requires the "Día" label). Any accented name,
+# such as Lucía, puts every message to her in UCS-2 too. Needs Caleb's decision.
 KNOWN_OVER_LIMIT = {("welcome", "fr"), ("welcome", "es"), ("danger_signs", "fr"), ("danger_signs", "es")}
 
 

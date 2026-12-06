@@ -11,7 +11,11 @@ How matches become tiers:
   negated ("no fever"), yellow for a nurse to check instead. Never ignored.
   A negation only counts inside the same clause: it stops at a comma, period or
   semicolon, and at "but" or "and" in each language ("no fever but heavy bleeding"
-  is red). In Chinese, only 没, 没有, 不 or 无 directly before the phrase negates it.
+  is red). In English, French and Spanish the negation must govern the phrase: it
+  comes right before it, with at most three filler words between ("no fever",
+  "don't have a fever", "pas de fièvre", "no tengo fiebre"). "I'm not ok I'm bleeding
+  heavily" and "no idea why chest pain" stay red. In Chinese, only 没, 没有, 不 or 无
+  directly before the phrase negates it.
 - nurse_call (safety at home): red, with a neutral reply so nothing alarming shows on her phone.
 - review (mood words): yellow.
 """
@@ -33,7 +37,20 @@ RULES_PATH = DATA_DIR / "rules" / "emergency_phrases.json"
 # Languages written with spaces between words use word boundaries; Chinese does not.
 _SPACED = {"en", "fr", "es", "pa", "ar"}
 _WHOLE_WORDS = {"en", "fr", "es"}   # these match whole words at both ends
-_SEP = r"[\s.,!?;:\"'()\[\]\-،؟।。，！？]"
+# A word boundary: space, punctuation, or a Chinese character ("我想kill myself" mixes with no space).
+_SEP = r"[\s.,!?;:\"'()\[\]\-،؟।。，！？\u3000-\u303f\u3400-\u9fff\uff00-\uffef]"
+# On the right, a hyphen does not end a word: "baby is blue-eyed" is not "baby is blue".
+_SEP_RIGHT = r"[\s.,!?;:\"'()\[\]،؟।。，！？\u3000-\u303f\u3400-\u9fff\uff00-\uffef]"
+# Words that may sit between a negation and the phrase it negates ("no signs of fever").
+_NEGATION_FILLERS = {
+    "en": ("have", "has", "had", "having", "got", "a", "an", "any", "the", "much", "more", "really", "been",
+           "signs", "sign", "symptoms", "of"),
+    "fr": ("de", "d'", "du", "des", "la", "le", "les", "l'", "un", "une", "ai", "a", "as", "eu", "avoir", "plus",
+           "trop", "vraiment", "signe", "signes"),
+    "es": ("de", "del", "la", "el", "los", "las", "un", "una", "tengo", "tiene", "tuve", "tenido", "he", "ha",
+           "hay", "mucho", "mucha", "nada", "más", "signos", "señales"),
+}
+_DIRECT_NEGATION = set(_NEGATION_FILLERS)
 
 
 @dataclass(frozen=True)
@@ -79,7 +96,7 @@ _CLAUSE_BREAK = re.compile(
 def _compile_pattern(regex: str, language: str) -> re.Pattern:
     """A hand-written regex over normalized text, with word boundaries for spaced languages."""
     if language in _SPACED:
-        return re.compile(rf"(?:^|(?<={_SEP})){regex}(?=$|{_SEP})")
+        return re.compile(rf"(?:^|(?<={_SEP})){regex}(?=$|{_SEP_RIGHT})")
     return re.compile(regex)
 
 
@@ -101,7 +118,7 @@ def load_rules(path: Path = RULES_PATH) -> tuple[dict, list[_Pattern]]:
                     if language == "ar":
                         prefix += "(?:و|ف)?(?:ب|ل|ك)?"  # common Arabic proclitics
                     # Short single words need an end boundary too, to avoid matching inside longer words.
-                    suffix = rf"(?=$|{_SEP})" if (" " not in norm and len(norm) <= 4) or language in _WHOLE_WORDS else ""
+                    suffix = rf"(?=$|{_SEP_RIGHT})" if (" " not in norm and len(norm) <= 4) or language in _WHOLE_WORDS else ""
                     regex = re.compile(prefix + body + suffix)
                 else:
                     regex = re.compile(body)
@@ -127,11 +144,34 @@ def _clause_after(text: str, end: int) -> str:
     return after[:m.start()] if m else after
 
 
+def _is_cue(word: str, cues: list[str]) -> bool:
+    # French elision: the cue "n'" matches "n'ai", "n'est".
+    return any(word.startswith(c) if c.endswith("'") else word == c for c in cues)
+
+
+@lru_cache(maxsize=1)
+def _fillers() -> dict[str, set[str]]:
+    return {lang: {normalize(w) for w in words} for lang, words in _NEGATION_FILLERS.items()}
+
+
 def _is_negated(text: str, start: int, end: int, language: str, cues: dict[str, list[str]]) -> bool:
     """Look for a negation word near the match, outside it, and in the same clause."""
     if language == "zh":
         before = text[:start]
         return any(before.endswith(c) for c in cues.get("zh", []))
+    if language in _DIRECT_NEGATION:
+        # The negation must govern the phrase: walk back over at most 3 filler words.
+        words = [w.strip(".,!?;:\"()") for w in _clause_before(text, start).split()]
+        fillers = _fillers()[language]
+        skipped = 0
+        for word in reversed(words):
+            if _is_cue(word, cues.get(language, [])):
+                return True
+            if word in fillers and skipped < 3:
+                skipped += 1
+                continue
+            return False
+        return False
     words_before = _clause_before(text, start).split()[-3:]
     # Punjabi puts ਨਹੀਂ after the verb.
     words_after = _clause_after(text, end).split()[:3] if language == "pa" else []

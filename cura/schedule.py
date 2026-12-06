@@ -112,6 +112,10 @@ def rebuild_future_plan(conn: sqlite3.Connection, mother: sqlite3.Row) -> int:
             "DELETE FROM checkins WHERE mother_id = ? AND status = 'scheduled' AND kind != 'welcome'",
             (mother["id"],),
         )
+        if mother["safe_to_text"] == "neutral":
+            # Switched to neutral mode mid-check-in: stop asking health questions at once.
+            conn.execute("UPDATE checkins SET status = 'cancelled' WHERE mother_id = ? AND status = 'active' "
+                         "AND kind NOT IN ('neutral', 'welcome')", (mother["id"],))
     return build_plan(conn, mother)
 
 
@@ -135,8 +139,16 @@ def step_prompt(checkin: sqlite3.Row, step: str, language: str, first_name: str)
 
 
 def send_step(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqlite3.Row,
-              prefix_key: str | None = None) -> int:
-    """Ask the check-in's current question. Neutral wording is applied by gateway.send_text."""
+              prefix_key: str | None = None) -> int | None:
+    """Ask the check-in's current question. Neutral wording is applied by gateway.send_text.
+
+    If she was switched to neutral mode during a health check-in, the check-in is cancelled
+    instead: no health question is ever sent to a neutral-mode phone.
+    """
+    if mother["safe_to_text"] == "neutral" and checkin["kind"] not in ("neutral", "welcome"):
+        conn.execute("UPDATE checkins SET status = 'cancelled' WHERE id = ?", (checkin["id"],))
+        audit.record(conn, "system", "checkin_cancelled_neutral_mode", mother["id"], "checkins", checkin["id"])
+        return None
     step = STEPS[checkin["kind"]][checkin["current_step"]]
     if step == "mood_1" and prefix_key is None:   # first time only, not on a re-ask
         gateway.send_template(conn, mother, "mood_intro", checkin["id"])

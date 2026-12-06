@@ -37,8 +37,16 @@ SUBSCALE = {1: "GAD-2", 2: "GAD-2", 3: "PHQ-2", 4: "PHQ-2", 5: "PHQ-9 item 9"}
 # Words accepted as option 1 ("Not at all"), whole reply only, at every mood step.
 _NOT_AT_ALL = ("not at all", "never", "no", "none", "pas du tout", "jamais", "non", "para nada", "nunca",
                "完全没有", "从来没有", "没有", "一点也没有")
-# At the item-9 step only: these mean option 2 or higher, so they count as option 2.
-_ITEM9_SOME = ("sometimes", "some days", "often", "a veces", "parfois", "souvent", "有时", "有時")
+# At the item-9 step only: these mean option 2 or higher, so they count as option 2 (any
+# answer other than "Not at all" is a crisis). The first eight are from the brief; the rest
+# are plain "yes" and frequency words added after the independent review, so a "yes" to the
+# self-harm question never waits for the model. CLINICAL: for the clinical reviewer to confirm.
+_ITEM9_SOME = ("sometimes", "some days", "often", "a veces", "parfois", "souvent", "有时", "有時",
+               "yes", "yeah", "yep", "sí", "si", "oui", "是", "是的", "有", "有的",
+               "every day", "everyday", "all the time", "most days", "most of the time",
+               "a menudo", "siempre", "todos los días", "casi todos los días",
+               "tous les jours", "tout le temps", "presque tous les jours",
+               "有时候", "偶尔", "经常", "常常", "每天", "总是")
 _PUNCT = " .,!?;:¡¿。，！？、"
 
 

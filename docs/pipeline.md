@@ -40,14 +40,16 @@ The strictest applicable message wins.
 
 | Signal | Tier | Reply to her |
 |---|---|---|
-| Baby emergency phrase ("my baby isn't breathing"), or Granite says red with a baby-emergency need | Red | "Call 911 now" |
+| Baby emergency phrase ("my baby isn't breathing"), or Granite reports a baby emergency and quotes her words | Red | "Call 911 now" |
+| Granite reports a baby emergency without quoting her words | Red | "Your nurse will call you" |
 | Crisis phrase (self-harm, harming the baby) in any phrase-list language, even if negated | Red | 9-8-8 crisis message |
-| Self-harm question answered anything but "not at all" | Red | 9-8-8 crisis message |
+| Self-harm question answered anything but "not at all" (a number 2-4, or words such as "sometimes", "yes" or "a veces") | Red | 9-8-8 crisis message |
 | Granite reports a self-harm or harm-to-baby need | Red | 9-8-8 crisis message |
 | Danger-sign number or phrase | Red | Emergency message |
 | Granite says red with a danger-sign need, confident and quoting her words | Red | Emergency message |
+| Granite says green but reports a danger sign | Yellow | "Your nurse will read your message" |
 | Granite says red otherwise | Red | "Your nurse will call you" |
-| Danger-sign phrase that is negated ("no fever") | Yellow | "Your nurse will read your message" |
+| Danger-sign phrase that is negated ("no fever", "je n'ai pas de fièvre"): the negation must govern the phrase, in the same clause | Yellow | "Your nurse will read your message" |
 | Safety at home ("he hits me"), from a phrase or from Granite | Red | Neutral "your nurse will read your message" |
 | PHQ-2 or GAD-2 score of 3 or more (placeholder) | Red | "Your nurse will call you" at the end of the check-in |
 | PHQ-2 or GAD-2 score of exactly 2 (placeholder) | Yellow | "Your nurse will read your message" |

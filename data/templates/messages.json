@@ -31,8 +31,8 @@
     },
     "welcome_neutral": {
       "en": "Hi {name}, this is {program}. We will send you short check-in texts. Reply STOP to end. In an emergency, call 911.",
-      "fr": "Bonjour {name}, ici {program}. Nous vous enverrons de courts messages de suivi. Répondez STOP pour ne plus en recevoir. En cas d'urgence, composez le 911.",
-      "es": "Hola {name}, le escribe {program}. Le enviaremos mensajes cortos de seguimiento. Responda STOP para terminar. En una emergencia, llame al 911.",
+      "fr": "Bonjour {name}, ici {program}. Vous recevrez de courts messages de suivi. Répondez STOP pour arrêter. Urgence : composez le 911.",
+      "es": "Hola {name}, le escribe {program}. Recibirá mensajes cortos de seguimiento. Responda STOP para terminar. Emergencias: llame al 911.",
       "zh": "{name}您好，这里是{program}。我们会给您发送简短的问候短信。回复 STOP 即可停止。紧急情况请拨打 911。"
     },
     "danger_signs": {
@@ -55,7 +55,7 @@
     },
     "thanks": {
       "en": "Thank you, {name}. We'll check in again soon. You can text us any time. In an emergency, call 911.",
-      "fr": "Merci, {name}. Nous reprendrons contact bientôt. Vous pouvez nous écrire à tout moment. En cas d'urgence, composez le 911.",
+      "fr": "Merci, {name}. Nous reprendrons contact bientôt. Écrivez-nous quand vous voulez. Urgence : composez le 911.",
       "es": "Gracias, {name}. Volveremos a escribirle pronto. Puede escribirnos en cualquier momento. En una emergencia, llame al 911.",
       "zh": "谢谢您，{name}。我们很快会再联系您。您可以随时给我们发短信。紧急情况请拨打 911。"
     },
@@ -66,15 +66,15 @@
       "zh": "抱歉，我们没有看懂。请回复列表中的数字。您也可以用自己的话写给我们。"
     },
     "reprompt_after_text": {
-      "en": "Thank you, your nurse can read your message. To finish this check-in, please reply with a number from the list.",
-      "fr": "Merci, votre infirmière peut lire votre message. Pour terminer ce suivi, répondez avec un numéro de la liste.",
-      "es": "Gracias, su enfermera puede leer su mensaje. Para terminar este seguimiento, responda con un número de la lista.",
-      "zh": "谢谢，您的护士可以看到您的留言。要完成这次问候，请回复列表中的数字。"
+      "en": "Thank you for your message. To finish this check-in, please reply with a number from the list.",
+      "fr": "Merci pour votre message. Pour terminer ce suivi, répondez avec un numéro de la liste.",
+      "es": "Gracias por su mensaje. Para terminar este seguimiento, responda con un número de la lista.",
+      "zh": "谢谢您的留言。要完成这次问候，请回复列表中的数字。"
     },
     "reminder": {
       "en": "Hi {name}, just checking in. When you have a moment, please answer our last question. Reply STOP to end check-ins.",
-      "fr": "Bonjour {name}, petit message de suivi. Quand vous aurez un moment, répondez à notre dernière question. Répondez STOP pour ne plus recevoir de messages.",
-      "es": "Hola {name}, solo para saber de usted. Cuando tenga un momento, responda a nuestra pregunta anterior. Responda STOP para terminar los mensajes.",
+      "fr": "Bonjour {name}, quand vous pourrez, merci de répondre à notre dernière question. Répondez STOP pour arrêter.",
+      "es": "Hola {name}, cuando pueda, responda a nuestra última pregunta. Responda STOP para terminar.",
       "zh": "{name}您好，问候一下。有空时请回复我们上一个问题。回复 STOP 可停止问候。"
     },
     "emergency": {

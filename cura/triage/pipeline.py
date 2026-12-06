@@ -63,9 +63,14 @@ class TriageOutcome:
 def model_action(out: ClassifierOutput, min_confidence: float) -> tuple[str, list[str], list[str]]:
     """Turn validated model output into (model tier, fixed messages, evidence notes).
 
-    The model chooses among fixed messages only. Rules for each row are in the brief's table:
-    a self-harm or harm-to-baby need is always crisis; a baby emergency needs a quoted
-    sentence; "go to emergency" needs red, enough confidence and a quoted sentence.
+    The model chooses among fixed messages only. Each need is read on its own, so
+    several can apply at once (a self-harm need and a danger sign send both messages):
+    - self-harm or harm-to-baby: always crisis, red;
+    - baby emergency: the 911 baby message if her words are quoted, else "your nurse will call you";
+    - a danger sign with tier red: "go to emergency" if confident and quoted, else "your nurse will call you";
+    - a danger sign with tier green is inconsistent output: at least yellow, for a nurse to read;
+    - safety at home: the neutral nurse-call reply, at least yellow;
+    - any other red: "your nurse will call you".
     """
     needs = set(out.needs)
     has_quote = bool(out.evidence)
@@ -81,18 +86,22 @@ def model_action(out: ClassifierOutput, min_confidence: float) -> tuple[str, lis
         else:
             actions.append("nurse_will_call")
             notes.append("Model reported a baby emergency without quoting her words; nurse to call")
-    if tier == RED and not actions:
-        if needs & DANGER_SIGN_NEEDS:
-            if confident and has_quote:
-                actions.append("emergency")
-            else:
-                actions.append("nurse_will_call")
-                why = "low confidence" if not confident else "no quote from her reply"
-                notes.append(f"Model reported a danger sign ({why}); nurse to call, no emergency message on a guess")
-        elif "safety_at_home" in needs:
-            actions.append("nurse_call")
+    danger = needs & DANGER_SIGN_NEEDS
+    if danger and out.tier == RED:
+        if confident and has_quote:
+            actions.append("emergency")
         else:
             actions.append("nurse_will_call")
+            why = "low confidence" if not confident else "no quote from her reply"
+            notes.append(f"Model reported a danger sign ({why}); nurse to call, no emergency message on a guess")
+    elif danger and out.tier == GREEN:
+        tier = highest(tier, YELLOW)
+        notes.append("Model said green but reported a danger sign; nurse to read")
+    if "safety_at_home" in needs:
+        tier = highest(tier, YELLOW)
+        actions.append("nurse_call")
+    if tier == RED and not actions:
+        actions.append("nurse_will_call")
     return tier, actions, notes
 
 
@@ -162,9 +171,13 @@ def triage_message(
     # The mood screen, scored by code
     screen_tier, screen, screen_evidence, screen_actions = GREEN, None, [], []
     if structured and structured.mood_item and checkin_id is not None:
+        # A newer answer to the same item wins; an older one recovered later never overwrites it.
         conn.execute(
-            "INSERT OR REPLACE INTO screen_answers (mother_id, checkin_id, instrument, item, option, score, "
-            "message_id, answered_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO screen_answers (mother_id, checkin_id, instrument, item, option, score, "
+            "message_id, answered_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (checkin_id, instrument, item) DO UPDATE SET option = excluded.option, "
+            "score = excluded.score, message_id = excluded.message_id, answered_at = excluded.answered_at "
+            "WHERE excluded.message_id > screen_answers.message_id",
             (mother["id"], checkin_id, phq.INSTRUMENT, structured.mood_item, structured.mood_option,
              phq.score_option(structured.mood_option), message_id, clock.iso(clock.now(conn))))
         result = phq.evaluate(_screen_answers(conn, checkin_id))

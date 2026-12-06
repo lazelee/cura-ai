@@ -93,6 +93,12 @@ def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
                 if e not in evidence:
                     evidence.append(e)
         actions = [r["safety_action"] for r in results if r["safety_action"]]
+        # Green messages in her own words since the item opened: she may have been told a nurse
+        # will read them, so they are shown here too (a green item already shows them).
+        also = [] if row["tier"] == GREEN else [r["body"] for r in conn.execute(
+            "SELECT msg.body FROM triage_results t JOIN messages msg ON msg.id = t.message_id "
+            "WHERE t.mother_id = ? AND t.final_tier = 'green' AND t.model_name IS NOT NULL AND t.created_at >= ? "
+            "ORDER BY t.id", (row["mother_id"], row["opened_at"])).fetchall()]
         items.append({
             "item_id": row["id"],
             "mother_id": row["mother_id"],
@@ -106,6 +112,7 @@ def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
             "model_name": latest["model_name"] if latest else None,
             "evidence": evidence,
             "safety_action": strictest(*actions),
+            "also_wrote": also,
         })
     # Most urgent tier first; within a tier, the strictest fixed message (tiers.ACTIONS); then longest waiting.
     items.sort(key=lambda i: (-rank(i["tier"]), -action_rank(i["safety_action"]), i["waiting_since"]))
@@ -120,9 +127,13 @@ def _display_reply(row: sqlite3.Row) -> str:
     step = row["step_key"] or ""
     if step.startswith("mood_"):
         item = int(step.split("_")[1])
-        option = parse_single_option(row["body"], range(1, 5)) or phq.parse_word(item, row["body"])
+        number = parse_single_option(row["body"], range(1, 5))
+        option = number or phq.parse_word(item, row["body"])
         if option is not None:
             label = phq.load_wording().options("en")[option - 1]
+            if number is None:   # answered in words: show her words and how they were read
+                more = " or more" if item == phq.ITEM9 and option == 2 else ""
+                return f'Mood question {item} ({phq.SUBSCALE[item]}): "{row["body"].strip()}" (read as {label}{more})'
             return f"Mood question {item} ({phq.SUBSCALE[item]}): {label}"
     if step == "danger_signs" and row["body"].strip()[:1].isdigit():
         return f"Danger-sign question: answered {row['body'].strip()}"
