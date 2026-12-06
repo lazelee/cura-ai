@@ -226,6 +226,31 @@ def _fever_value(value: float, marked: bool, spec: dict) -> bool:
     return spec["fahrenheit_at_least"] <= value <= spec["fahrenheit_at_most"]
 
 
+def _words(words: list[str]) -> re.Pattern:
+    """Latin words match whole words; Chinese ones anywhere."""
+    return re.compile("|".join(w if not w[0].isascii() else r"(?<![\w'])(?:" + w + r")(?![\w'])" for w in words))
+
+
+def _not_body_temperature(text: str, start: int, end: int, decimal: bool, spec: dict) -> bool:
+    """Weather ("38 degrees outside", "今天38度，太热了") or a price ("38,50$"), not a fever.
+
+    A weather word counts in the number's clause. A heat word counts only for a whole number, in the
+    number's clause or the one before or after it: "38.5" is a body temperature even if she feels hot."""
+    if spec.get("currency_after") and re.match(spec["currency_after"], text[end:end + 12]):
+        return True
+    clause = _clause_before(text, start) + " " + _clause_after(text, end)
+    if spec.get("weather_words") and _words(spec["weather_words"]).search(clause):
+        return True
+    if not decimal and spec.get("heat_words"):
+        a, b = _next_clause(text, end)
+        before = text[:start]
+        breaks = list(_CLAUSE_BREAK.finditer(before))
+        previous = before[breaks[-2].end() if len(breaks) > 1 else 0:breaks[-1].start()] if breaks else ""
+        if _words(spec["heat_words"]).search(" ".join((previous, clause, text[a:b]))):
+            return True
+    return False
+
+
 def numeric_fevers(text: str, spec: dict) -> list[tuple[int, int, str]]:
     """(start, end, matched) for each temperature at or above the fever threshold in normalized text."""
     degree = re.compile(r"\s?(?:" + "|".join(spec["degree_words"]) + r")(?![a-z])")
@@ -241,17 +266,20 @@ def numeric_fevers(text: str, spec: dict) -> list[tuple[int, int, str]]:
         value = float(m.group(1) + ("." + m.group(2) if m.group(2) else ""))
         if _fever_value(value, marked, spec):
             end = m.end() + (degree.match(after).end() if marked else 0)
-            found.append((m.start(), end, text[m.start():end]))
+            found.append((m.start(), end, text[m.start():end], bool(m.group(2)), m.end()))
     for m in _DIGIT_DU.finditer(text):               # "38度", "38度9", "39.2度"
         decimal = m.group(2) or m.group(3)
         value = float(m.group(1) + ("." + decimal if decimal else ""))
         if _fever_value(value, True, spec):
-            found.append((m.start(), m.end(), m.group(0)))
+            found.append((m.start(), m.end(), m.group(0), bool(decimal), m.end()))
     for m in _ZH_TEMP.finditer(text):                # "三十八度五", "三十九度"
         decimal = m.group(2) or m.group(3)
         value = _zh_number(m.group(1)) + (_ZH_DIGITS[decimal] / 10 if decimal else 0)
         if _fever_value(value, True, spec):
-            found.append((m.start(), m.end(), m.group(0)))
+            found.append((m.start(), m.end(), m.group(0), bool(decimal), m.end()))
+    # the number itself ends at number_end: a currency sign may follow it ("38,50$")
+    found = [(a, b, t) for a, b, t, decimal, number_end in found
+             if not _not_body_temperature(text, a, number_end if t[-1].isdigit() else b, decimal, spec)]
     unique = []
     for hit in sorted(found, key=lambda h: (h[0], -h[1])):   # one hit per temperature
         if not any(a <= hit[0] < b for a, b, _ in unique):

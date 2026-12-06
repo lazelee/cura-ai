@@ -839,7 +839,7 @@
     ]
   },
   "numeric_fever": {
-    "note": "# CLINICAL: thresholds for review. A temperature at or above 38.0 C, or 100.4 F, written with a decimal (38.3, 38,4, 101.2) or a degree word (38 degrees, 38°, 38度, 三十八度五), sends the emergency message, for her or for the baby. A number without either (38 hrs, 38 jours, 38天) never counts. A resolved fever (see fever.resolved_cues) counts as negated.",
+    "note": "# CLINICAL: thresholds for review. A temperature at or above 38.0 C, or 100.4 F, written with a decimal (38.3, 38,4, 101.2) or a degree word (38 degrees, 38°, 38度, 三十八度五), sends the emergency message, for her or for the baby. A number without either (38 hrs, 38 jours, 38天) never counts. A resolved fever (see fever.resolved_cues) counts as negated. Not a body temperature: weather or a price (round 5). A weather word in the number's clause (weather_words) means weather. A heat word (heat_words) means weather only for a whole number (38 degrees, 38度), in the same clause or the next one: a decimal (38.5) is how a body temperature is written, and a feverish mother may say she feels hot. A currency sign right after the number (38,50$) means a price.",
     "celsius_at_least": 38.0,
     "celsius_at_most": 43.0,
     "fahrenheit_at_least": 100.4,
@@ -894,7 +894,34 @@
       "斤",
       "公斤",
       "克"
-    ]
+    ],
+    "weather_words": [
+      "outside",
+      "outdoors",
+      "weather",
+      "humidex",
+      "heat ?wave",
+      "heat (?:warning|advisory|alert)",
+      "forecast",
+      "dehors",
+      "canicule",
+      "meteo",
+      "afuera",
+      "clima",
+      "ola de calor",
+      "天气",
+      "气温",
+      "外面",
+      "室外"
+    ],
+    "heat_words": [
+      "heat",
+      "calor",
+      "太热",
+      "热死",
+      "天热"
+    ],
+    "currency_after": "\\d*\\s?(?:[$€£¥￥元块]|dollars?|euros?|pesos?)"
   },
   "reassurance_words": {
     "en": [

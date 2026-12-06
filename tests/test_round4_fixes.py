@@ -792,3 +792,19 @@ def test_r5_3_numbers_still_send_the_emergency_message(demo, text):
 def test_r5_3_a_temperature_at_a_mood_question_is_triaged_not_skipped():
     from cura.conversation import _parse as parse
     assert parse("mood_1", "38.5") == (None, False)
+
+
+# --- Round 5, item 4: weather and prices don't count as fevers ---------------------------------------------
+
+@pytest.mark.parametrize("text", ["it's 38 degrees outside", "今天38度，太热了", "humidex 40 degrees", "38,50$",
+                                  "38.50 $", "il fait 38 degrés dehors", "hace calor, 38 grados",
+                                  "天气预报说明天39度", "39 degrees, feel the heat", "38 degrees. heat wave"])
+def test_r5_4_weather_and_prices_are_not_fevers(text):
+    assert apply_rules(text).hits == []
+
+
+@pytest.mark.parametrize("text", ["I have 38.5", "Tengo 38.5 y siento mucho calor", "temp 38.2, the heat in here is awful",
+                                  "tengo 39 grados de temperatura", "38度5", "temp 101F", "J'ai 38,4 depuis hier",
+                                  "我发烧38度，太热了"])
+def test_r5_4_body_temperatures_still_send_the_emergency_message(text):
+    assert apply_rules(text).actions == ["emergency"]
