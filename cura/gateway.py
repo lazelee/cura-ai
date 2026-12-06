@@ -46,9 +46,36 @@ def _without_marks(text: str) -> str:
     return " ".join("".join(kept).split())
 
 
+# Courtesy words around a stop word: "STOP please", "ARRET merci", "退订，谢谢", "please stop".
+_COURTESY = sorted({_without_marks(normalize(w)) for w in (
+    "please", "pls", "plz", "thanks", "thank you", "thanks so much", "thank you so much", "thx", "ty",
+    "merci", "merci beaucoup", "svp", "s'il vous plaît", "s'il vous plait",
+    "por favor", "gracias", "muchas gracias", "谢谢", "謝謝", "多谢", "请")}, key=len, reverse=True)
+
+
+def _is_cjk_word(word: str) -> bool:
+    return all("\u3400" <= ch <= "\u9fff" for ch in word)
+
+
+def _without_courtesy(text: str) -> str:
+    """Courtesy words removed from both ends, as many as there are. Nothing else is removed:
+    "stop please I'm scared" keeps its last words and is not a plain stop."""
+    changed = True
+    while changed and text:
+        changed = False
+        for w in _COURTESY:
+            joined = "" if _is_cjk_word(w) else " "
+            if text.endswith(joined + w) and len(text) > len(w):
+                text, changed = text[:-len(w)].rstrip(), True
+            elif text.startswith(w + joined) and len(text) > len(w):
+                text, changed = text[len(w):].lstrip(), True
+    return text
+
+
 def is_stop(body: str) -> bool:
-    """The whole message is a stop word, once punctuation and emoji are set aside."""
-    return _without_marks(normalize(body)) in STOP_WORDS
+    """The whole message is a stop word, once punctuation, emoji and courtesy words are set aside."""
+    text = _without_marks(normalize(body))
+    return text in STOP_WORDS or _without_courtesy(text) in STOP_WORDS
 
 
 # An explicit request to stop, inside a sentence. Matched on normalized text (accents folded,

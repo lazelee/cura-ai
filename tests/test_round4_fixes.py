@@ -334,3 +334,23 @@ def test_a4_a_decimal_point_is_not_a_clause_break():
 
 def test_a4_hero_texts_still_match_no_rule():
     assert apply_rules(scenarios.LUCIA_TEXT).hits == [] and apply_rules(scenarios.CAMILLE_TEXT).hits == []
+
+
+# --- A5: STOP with a courtesy word ----------------------------------------------------------------------
+
+from cura import gateway  # noqa: E402
+
+
+@pytest.mark.parametrize("text", ["STOP please", "Stop thanks", "ARRET merci", "退订，谢谢", "STOP por favor…",
+                                  "please stop", "Stop, gracias!", "STOP 🙏 thank you", "退订谢谢"])
+def test_a5_stop_with_a_courtesy_word_is_a_stop(demo, text):
+    assert gateway.is_stop(text)
+    mid = scenarios.SARAH
+    gateway.receive(demo, scenarios.phone_of(demo, mid), text)
+    assert demo.execute("SELECT status FROM mothers WHERE id = ?", (mid,)).fetchone()[0] == "stopped"
+
+
+@pytest.mark.parametrize("text", ["stop please I'm scared", "please", "thanks", "I can't stop bleeding please",
+                                  "stop the bleeding please"])
+def test_a5_these_are_not_plain_stops(text):
+    assert not gateway.is_stop(text)
