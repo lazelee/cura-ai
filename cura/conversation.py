@@ -423,7 +423,10 @@ def recover_pending(conn: sqlite3.Connection, message: sqlite3.Row, classifier=N
     checkin = (conn.execute("SELECT * FROM checkins WHERE id = ?", (checkin_id,)).fetchone()
                if checkin_id else None)
     question = _question_text(mother, checkin, step) if mother["status"] != "stopped" else AFTER_STOP_QUESTION
-    verdict = run_models(body, question, mother["language"], classifier) if structured is None else None
+    verdict = None
+    if structured is None:
+        _send_rules_first(conn, mother, message["id"], body, checkin_id)   # not twice if sent before the crash
+        verdict = run_models(body, question, mother["language"], classifier)
     with transaction(conn):
         outcome = triage_message(conn, mother, message["id"], body, question=question,
                                  checkin_id=checkin_id, structured=structured, verdict=verdict)

@@ -69,6 +69,43 @@ def test_f1_rules_first_also_for_a_mother_who_stopped(demo):
     assert _keys(demo, mid).count("crisis") == 1
 
 
+def test_f1_a_crash_after_the_rule_message_never_sends_it_twice(demo, monkeypatch):
+    from cura import conversation, schedule
+    mid = _at_danger_signs(demo)
+
+    def crash(*a, **k):
+        raise RuntimeError("power cut")
+
+    monkeypatch.setattr(conversation, "run_models", crash)
+    with pytest.raises(RuntimeError):
+        _send(demo, mid, "I can't stop bleeding")
+    assert _keys(demo, mid)[-1] == "emergency"                      # out before the crash
+    monkeypatch.undo()
+    clock.advance(demo, minutes=6)
+    assert schedule.tick(demo)["recovered"] == 1
+    assert _keys(demo, mid).count("emergency") == 1
+
+
+def test_f1_the_sweep_also_sends_the_rule_message_before_the_model(demo, monkeypatch):
+    from cura import conversation, schedule
+    mid = _at_danger_signs(demo)
+
+    def crash(*a, **k):
+        raise RuntimeError("power cut")
+
+    monkeypatch.setattr(conversation, "_send_rules_first", crash)
+    with pytest.raises(RuntimeError):
+        _send(demo, mid, "I can't stop bleeding")
+    assert "emergency" not in _keys(demo, mid)
+    monkeypatch.undo()
+    spy = Fake("green")
+    spy.conn, spy.mother_id = demo, mid
+    clock.advance(demo, minutes=6)
+    schedule.tick(demo, classifier=spy)
+    assert spy.outbound_when_called[-1] == "emergency"
+    assert _keys(demo, mid).count("emergency") == 1
+
+
 # --- F2: abuse disclosures stay discreet ------------------------------------------------------------
 
 def test_f2_abuse_plus_suicidal_thoughts_gets_neutral_9_8_8_and_a_neutral_close(demo):
