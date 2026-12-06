@@ -6,6 +6,8 @@ second provider on standby); nothing else in the pipeline changes.
 
 Rules this module enforces:
 - outbound messages are always approved templates (never AI-written);
+- a mother in neutral mode (her phone isn't safe for health texts) only ever gets
+  neutral templates, including neutral versions of every safety message;
 - STOP, in any pilot language, ends check-ins at once;
 - logs and the audit trail record references, never message content.
 """
@@ -39,9 +41,48 @@ def _store(conn: sqlite3.Connection, mother_id: str, direction: str, body: str, 
     return int(cur.lastrowid)
 
 
+# Neutral mode. These are the only templates a neutral mother can receive.
+NEUTRAL_ALLOWED = frozenset({
+    "welcome_neutral", "neutral_checkin", "neutral_ok", "neutral_call", "reminder", "reprompt", "stop_confirm",
+    "stopped_neutral", "emergency_neutral", "crisis_neutral", "baby_emergency_neutral",
+})
+NEUTRAL_MAP = {
+    "welcome": "welcome_neutral", "stopped": "stopped_neutral",
+    "emergency": "emergency_neutral", "crisis": "crisis_neutral", "baby_emergency": "baby_emergency_neutral",
+    "nurse_will_call": "neutral_call", "ack_review": "neutral_ok", "thanks": "neutral_ok",
+    "reprompt_after_text": "reprompt",
+}
+
+
+class NeutralModeError(ValueError):
+    """A non-neutral template was about to reach a mother in neutral mode."""
+
+
+def _neutral_key(key: str) -> str:
+    mapped = NEUTRAL_MAP.get(key, key)
+    if mapped not in NEUTRAL_ALLOWED:
+        raise NeutralModeError(f"template {key!r} must never be sent in neutral mode")
+    return mapped
+
+
 def send_text(conn: sqlite3.Connection, mother: sqlite3.Row, body: str, template_key: str,
-              checkin_id: int | None = None, step_key: str | None = None) -> int:
-    """Send pre-rendered approved text (used for EPDS items, whose wording is licensed)."""
+              checkin_id: int | None = None, step_key: str | None = None, prefix_key: str | None = None) -> int:
+    """Send approved text. Every outbound message goes through here.
+
+    `body` is pre-rendered (questions, or screen items whose wording comes from the
+    official file). `prefix_key` is a template shown before it ("Sorry, we didn't
+    understand"). For a neutral mother, keys are mapped to neutral versions and
+    anything else is refused.
+    """
+    language = mother["language"]
+    if mother["safe_to_text"] == "neutral":
+        neutral = _neutral_key(template_key)
+        if neutral != template_key:
+            body, template_key = templates.render(neutral, language, name=mother["first_name"]), neutral
+        if prefix_key:
+            prefix_key = _neutral_key(prefix_key)
+    if prefix_key:
+        body = templates.render(prefix_key, language) + "\n\n" + body
     with transaction(conn):
         message_id = _store(conn, mother["id"], "out", body, mother["language"], "sent",
                             checkin_id, template_key, step_key)

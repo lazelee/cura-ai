@@ -136,16 +136,12 @@ def step_prompt(checkin: sqlite3.Row, step: str, language: str, first_name: str)
     return key, templates.render(key, language, name=first_name, label=checkin["label"])
 
 
-def send_step(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqlite3.Row, prefix: str = "") -> int:
+def send_step(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqlite3.Row,
+              prefix_key: str | None = None) -> int:
+    """Ask the check-in's current question. Neutral wording is applied by gateway.send_text."""
     step = STEPS[checkin["kind"]][checkin["current_step"]]
-    if step == "welcome" and mother["safe_to_text"] == "neutral":
-        key, body = "welcome_neutral", templates.render("welcome_neutral", mother["language"],
-                                                         name=mother["first_name"])
-    else:
-        key, body = step_prompt(checkin, step, mother["language"], mother["first_name"])
-    if prefix:
-        body = prefix + "\n\n" + body
-    message_id = gateway.send_text(conn, mother, body, key, checkin["id"], step)
+    key, body = step_prompt(checkin, step, mother["language"], mother["first_name"])
+    message_id = gateway.send_text(conn, mother, body, key, checkin["id"], step, prefix_key=prefix_key)
     conn.execute("UPDATE checkins SET last_prompt_at = ? WHERE id = ?",
                  (clock.iso(clock.now(conn)), checkin["id"]))
     return message_id

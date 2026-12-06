@@ -77,6 +77,8 @@ class Settings:
     ai_mode: str = field(default_factory=lambda: _env("CURA_AI_MODE", "offline").strip().lower())
     ollama_url: str = field(default_factory=lambda: _env("OLLAMA_URL", "http://localhost:11434").rstrip("/"))
     ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL").strip())
+    # Telehealth line named in messages. 811 is Health811 in Ontario; 811 is not available in every province.
+    health_line: str = field(default_factory=lambda: _env("HEALTH_LINE_NUMBER", "811").strip() or "811")
     clinical: ClinicalSettings = field(default_factory=ClinicalSettings)
 
     def __post_init__(self) -> None:

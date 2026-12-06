@@ -26,7 +26,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import timedelta
 
-from . import audit, clock, gateway, templates
+from . import audit, clock, gateway
 from .db import transaction
 from .schedule import STEPS, send_step, step_prompt
 from .tiers import ACTIONS, GREEN, RED, YELLOW, highest
@@ -164,7 +164,7 @@ def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageO
             if outcome.final_tier == RED:
                 _finish(conn, mother, current, ended_early=True)
             else:
-                send_step(conn, mother, current, prefix=templates.render("reprompt_after_text", mother["language"]))
+                send_step(conn, mother, current, prefix_key="reprompt_after_text")
             return
         # An answer to this question: move to the next one, or finish.
         next_step = current["current_step"] + 1
@@ -205,7 +205,7 @@ def handle_inbound(conn: sqlite3.Connection, mother: sqlite3.Row, message_id: in
         # A number that isn't one of the choices: just ask again, kindly.
         with transaction(conn):
             audit.record(conn, "system", "answer_not_understood", mother["id"], "checkins", checkin["id"], step=step)
-            send_step(conn, mother, checkin, prefix=templates.render("reprompt", language))
+            send_step(conn, mother, checkin, prefix_key="reprompt")
             _set_status(conn, message_id, "skipped")
         return None
 

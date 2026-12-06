@@ -1,7 +1,7 @@
 {
   "version": "0.2-draft",
   "status": "Machine-drafted. Needs professional translation, back-translation and clinical review before any real use.",
-  "notes": "Every message to a mother comes from this file. The AI never writes messages to mothers. French and Spanish use formal address (vous, usted) and feminine forms; Chinese uses 您.",
+  "notes": "Every message to a mother comes from this file. The AI never writes messages to mothers. French and Spanish use formal address (vous, usted) and feminine forms; Chinese uses 您. Safety templates (and their neutral variants) may use up to 4 SMS segments; every other template at most 2. Never drop 911, 9-8-8 or the health line number. {health_line} is HEALTH_LINE_NUMBER (811 by default: Health811 in Ontario; 811 is not national).",
   "labels": {
     "day": {
       "en": "Day {n}",
@@ -24,14 +24,14 @@
   },
   "messages": {
     "welcome": {
-      "en": "Hi {name}, this is {program} from {unit}. Your nurse set up short text check-ins for you, from now until your baby turns one. Answer in your own words, in your own language, any time. We will never ask for your health card, money or a password. Reply STOP to end. In an emergency, call 911.",
-      "fr": "Bonjour {name}, ici {program} de {unit}. Votre infirmière a prévu pour vous de courts messages de suivi, d'ici le premier anniversaire de votre bébé. Répondez avec vos propres mots, dans votre langue, à tout moment. Nous ne vous demanderons jamais votre carte santé, de l'argent ou un mot de passe. Répondez STOP pour arrêter. En cas d'urgence, composez le 911.",
-      "es": "Hola {name}, le escribe {program} de {unit}. Su enfermera le preparó mensajes cortos de seguimiento, desde ahora hasta que su bebé cumpla un año. Responda con sus propias palabras, en su idioma, en cualquier momento. Nunca le pediremos su tarjeta de salud, dinero ni contraseñas. Responda STOP para terminar. En una emergencia, llame al 911.",
-      "zh": "{name}您好，这里是{unit}的{program}。您的护士为您安排了简短的短信问候，从现在到宝宝满一岁。您可以随时用自己的话、自己的语言回复。我们绝不会索要您的健康卡、钱款或密码。回复 STOP 即可停止。紧急情况请拨打 911。"
+      "en": "Hi {name}, this is {program} from {unit}. Your nurse set up short text check-ins until your baby turns one. Answer in your own words, any time. Nurses read messages on weekdays. We never ask for your health card, money or a password. Reply STOP to end. In an emergency, call 911.",
+      "fr": "Bonjour {name}, ici {program} de {unit}. Votre infirmière vous enverra de courts messages de suivi jusqu'au 1er anniversaire de votre bébé. Répondez avec vos mots, quand vous voulez. Les infirmières lisent les messages en semaine. Nous ne demandons jamais votre carte santé, d'argent ni de mot de passe. Répondez STOP pour ne plus en recevoir. Urgence : composez le 911.",
+      "es": "Hola {name}, le escribe {program} de {unit}. Su enfermera le preparó mensajes cortos de seguimiento hasta que su bebé cumpla un año. Responda con sus palabras, en cualquier momento. Las enfermeras leen los mensajes de lunes a viernes. Nunca pedimos su tarjeta de salud, dinero ni contraseñas. Responda STOP para terminar. En una emergencia, llame al 911.",
+      "zh": "{name}您好，这里是{unit}的{program}。您的护士为您安排了短信问候，直到宝宝满一岁。可随时用自己的话回复。护士在工作日阅读留言。我们绝不索要健康卡、钱款或密码。回复 STOP 停止。紧急情况请拨打 911。"
     },
     "welcome_neutral": {
       "en": "Hi {name}, this is {program}. We will send you short check-in texts. Reply STOP to end. In an emergency, call 911.",
-      "fr": "Bonjour {name}, ici {program}. Nous vous enverrons de courts messages de suivi. Répondez STOP pour arrêter. En cas d'urgence, composez le 911.",
+      "fr": "Bonjour {name}, ici {program}. Nous vous enverrons de courts messages de suivi. Répondez STOP pour ne plus en recevoir. En cas d'urgence, composez le 911.",
       "es": "Hola {name}, le escribe {program}. Le enviaremos mensajes cortos de seguimiento. Responda STOP para terminar. En una emergencia, llame al 911.",
       "zh": "{name}您好，这里是{program}。我们会给您发送简短的问候短信。回复 STOP 即可停止。紧急情况请拨打 911。"
     },
@@ -73,15 +73,15 @@
     },
     "reminder": {
       "en": "Hi {name}, just checking in. When you have a moment, please answer our last question. Reply STOP to end check-ins.",
-      "fr": "Bonjour {name}, petit message de suivi. Quand vous aurez un moment, répondez à notre dernière question. Répondez STOP pour arrêter les messages.",
-      "es": "Hola {name}, solo para saber de usted. Cuando tenga un momento, responda a nuestra última pregunta. Responda STOP para terminar los mensajes.",
+      "fr": "Bonjour {name}, petit message de suivi. Quand vous aurez un moment, répondez à notre dernière question. Répondez STOP pour ne plus recevoir de messages.",
+      "es": "Hola {name}, solo para saber de usted. Cuando tenga un momento, responda a nuestra pregunta anterior. Responda STOP para terminar los mensajes.",
       "zh": "{name}您好，问候一下。有空时请回复我们上一个问题。回复 STOP 可停止问候。"
     },
     "emergency": {
-      "en": "Please go to the nearest emergency department now, or call 911. Do not wait. We have also alerted your nurse.",
-      "fr": "Allez maintenant au service d'urgence le plus proche, ou composez le 911. N'attendez pas. Nous avons aussi prévenu votre infirmière.",
-      "es": "Vaya ahora mismo a la sala de emergencias más cercana, o llame al 911. No espere. También avisamos a su enfermera.",
-      "zh": "请立即前往最近的急诊室，或拨打 911。不要等待。我们也已通知您的护士。"
+      "en": "Please go to the nearest emergency department now, or call 911. Do not wait. Your nurse will also see this message.",
+      "fr": "Allez maintenant au service d'urgence le plus proche, ou composez le 911. N'attendez pas. Votre infirmière verra aussi ce message.",
+      "es": "Vaya ahora mismo a la sala de emergencias más cercana, o llame al 911. No espere. Su enfermera también verá este mensaje.",
+      "zh": "请立即前往最近的急诊室，或拨打 911。不要等待。您的护士也会看到这条信息。"
     },
     "baby_emergency": {
       "en": "Call 911 now. Put the phone on speaker next to your baby. The 911 operator will tell you what to do. Do not wait for a reply to this text.",
@@ -90,22 +90,22 @@
       "zh": "请立即拨打 911。打开免提，把手机放在宝宝旁边。911 接线员会告诉您该怎么做。不要等待这条短信的回复。请说出您的语言以获得翻译。"
     },
     "crisis": {
-      "en": "Thank you for telling us. You are not alone. Please call or text 9-8-8 now, any time, day or night. If you or your baby are in danger, call 911. Your nurse will call you.",
-      "fr": "Merci de nous l'avoir dit. Vous n'êtes pas seule. Appelez ou textez le 9-8-8 maintenant, à toute heure, jour et nuit. Si vous ou votre bébé êtes en danger, composez le 911. Votre infirmière vous appellera.",
-      "es": "Gracias por decírnoslo. No está sola. Llame o envíe un texto al 9-8-8 ahora, a cualquier hora, de día o de noche. Si usted o su bebé están en peligro, llame al 911. Su enfermera la llamará.",
-      "zh": "谢谢您告诉我们。您并不孤单。请现在拨打或发短信至 9-8-8，全天 24 小时都可以。如果您或宝宝有危险，请拨打 911。您的护士会给您打电话。"
+      "en": "Thank you for telling us. You are not alone. Call or text 9-8-8 any time, day or night. If you or your baby are in danger, call 911. Your nurse will contact you.",
+      "fr": "Merci de nous l'avoir dit. Vous n'êtes pas seule. Appelez ou textez le 9-8-8 à toute heure, jour et nuit. Si vous ou votre bébé êtes en danger, composez le 911. Votre infirmière communiquera avec vous.",
+      "es": "Gracias por decírnoslo. No está sola. Si usted o su bebé están en peligro, llame al 911 y diga su idioma para tener un intérprete. Para hablar con alguien a cualquier hora, llame al 9-8-8 y pida un intérprete, o llame al {health_line}. Su enfermera se comunicará con usted.",
+      "zh": "谢谢您告诉我们。您并不孤单。如果您或宝宝有危险，请拨打 911 并说出您的语言以获得翻译。如需随时找人倾诉，请拨打 9-8-8 并要求翻译，或拨打 {health_line}。您的护士会与您联系。"
     },
     "nurse_will_call": {
-      "en": "Thank you for telling us. Your nurse will call you soon. If it is an emergency, call 911.",
-      "fr": "Merci de nous l'avoir dit. Votre infirmière vous appellera bientôt. En cas d'urgence, composez le 911.",
-      "es": "Gracias por decírnoslo. Su enfermera la llamará pronto. Si es una emergencia, llame al 911.",
-      "zh": "谢谢您告诉我们。您的护士很快会给您打电话。如有紧急情况，请拨打 911。"
+      "en": "Thank you for telling us. Your nurse will call you. If you need help before then, call {health_line} any time, or 911 in an emergency.",
+      "fr": "Merci de nous l'avoir dit. Votre infirmière vous appellera. Si vous avez besoin d'aide d'ici là, appelez le {health_line} à toute heure, ou le 911 en cas d'urgence.",
+      "es": "Gracias por decírnoslo. Su enfermera la llamará. Si necesita ayuda antes, llame al {health_line} a cualquier hora, o al 911 en una emergencia.",
+      "zh": "谢谢您告诉我们。您的护士会给您打电话。在此之前如需帮助，可随时拨打 {health_line}，紧急情况请拨打 911。"
     },
     "ack_review": {
-      "en": "Thank you. Your nurse will read your message. If it is an emergency, call 911.",
-      "fr": "Merci. Votre infirmière lira votre message. En cas d'urgence, composez le 911.",
-      "es": "Gracias. Su enfermera leerá su mensaje. Si es una emergencia, llame al 911.",
-      "zh": "谢谢。您的护士会阅读您的留言。如有紧急情况，请拨打 911。"
+      "en": "Thank you. Your nurse will read your message. If you need help sooner, call {health_line} any time, or 911 in an emergency.",
+      "fr": "Merci. Votre infirmière lira votre message. Si vous avez besoin d'aide avant, appelez le {health_line} à toute heure, ou le 911 en cas d'urgence.",
+      "es": "Gracias. Su enfermera leerá su mensaje. Si necesita ayuda antes, llame al {health_line} a cualquier hora, o al 911 en una emergencia.",
+      "zh": "谢谢。您的护士会阅读您的留言。如需尽快获得帮助，可随时拨打 {health_line}，紧急情况请拨打 911。"
     },
     "stopped": {
       "en": "You will not get any more check-in texts. Your nurse can restart them if you ask. In an emergency, call 911.",
@@ -120,16 +120,54 @@
       "zh": "{name}您好，这里是{program}。一切都好请回复 1，需要我们打电话请回复 2。"
     },
     "neutral_call": {
-      "en": "Thanks. Someone will call you soon.",
-      "fr": "Merci. Quelqu'un vous appellera bientôt.",
-      "es": "Gracias. Alguien la llamará pronto.",
-      "zh": "谢谢。很快会有人给您打电话。"
+      "en": "Thanks. Someone will call you.",
+      "fr": "Merci. Quelqu'un vous appellera.",
+      "es": "Gracias. Alguien la llamará.",
+      "zh": "谢谢。会有人给您打电话。"
     },
     "neutral_ok": {
       "en": "Thanks, {name}.",
       "fr": "Merci, {name}.",
       "es": "Gracias, {name}.",
       "zh": "谢谢，{name}。"
+    },
+    "emergency_neutral": {
+      "en": "Please call 911 now or go to the nearest emergency department. Do not wait.",
+      "fr": "Composez le 911 maintenant ou allez au service d'urgence le plus proche. N'attendez pas.",
+      "es": "Llame al 911 ahora o vaya a la sala de emergencias más cercana. No espere.",
+      "zh": "请立即拨打 911，或前往最近的急诊室。不要等待。"
+    },
+    "baby_emergency_neutral": {
+      "en": "Call 911 now and put the phone on speaker. The 911 operator will tell you what to do.",
+      "fr": "Composez le 911 maintenant et mettez le téléphone en haut-parleur. Le répartiteur du 911 vous dira quoi faire.",
+      "es": "Llame al 911 ahora y ponga el teléfono en altavoz. La operadora del 911 le dirá qué hacer.",
+      "zh": "请立即拨打 911，并打开免提。911 接线员会告诉您该怎么做。"
+    },
+    "crisis_neutral": {
+      "en": "You are not alone. Call or text 9-8-8 any time, day or night. If you are in danger, call 911.",
+      "fr": "Vous n'êtes pas seule. Appelez ou textez le 9-8-8 à toute heure, jour et nuit. Si vous êtes en danger, composez le 911.",
+      "es": "No está sola. Si está en peligro, llame al 911 y diga su idioma. Para hablar con alguien a cualquier hora, llame al 9-8-8 y pida un intérprete.",
+      "zh": "您并不孤单。如果您有危险，请拨打 911 并说出您的语言。如需随时找人倾诉，请拨打 9-8-8 并要求翻译。"
+    },
+    "stopped_neutral": {
+      "en": "You will not get any more texts from us. In an emergency, call 911.",
+      "fr": "Vous ne recevrez plus de messages de notre part. En cas d'urgence, composez le 911.",
+      "es": "No recibirá más mensajes nuestros. En una emergencia, llame al 911.",
+      "zh": "您将不会再收到我们的短信。紧急情况请拨打 911。"
+    },
+    "stop_confirm": {
+      "en": "To stop all check-in texts, reply STOP.",
+      "fr": "Pour arrêter tous les messages de suivi, répondez STOP.",
+      "es": "Para dejar de recibir los mensajes de seguimiento, responda STOP.",
+      "zh": "如需停止所有问候短信，请回复 STOP。"
     }
-  }
+  },
+  "safety_templates": [
+    "emergency",
+    "baby_emergency",
+    "crisis",
+    "emergency_neutral",
+    "baby_emergency_neutral",
+    "crisis_neutral"
+  ]
 }

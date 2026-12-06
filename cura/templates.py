@@ -39,14 +39,40 @@ def localize_label(label: str, language: str) -> str:
     return _load()["labels"][unit][language].format(n=n)
 
 
+def safety_keys() -> set[str]:
+    return set(_load().get("safety_templates", []))
+
+
 def render(key: str, language: str, **fields: str) -> str:
     settings = get_settings()
     messages = _load()["messages"]
     if key not in messages:
         raise KeyError(f"no template {key!r}")
     text = messages[key].get(language) or messages[key]["en"]
-    values = {"program": settings.program_name, "unit": settings.health_unit, "name": "", "label": ""}
+    values = {"program": settings.program_name, "unit": settings.health_unit, "name": "", "label": "",
+              "health_line": settings.health_line}
     values.update(fields)
     if values.get("label"):
         values["label"] = localize_label(values["label"], language)
     return text.format(**values)
+
+
+# --- SMS length ---------------------------------------------------------------------------------
+# GSM-7: 160 characters in one SMS, 153 per part when split. Extension characters count twice.
+# Anything outside GSM-7 (most accents in French and Spanish, all Chinese) is sent as UCS-2:
+# 70 characters in one SMS, 67 per part.
+_GSM7_BASIC = set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?"
+                  "¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà")
+_GSM7_EXTENSION = set("^{}\\[~]|€\f")
+
+
+def sms_segments(text: str) -> int:
+    if all(ch in _GSM7_BASIC or ch in _GSM7_EXTENSION for ch in text):
+        units = sum(2 if ch in _GSM7_EXTENSION else 1 for ch in text)
+        single, part = 160, 153
+    else:
+        units = sum(2 if ord(ch) > 0xFFFF else 1 for ch in text)   # UTF-16 code units
+        single, part = 70, 67
+    if units <= single:
+        return 1
+    return -(-units // part)
