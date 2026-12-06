@@ -1,7 +1,8 @@
 """Cura: multilingual postpartum check-ins, triaged for public health nurses.
 
 Pipeline: registry import -> check-in plan -> send -> reply -> triage
-(rules, EPDS, Guardian, Granite; escalate only) -> safety reply -> nurse queue -> audit log.
+(rules, the screen and IBM Granite through Ollama, side by side; escalate only)
+-> fixed safety reply -> nurse queue -> audit log.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

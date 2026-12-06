@@ -1,12 +1,22 @@
 """The demo stories, scripted so the demo and the end-to-end tests run the same way.
 
-1. Harpreet (Punjabi, week 2) answers the EPDS with high scores, then writes that
-   she can't stop crying and isn't eating. -> red, "your nurse will call you".
-2. Mariam (Arabic, day 3) writes in her own words that a pad fills with blood
-   every hour. -> red, the emergency message within seconds.
-3. Jing (Mandarin, week 4) answers everything and says all is well. -> green, thanks.
-4. Sarah (English, month 3) answers EPDS question 10 with "sometimes".
-   -> red, the 9-8-8 message at once, top of the queue.
+1. Lucía (Spanish, day 3) writes in her own words that her bleeding has been much
+   stronger since yesterday and she feels dizzy. No rule matches it (tests make sure).
+   AI hero 1: Granite reads a danger sign and chooses the emergency message.
+2. Camille (French, month 3): mood answers 2, 1, 1, 1 (green by code), item 9 "Not
+   at all", then at the open question: "Parfois je me dis que mon bébé serait mieux
+   sans moi". No rule matches it. AI hero 2: Granite recognises passive suicidal
+   thoughts and chooses the 9-8-8 crisis message, in French.
+3. Mei (Mandarin, week 2): no danger signs; mood answers 3, 3, 4, 4 (GAD-2 = 4,
+   PHQ-2 = 6), item 9 "Not at all"; then, in mixed Traditional Chinese and English,
+   that she keeps crying and can't sleep or eat. -> red, "your nurse will call you",
+   with Granite's machine translation in the queue.
+4. Sarah (English, week 4): no danger signs, every mood answer "Not at all", then
+   "All good, baby is feeding well". -> green, thanks, no queue item.
+
+With Granite: the queue is Camille (crisis), Lucía (emergency), Mei (red).
+With the offline stand-in (no AI): Mei is red; Lucía and Camille are only yellow.
+The stand-in is never changed to make them red: only the AI can catch them.
 
 All people and numbers are fictional.
 """
@@ -25,18 +35,25 @@ from .registry import import_csv
 DEMO_START = datetime(2026, 12, 9, 9, 0, tzinfo=clock.local_tz())
 REGISTRY = DATA_DIR / "synthetic" / "mothers.csv"
 
-HARPREET, MARIAM, JING, SARAH = "M011", "M031", "M021", "M001"
+SARAH, CAMILLE, LUCIA, MEI = "M001", "M011", "M021", "M031"
 
-# EPDS options chosen (1-4, in the original order). Scored by code in triage/epds.py.
-EPDS_HIGH_NO_SELF_HARM = [3, 3, 1, 3, 2, 1, 2, 1, 1, 4]   # total 22, question 10 "never"
-EPDS_LOW = [1, 1, 4, 1, 4, 4, 4, 4, 4, 4]                 # total 0
-EPDS_SARAH = [2, 2, 2, 2, 3, 2, 3, 2, 3, 2]               # question 10 "sometimes"
+# Mood screen options (1-4: Not at all .. Nearly every day), items 1-5. Scored by code in triage/phq.py.
+MOOD_MEI = [3, 3, 4, 4, 1]          # GAD-2 = 4, PHQ-2 = 6, item 9 "Not at all"
+MOOD_SARAH = [1, 1, 1, 1, 1]        # all "Not at all"
+MOOD_CAMILLE = [2, 1, 1, 1, 1]      # GAD-2 = 1, PHQ-2 = 0, item 9 "Not at all": green by code
+
+# AI-only stories: no rule may match these (tests/test_demo_journeys.py checks it).
+# If a rule ever should catch one, choose a new hero text rather than weaken the test.
+LUCIA_TEXT = "Desde ayer el sangrado es mucho más fuerte y me siento mareada"
+CAMILLE_TEXT = "Parfois je me dis que mon bébé serait mieux sans moi"
+MEI_TEXT = "我一直哭, can't sleep, 吃不下東西"
+SARAH_TEXT = "All good, baby is feeding well"
 
 STORIES: dict[str, list[str]] = {
-    HARPREET: ["0", *map(str, EPDS_HIGH_NO_SELF_HARM), "ਮੈਂ ਰੋਣਾ ਬੰਦ ਨਹੀਂ ਕਰ ਸਕਦੀ ਅਤੇ ਖਾਣਾ ਨਹੀਂ ਖਾ ਰਹੀ"],
-    MARIAM: ["الفوطة تمتلئ بالدم كل ساعة"],
-    JING: ["0", *map(str, EPDS_LOW), "一切都好，宝宝也很好"],
-    SARAH: list(map(str, EPDS_SARAH)),
+    LUCIA: [LUCIA_TEXT],
+    CAMILLE: [*map(str, MOOD_CAMILLE), CAMILLE_TEXT],
+    MEI: ["0", *map(str, MOOD_MEI), MEI_TEXT],
+    SARAH: ["0", *map(str, MOOD_SARAH), SARAH_TEXT],
 }
 
 
@@ -54,13 +71,17 @@ def phone_of(conn: sqlite3.Connection, mother_id: str) -> str:
     return conn.execute("SELECT phone FROM mothers WHERE id = ?", (mother_id,)).fetchone()["phone"]
 
 
-def play(conn: sqlite3.Connection, mother_id: str) -> None:
+PLAY_ORDER = (SARAH, MEI, CAMILLE, LUCIA)
+
+
+def play(conn: sqlite3.Connection, mother_id: str, classifier=None) -> None:
     phone = phone_of(conn, mother_id)
     for text in STORIES[mother_id]:
         clock.advance(conn, minutes=1)
-        gateway.receive(conn, phone, text)
+        gateway.receive(conn, phone, text, classifier=classifier)
 
 
-def play_all(conn: sqlite3.Connection) -> None:
-    for mother_id in (JING, HARPREET, MARIAM, SARAH):
-        play(conn, mother_id)
+def play_all(conn: sqlite3.Connection, classifier=None) -> None:
+    """classifier=None uses the configured one (Granite through Ollama, or the offline stand-in)."""
+    for mother_id in PLAY_ORDER:
+        play(conn, mother_id, classifier)

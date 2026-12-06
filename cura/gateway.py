@@ -6,40 +6,105 @@ second provider on standby); nothing else in the pipeline changes.
 
 Rules this module enforces:
 - outbound messages are always approved templates (never AI-written);
+- a mother in neutral mode (her phone isn't safe for health texts) only ever gets
+  neutral templates, including neutral versions of every safety message;
 - STOP, in any pilot language, ends check-ins at once;
+- texts from numbers not in the registry are read by rules only and kept in
+  unmatched_messages: emergencies and crises get the neutral safety message,
+  anything else one short reply a day that names no program;
 - logs and the audit trail record references, never message content.
 """
 
 from __future__ import annotations
 
+import json
+import re
 import sqlite3
+from datetime import timedelta
 
 from . import audit, clock, templates
 from .db import transaction
 from .triage.normalize import normalize
 
-STOP_WORDS = {normalize(w) for w in ("stop", "unsubscribe", "ਬੰਦ", "ਬੰਦ ਕਰੋ", "停止", "退订", "توقف", "إيقاف", "الغاء")}
+STOP_WORDS = {normalize(w) for w in (
+    "stop", "unsubscribe", "ਬੰਦ", "ਬੰਦ ਕਰੋ", "停止", "退订", "توقف", "إيقاف", "الغاء",
+    "arrêt", "arrêter", "alto", "parar", "baja")}
 
 
 def is_stop(body: str) -> bool:
     return normalize(body).strip(" .!") in STOP_WORDS
 
 
+# An explicit request to stop, inside a sentence. Matched on normalized text (accents folded,
+# Traditional Chinese mapped to Simplified). A bare "stop", "arrête", "para" or "停止" never matches:
+# "I can't stop bleeding" and "宝宝停止呼吸了" are emergencies, not opt-outs.
+_STOP_REQUESTS = re.compile("|".join([
+    r"\bstop texting me\b", r"\bstop texting\b", r"\bstop messaging me\b",
+    r"\bstop sending (?:me )?(?:texts|messages)\b", r"\bdon'?t text me\b", r"\bunsubscribe me\b",
+    r"\barretez (?:de m'envoyer (?:des )?|les )(?:messages|textos)\b", r"\bne m'ecrivez plus\b",
+    r"\bdejen de (?:enviarme|mandarme) (?:mensajes|textos)\b", r"\bno me (?:escriban|manden) mas\b",
+    r"不要再发(?:短信|信息)", r"别再发(?:短信|信息)了", r"取消短信",
+]))
+
+
+def is_stop_request(body: str) -> bool:
+    return bool(_STOP_REQUESTS.search(normalize(body)))
+
+
 def _store(conn: sqlite3.Connection, mother_id: str, direction: str, body: str, language: str,
            status: str, checkin_id: int | None = None, template_key: str | None = None,
-           step_key: str | None = None) -> int:
+           step_key: str | None = None, triage_status: str | None = None) -> int:
     cur = conn.execute(
-        "INSERT INTO messages (mother_id, checkin_id, direction, template_key, step_key, body, language, status, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (mother_id, checkin_id, direction, template_key, step_key, body, language, status,
+        "INSERT INTO messages (mother_id, checkin_id, direction, template_key, step_key, body, language, status, "
+        "triage_status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (mother_id, checkin_id, direction, template_key, step_key, body, language, status, triage_status,
          clock.iso(clock.now(conn))),
     )
     return int(cur.lastrowid)
 
 
+# Neutral mode. These are the only templates a neutral mother can receive.
+NEUTRAL_ALLOWED = frozenset({
+    "welcome_neutral", "neutral_checkin", "neutral_ok", "neutral_call", "reminder", "reprompt", "stop_confirm",
+    "stopped_neutral", "emergency_neutral", "crisis_neutral", "baby_emergency_neutral",
+})
+NEUTRAL_MAP = {
+    "welcome": "welcome_neutral", "stopped": "stopped_neutral",
+    "emergency": "emergency_neutral", "crisis": "crisis_neutral", "baby_emergency": "baby_emergency_neutral",
+    "nurse_will_call": "neutral_call", "ack_review": "neutral_ok", "thanks": "neutral_ok",
+    "reprompt_after_text": "reprompt",
+}
+
+
+class NeutralModeError(ValueError):
+    """A non-neutral template was about to reach a mother in neutral mode."""
+
+
+def _neutral_key(key: str) -> str:
+    mapped = NEUTRAL_MAP.get(key, key)
+    if mapped not in NEUTRAL_ALLOWED:
+        raise NeutralModeError(f"template {key!r} must never be sent in neutral mode")
+    return mapped
+
+
 def send_text(conn: sqlite3.Connection, mother: sqlite3.Row, body: str, template_key: str,
-              checkin_id: int | None = None, step_key: str | None = None) -> int:
-    """Send pre-rendered approved text (used for EPDS items, whose wording is licensed)."""
+              checkin_id: int | None = None, step_key: str | None = None, prefix_key: str | None = None) -> int:
+    """Send approved text. Every outbound message goes through here.
+
+    `body` is pre-rendered (questions, or screen items whose wording comes from the
+    official file). `prefix_key` is a template shown before it ("Sorry, we didn't
+    understand"). For a neutral mother, keys are mapped to neutral versions and
+    anything else is refused.
+    """
+    language = mother["language"]
+    if mother["safe_to_text"] == "neutral":
+        neutral = _neutral_key(template_key)
+        if neutral != template_key:
+            body, template_key = templates.render(neutral, language, name=mother["first_name"]), neutral
+        if prefix_key:
+            prefix_key = _neutral_key(prefix_key)
+    if prefix_key:
+        body = templates.render(prefix_key, language) + "\n\n" + body
     with transaction(conn):
         message_id = _store(conn, mother["id"], "out", body, mother["language"], "sent",
                             checkin_id, template_key, step_key)
@@ -55,21 +120,41 @@ def send_template(conn: sqlite3.Connection, mother: sqlite3.Row, key: str, check
 
 
 def find_mother_by_phone(conn: sqlite3.Connection, phone: str) -> sqlite3.Row | None:
-    return conn.execute("SELECT * FROM mothers WHERE phone = ?", (phone,)).fetchone()
+    """Match in E.164, so '4165550101' or '(416) 555-0101' still finds her."""
+    from .registry import normalize_phone   # avoid an import cycle
+    return conn.execute("SELECT * FROM mothers WHERE phone = ?", (normalize_phone(phone) or phone,)).fetchone()
 
 
-def receive(conn: sqlite3.Connection, phone: str, body: str) -> int | None:
-    """Store an inbound text and hand it to the conversation handler. Returns the message id."""
+class InboundError(RuntimeError):
+    """Handling an inbound message failed. Carries the message id and error type only, never her words."""
+
+
+def receive(conn: sqlite3.Connection, phone: str, body: str, classifier=None) -> int | None:
+    """Store an inbound text, commit, then hand it to the conversation handler. Returns the message id.
+
+    The message is committed as 'pending' first, with the check-in and step it
+    answers, so a crash later never loses it: the scheduler tick sweeps it up.
+    """
     from .conversation import handle_inbound  # avoid an import cycle
+    from .schedule import STEPS
 
     mother = find_mother_by_phone(conn, phone)
     if mother is None:
-        audit.record(conn, "system", "unknown_sender")  # no number, no content
+        receive_unknown(conn, phone, body)
         return None
     with transaction(conn):
-        message_id = _store(conn, mother["id"], "in", body, mother["language"], "received")
+        checkin = conn.execute("SELECT * FROM checkins WHERE mother_id = ? AND status = 'active' "
+                               "AND kind != 'welcome'", (mother["id"],)).fetchone()
+        step = STEPS[checkin["kind"]][checkin["current_step"]] if checkin else None
+        message_id = _store(conn, mother["id"], "in", body, mother["language"], "received",
+                            checkin["id"] if checkin else None, step_key=step, triage_status="pending")
         audit.record(conn, "system", "message_received", mother["id"], "messages", message_id)
-    handle_inbound(conn, mother, message_id, body)
+    try:
+        handle_inbound(conn, mother, message_id, body, classifier=classifier)
+    except Exception as exc:
+        # The message is already stored; the scheduler's sweep picks it up if it is still pending.
+        # The error names the message id and type only: exception text can quote her reply.
+        raise InboundError(f"inbound message {message_id} not handled ({type(exc).__name__})") from None
     return message_id
 
 
@@ -82,4 +167,55 @@ def stop(conn: sqlite3.Connection, mother: sqlite3.Row, actor: str = "mother") -
             (mother["id"],),
         )
         audit.record(conn, actor, "opted_out", mother["id"])
-    send_template(conn, mother, "stopped")
+        send_template(conn, mother, "stopped")
+
+
+# Texts from numbers that are not in the registry.
+UNKNOWN_SAFETY_EVERY = timedelta(hours=1)     # each neutral safety message, per number
+UNKNOWN_REPLY_EVERY = timedelta(hours=24)     # the "automated number" reply, per number
+_CHINESE = re.compile(r"[\u3400-\u9fff]")
+
+
+def _sent_to_unknown(conn: sqlite3.Connection, phone: str, key: str, since) -> bool:
+    rows = conn.execute("SELECT replies FROM unmatched_messages WHERE phone = ? AND replied_at >= ?",
+                        (phone, clock.iso(since))).fetchall()
+    return any(key in json.loads(r["replies"]) for r in rows if r["replies"])
+
+
+def receive_unknown(conn: sqlite3.Connection, phone: str, body: str) -> int:
+    """A text from a number that is not enrolled. Rules only, no model, and no queue item.
+
+    A rule for baby_emergency, emergency or crisis always gets the neutral safety message
+    (at most once per message per number per hour). Anything else gets one short reply
+    that names no program, at most once per number per day. STOP gets no reply.
+    Returns the unmatched_messages row id.
+    """
+    from .registry import normalize_phone
+    from .tiers import immediate_messages, strictest
+    from .triage.rules import apply_rules
+
+    phone = normalize_phone(phone) or phone
+    rule = apply_rules(body)
+    safety = immediate_messages(rule.actions)
+    now = clock.now(conn)
+    replies: list[str] = []
+    if safety:
+        replies = [f"{a}_neutral" for a in safety
+                   if not _sent_to_unknown(conn, phone, f"{a}_neutral", now - UNKNOWN_SAFETY_EVERY)]
+    elif not is_stop(body) and not _sent_to_unknown(conn, phone, "unknown_sender", now - UNKNOWN_REPLY_EVERY):
+        replies = ["unknown_sender"]
+    with transaction(conn):
+        cur = conn.execute(
+            "INSERT INTO unmatched_messages (phone, body, received_at, rule_tier, safety_action, replies, replied_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (phone, body, clock.iso(now), rule.tier, strictest(*safety) if safety else None,
+             json.dumps(replies) if replies else None, clock.iso(now) if replies else None))
+        row_id = int(cur.lastrowid)
+        audit.record(conn, "system", "unknown_sender", None, "unmatched_messages", row_id)
+    # A real deployment hands templates.render(key, unknown_reply_language(body)) to the SMS provider here.
+    return row_id
+
+
+def unknown_reply_language(body: str) -> str:
+    """Replies to unknown numbers are in English, or in Chinese if the text is in Chinese script."""
+    return "zh" if _CHINESE.search(body) else "en"

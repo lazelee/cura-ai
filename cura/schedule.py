@@ -3,12 +3,14 @@
 Plan (CLINICAL: to be confirmed with the clinical advisor):
 - Welcome text at enrolment
 - Days 3 and 7 after discharge: WHO danger-sign questions, then an open question
-- Weeks 2, 4 and 6 after discharge: danger signs, the EPDS, then an open question
-- Months 2 to 12 after birth: the EPDS, then an open question
+- Weeks 2, 4 and 6 after discharge: danger signs, the 5-question mood screen
+  (PHQ-4 + PHQ-9 item 9), then an open question
+- Months 2 to 12 after birth: the mood screen, then an open question
 - Neutral wording (when it isn't safe to send sensitive questions by text):
   a short "reply 1 if OK, 2 for a call" at the same times, and the nurse screens by phone.
 
-The tick, run every few minutes (or on demand in the demo), starts due check-ins
+The tick, run every few minutes (or on demand in the demo), first triages any
+reply left pending by a crash, then starts due check-ins
 outside quiet hours, sends one reminder, then asks a nurse to call if there is
 still no reply. Safety replies never wait for quiet hours; scheduled check-ins do.
 """
@@ -22,16 +24,17 @@ from datetime import date, datetime, time, timedelta
 from . import audit, clock, gateway, templates
 from .config import get_settings
 from .db import transaction
-from .queue import escalate
+from .queue import PHONE_SCREEN_REASON, escalate
 from .tiers import RED, YELLOW, rank
-from .triage.epds import load_wording
+from .triage import phq
 
-EPDS_STEPS = [f"epds_{i}" for i in range(1, 11)]
+NEUTRAL_PHONE_SCREENS = ("Week 2", "Week 6")   # neutral-mode check-ins that open a phone-screen item
+MOOD_STEPS = [f"mood_{i}" for i in range(1, phq.ITEM_COUNT + 1)]
 STEPS: dict[str, list[str]] = {
     "welcome": ["welcome"],
     "danger_signs": ["danger_signs", "open_question"],
-    "danger_epds": ["danger_signs", *EPDS_STEPS, "open_question"],
-    "epds_monthly": [*EPDS_STEPS, "open_question"],
+    "danger_mood": ["danger_signs", *MOOD_STEPS, "open_question"],
+    "mood_monthly": [*MOOD_STEPS, "open_question"],
     "neutral": ["neutral_checkin"],
 }
 
@@ -59,11 +62,11 @@ def plan_items(discharge: date, birth: date, neutral: bool) -> list[PlanItem]:
     items = [
         PlanItem("danger_signs", "Day 3", discharge + timedelta(days=3)),
         PlanItem("danger_signs", "Day 7", discharge + timedelta(days=7)),
-        PlanItem("danger_epds", "Week 2", discharge + timedelta(weeks=2)),
-        PlanItem("danger_epds", "Week 4", discharge + timedelta(weeks=4)),
-        PlanItem("danger_epds", "Week 6", discharge + timedelta(weeks=6)),
+        PlanItem("danger_mood", "Week 2", discharge + timedelta(weeks=2)),
+        PlanItem("danger_mood", "Week 4", discharge + timedelta(weeks=4)),
+        PlanItem("danger_mood", "Week 6", discharge + timedelta(weeks=6)),
     ]
-    items += [PlanItem("epds_monthly", f"Month {m}", _add_months(birth, m)) for m in range(2, 13)]
+    items += [PlanItem("mood_monthly", f"Month {m}", _add_months(birth, m)) for m in range(2, 13)]
     if neutral:
         items = [PlanItem("neutral", i.label, i.due_date) for i in items]
     return items
@@ -109,6 +112,10 @@ def rebuild_future_plan(conn: sqlite3.Connection, mother: sqlite3.Row) -> int:
             "DELETE FROM checkins WHERE mother_id = ? AND status = 'scheduled' AND kind != 'welcome'",
             (mother["id"],),
         )
+        if mother["safe_to_text"] == "neutral":
+            # Switched to neutral mode mid-check-in: stop asking health questions at once.
+            conn.execute("UPDATE checkins SET status = 'cancelled' WHERE mother_id = ? AND status = 'active' "
+                         "AND kind NOT IN ('neutral', 'welcome')", (mother["id"],))
     return build_plan(conn, mother)
 
 
@@ -124,27 +131,29 @@ def in_quiet_hours(conn: sqlite3.Connection, mother: sqlite3.Row, when: datetime
 
 def step_prompt(checkin: sqlite3.Row, step: str, language: str, first_name: str) -> tuple[str, str]:
     """Return (template_key, body) for a step's question."""
-    if step.startswith("epds_"):
-        item = int(step.split("_")[1])
-        body = load_wording().prompt(item, language)
-        if item == 1:
-            body = templates.render("epds_intro", language) + "\n\n" + body
-        return "epds_item", body
+    if step.startswith("mood_"):
+        return "mood_item", phq.load_wording().prompt(int(step.split("_")[1]), language)
     key = {"welcome": "welcome", "danger_signs": "danger_signs", "open_question": "open_question",
            "neutral_checkin": "neutral_checkin"}[step]
     return key, templates.render(key, language, name=first_name, label=checkin["label"])
 
 
-def send_step(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqlite3.Row, prefix: str = "") -> int:
+def send_step(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqlite3.Row,
+              prefix_key: str | None = None) -> int | None:
+    """Ask the check-in's current question. Neutral wording is applied by gateway.send_text.
+
+    If she was switched to neutral mode during a health check-in, the check-in is cancelled
+    instead: no health question is ever sent to a neutral-mode phone.
+    """
+    if mother["safe_to_text"] == "neutral" and checkin["kind"] not in ("neutral", "welcome"):
+        conn.execute("UPDATE checkins SET status = 'cancelled' WHERE id = ?", (checkin["id"],))
+        audit.record(conn, "system", "checkin_cancelled_neutral_mode", mother["id"], "checkins", checkin["id"])
+        return None
     step = STEPS[checkin["kind"]][checkin["current_step"]]
-    if step == "welcome" and mother["safe_to_text"] == "neutral":
-        key, body = "welcome_neutral", templates.render("welcome_neutral", mother["language"],
-                                                         name=mother["first_name"])
-    else:
-        key, body = step_prompt(checkin, step, mother["language"], mother["first_name"])
-    if prefix:
-        body = prefix + "\n\n" + body
-    message_id = gateway.send_text(conn, mother, body, key, checkin["id"], step)
+    if step == "mood_1" and prefix_key is None:   # first time only, not on a re-ask
+        gateway.send_template(conn, mother, "mood_intro", checkin["id"])
+    key, body = step_prompt(checkin, step, mother["language"], mother["first_name"])
+    message_id = gateway.send_text(conn, mother, body, key, checkin["id"], step, prefix_key=prefix_key)
     conn.execute("UPDATE checkins SET last_prompt_at = ? WHERE id = ?",
                  (clock.iso(clock.now(conn)), checkin["id"]))
     return message_id
@@ -157,6 +166,9 @@ def _start(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqlite3.Row) 
     checkin = conn.execute("SELECT * FROM checkins WHERE id = ?", (checkin["id"],)).fetchone()
     audit.record(conn, "system", "checkin_started", mother["id"], "checkins", checkin["id"], label=checkin["label"])
     send_step(conn, mother, checkin)
+    if checkin["kind"] == "neutral" and checkin["label"] in NEUTRAL_PHONE_SCREENS:
+        # Neutral mode gets no mood screen by text, so a nurse gives it by phone.
+        escalate(conn, mother["id"], YELLOW, PHONE_SCREEN_REASON)
     if checkin["kind"] == "welcome":  # nothing to answer
         conn.execute("UPDATE checkins SET status = 'completed', completed_at = ? WHERE id = ?", (now, checkin["id"]))
 
@@ -190,10 +202,13 @@ def _handle_silence(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqli
         audit.record(conn, "system", "no_reply_flagged", mother["id"], "checkins", checkin["id"], tier=tier)
 
 
-def tick(conn: sqlite3.Connection) -> dict[str, int]:
-    """Start due check-ins, send reminders, flag silence. Safe to run as often as you like."""
+def tick(conn: sqlite3.Connection, classifier=None) -> dict[str, int]:
+    """Recover stuck replies, start due check-ins, send reminders, flag silence. Safe to run as often as you like."""
+    from .conversation import sweep_pending  # avoid an import cycle
+
+    stats = {"recovered": sweep_pending(conn, classifier),
+             "started": 0, "held_quiet_hours": 0, "missed": 0, "silence_checked": 0}
     now = clock.now(conn)
-    stats = {"started": 0, "held_quiet_hours": 0, "missed": 0, "silence_checked": 0}
     mothers = conn.execute("SELECT * FROM mothers WHERE status = 'active'").fetchall()
     for mother in mothers:
         with transaction(conn):

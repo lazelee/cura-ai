@@ -1,0 +1,95 @@
+{
+  "instrument": "PHQ-4 (GAD-2 + PHQ-2) plus PHQ-9 item 9",
+  "source": "English wording copied from the official GAD-7 and PHQ-9 forms (phqscreeners.com, English PDFs), checked Dec 5, 2026.",
+  "attribution": "Developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues, with an educational grant from Pfizer Inc. No permission required to reproduce, translate, display or distribute.",
+  "rule": "Validated wording is never machine-translated. Paste the official French (Canada), Spanish and Simplified Chinese translations of the PHQ-9 and GAD-7 verbatim. Until then the placeholder stays, and the demo prints a warning.",
+  "stem": {
+    "en": "Over the last 2 weeks, how often have you been bothered by the following problems?",
+    "fr": "[official FR translation needed]",
+    "es": "[official ES translation needed]",
+    "zh": "[official ZH translation needed]"
+  },
+  "options": {
+    "en": [
+      "Not at all",
+      "Several days",
+      "More than half the days",
+      "Nearly every day"
+    ],
+    "fr": [
+      "[official FR translation needed]",
+      "[official FR translation needed]",
+      "[official FR translation needed]",
+      "[official FR translation needed]"
+    ],
+    "es": [
+      "[official ES translation needed]",
+      "[official ES translation needed]",
+      "[official ES translation needed]",
+      "[official ES translation needed]"
+    ],
+    "zh": [
+      "[official ZH translation needed]",
+      "[official ZH translation needed]",
+      "[official ZH translation needed]",
+      "[official ZH translation needed]"
+    ]
+  },
+  "items": [
+    {
+      "item": 1,
+      "source": "GAD-7 item 1",
+      "subscale": "GAD-2",
+      "text": {
+        "en": "Feeling nervous, anxious or on edge",
+        "fr": "[official FR translation needed]",
+        "es": "[official ES translation needed]",
+        "zh": "[official ZH translation needed]"
+      }
+    },
+    {
+      "item": 2,
+      "source": "GAD-7 item 2",
+      "subscale": "GAD-2",
+      "text": {
+        "en": "Not being able to stop or control worrying",
+        "fr": "[official FR translation needed]",
+        "es": "[official ES translation needed]",
+        "zh": "[official ZH translation needed]"
+      }
+    },
+    {
+      "item": 3,
+      "source": "PHQ-9 item 1",
+      "subscale": "PHQ-2",
+      "text": {
+        "en": "Little interest or pleasure in doing things",
+        "fr": "[official FR translation needed]",
+        "es": "[official ES translation needed]",
+        "zh": "[official ZH translation needed]"
+      }
+    },
+    {
+      "item": 4,
+      "source": "PHQ-9 item 2",
+      "subscale": "PHQ-2",
+      "text": {
+        "en": "Feeling down, depressed, or hopeless",
+        "fr": "[official FR translation needed]",
+        "es": "[official ES translation needed]",
+        "zh": "[official ZH translation needed]"
+      }
+    },
+    {
+      "item": 5,
+      "source": "PHQ-9 item 9",
+      "subscale": "PHQ-9 item 9",
+      "text": {
+        "en": "Thoughts that you would be better off dead or of hurting yourself in some way",
+        "fr": "[official FR translation needed]",
+        "es": "[official ES translation needed]",
+        "zh": "[official ZH translation needed]"
+      }
+    }
+  ]
+}

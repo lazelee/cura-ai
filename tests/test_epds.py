@@ -1,6 +1,6 @@
 import pytest
 
-from cura.triage.epds import evaluate, load_wording, score_item
+from cura.triage.epds import evaluate, score_item
 
 
 def test_forward_and_reverse_scoring():
@@ -41,9 +41,3 @@ def test_thresholds():
     assert evaluate(yellow).total == 12 and evaluate(yellow).tier == "yellow"
     red = {**yellow, 5: 3}  # +1 -> 13
     assert evaluate(red).total == 13 and evaluate(red).tier == "red"
-
-
-def test_placeholder_wording_loads_without_licensed_text():
-    wording = load_wording()
-    assert sorted(wording.items) == list(range(1, 11))
-    assert "1/10" in wording.prompt(1, "pa")

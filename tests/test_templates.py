@@ -30,4 +30,6 @@ def test_welcome_warns_about_scams_and_explains_stop(lang):
 
 def test_labels_are_localized():
     assert templates.localize_label("Week 2", "zh") == "第2周"
-    assert templates.localize_label("Day 3", "ar") == "اليوم 3"
+    assert templates.localize_label("Day 3", "es") == "Día 3"
+    assert templates.localize_label("Week 2", "fr") == "Semaine 2"
+    assert templates.localize_label("Month 3", "es") == "Mes 3"

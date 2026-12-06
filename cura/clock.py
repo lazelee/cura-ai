@@ -10,7 +10,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from .config import get_settings
+from .config import timezone_name
 
 
 def utcnow_real() -> datetime:
@@ -54,7 +54,7 @@ def parse(value: str) -> datetime:
 
 
 def local_tz() -> ZoneInfo:
-    return ZoneInfo(get_settings().timezone)
+    return ZoneInfo(timezone_name())
 
 
 def to_local(dt: datetime) -> datetime:

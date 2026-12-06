@@ -14,8 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
-SUPPORTED_LANGUAGES = ("en", "pa", "zh", "ar")
-LANGUAGE_NAMES = {"en": "English", "pa": "Punjabi", "zh": "Mandarin", "ar": "Arabic"}
+SUPPORTED_LANGUAGES = ("en", "fr", "es", "zh")
+LANGUAGE_NAMES = {"en": "English", "fr": "French", "es": "Spanish", "zh": "Mandarin Chinese"}
 
 
 def _load_dotenv(path: Path) -> None:
@@ -37,9 +37,19 @@ def _env(name: str, default: str = "") -> str:
     return os.environ.get(name, default)
 
 
+def timezone_name() -> str:
+    """Read on its own so that a bad AI setting never stops modules from importing."""
+    return _env("CURA_TIMEZONE", "America/Toronto")
+
+
 @dataclass(frozen=True)
 class ClinicalSettings:
-    # CLINICAL: EPDS total-score cut-offs. Canadian research has used 10 and 13.
+    # CLINICAL: the text mood screen (PHQ-4 + PHQ-9 item 9). Scores per subscale are 0-6.
+    phq_item9_crisis_at: int = 1      # any answer other than "Not at all" on item 9 is a crisis
+    phq2_red_at: int = 3
+    gad2_red_at: int = 3
+    subscale_yellow_at: int = 2
+    # CLINICAL: cut-offs for the EPDS that the nurse gives by phone. Canadian research has used 10 and 13.
     epds_yellow_at: int = 10
     epds_red_at: int = 13
     # CLINICAL: model confidence below this becomes yellow for a nurse to read.
@@ -51,26 +61,45 @@ class ClinicalSettings:
     concerning_lookback_days: int = 14
 
 
+AI_MODES = ("offline", "ollama")
+
+
+class ConfigError(ValueError):
+    """A setting is missing or wrong. Raised at startup, with a message a person can act on."""
+
+
 @dataclass(frozen=True)
 class Settings:
     db_path: Path = field(default_factory=lambda: ROOT / _env("CURA_DB_PATH", "var/cura.db"))
     program_name: str = field(default_factory=lambda: _env("CURA_PROGRAM_NAME", "Cura"))
     health_unit: str = field(default_factory=lambda: _env("CURA_HEALTH_UNIT", "Toronto Public Health (demo)"))
-    timezone: str = field(default_factory=lambda: _env("CURA_TIMEZONE", "America/Toronto"))
+    timezone: str = field(default_factory=timezone_name)
     # Default quiet hours (local time). Scheduled check-ins wait; safety replies never wait.
     quiet_start_hour: int = 21
     quiet_end_hour: int = 8
     send_hour: int = 10
-    ai_mode: str = field(default_factory=lambda: _env("CURA_AI_MODE", "offline"))
-    watsonx_url: str = field(default_factory=lambda: _env("WATSONX_URL", "https://ca-tor.ml.cloud.ibm.com"))
-    watsonx_api_key: str = field(default_factory=lambda: _env("WATSONX_API_KEY"))
-    watsonx_project_id: str = field(default_factory=lambda: _env("WATSONX_PROJECT_ID"))
-    watsonx_classifier_model: str = field(
-        default_factory=lambda: _env("WATSONX_CLASSIFIER_MODEL", "ibm/granite-3-3-8b-instruct"))
-    watsonx_guardian_model: str = field(
-        default_factory=lambda: _env("WATSONX_GUARDIAN_MODEL", "ibm/granite-guardian-3-8b"))
-    watsonx_api_version: str = field(default_factory=lambda: _env("WATSONX_API_VERSION", "2024-10-08"))
+    # "offline": the labelled stand-in, for tests and dry runs. "ollama": IBM Granite running locally.
+    ai_mode: str = field(default_factory=lambda: _env("CURA_AI_MODE", "offline").strip().lower())
+    ollama_url: str = field(default_factory=lambda: _env("OLLAMA_URL", "http://localhost:11434").rstrip("/"))
+    ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL").strip())
+    # Telehealth line named in messages. 811 is Health811 in Ontario; 811 is not available in every province.
+    health_line: str = field(default_factory=lambda: _env("HEALTH_LINE_NUMBER", "811").strip() or "811")
     clinical: ClinicalSettings = field(default_factory=ClinicalSettings)
+
+    def __post_init__(self) -> None:
+        if self.ai_mode not in AI_MODES:
+            raise ConfigError(
+                f"CURA_AI_MODE={self.ai_mode!r} is not supported. Use 'offline' (labelled stand-in, no AI) "
+                f"or 'ollama' (IBM Granite running locally through Ollama).")
+        if self.ai_mode == "ollama" and not self.ollama_model:
+            raise ConfigError(
+                "CURA_AI_MODE=ollama needs OLLAMA_MODEL, for example OLLAMA_MODEL=granite4.1:8b "
+                "(run 'ollama pull granite4.1:8b' first).")
+
+    @property
+    def model_name(self) -> str:
+        """The label shown wherever the classifier's work appears."""
+        return f"ollama:{self.ollama_model}" if self.ai_mode == "ollama" else "offline-stand-in"
 
 
 def get_settings() -> Settings:

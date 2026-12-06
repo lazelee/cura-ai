@@ -1,4 +1,6 @@
-"""The nurse queue: one open item per mother, ranked red, then yellow, then by waiting time.
+"""The nurse queue: one open item per mother, ranked red, then yellow, then green FYI items, then by waiting time.
+
+Green items are opened only by open_fyi, for a green message sent outside a check-in.
 
 Tiers only go up automatically. Only a nurse can lower one, with a reason,
 and every view, override, outcome and closure is in the audit log.
@@ -11,7 +13,7 @@ import sqlite3
 
 from . import audit, clock
 from .db import transaction
-from .tiers import GREEN, TIERS, rank
+from .tiers import GREEN, TIERS, action_rank, rank, strictest
 
 OUTCOMES = (
     "reached_ok",            # spoke with her, no further action
@@ -50,6 +52,26 @@ def escalate(conn: sqlite3.Connection, mother_id: str, tier: str, reason: str) -
         return int(item["id"])
 
 
+FYI_REASON = "FYI: message sent outside a check-in"
+PHONE_SCREEN_REASON = "Phone screen due (neutral mode)"
+
+
+def open_fyi(conn: sqlite3.Connection, mother_id: str) -> int | None:
+    """A green message sent outside a check-in: open a green FYI item so a nurse reads it.
+
+    The only way a green item is ever opened. If she already has an open item, it shows there.
+    """
+    now = clock.iso(clock.now(conn))
+    with transaction(conn):
+        if open_item(conn, mother_id) is not None:
+            return None
+        cur = conn.execute(
+            "INSERT INTO queue_items (mother_id, tier, reason, opened_at, escalated_at) VALUES (?, ?, ?, ?, ?)",
+            (mother_id, GREEN, FYI_REASON, now, now))
+        audit.record(conn, "system", "queue_opened", mother_id, "queue_items", cur.lastrowid, tier=GREEN)
+        return int(cur.lastrowid)
+
+
 def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
     """Open items, most urgent first, then longest waiting. Includes the evidence a nurse needs."""
     rows = conn.execute(
@@ -61,8 +83,9 @@ def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
     for row in rows:
         results = conn.execute(
             "SELECT t.*, msg.body, msg.step_key FROM triage_results t JOIN messages msg ON msg.id = t.message_id "
-            "WHERE t.mother_id = ? AND t.final_tier != 'green' AND t.created_at >= ? ORDER BY t.id DESC",
-            (row["mother_id"], row["opened_at"])).fetchall()
+            "WHERE t.mother_id = ? AND (t.final_tier != 'green' OR ? = 'green') AND t.created_at >= ? "
+            "ORDER BY t.id DESC",
+            (row["mother_id"], row["tier"], row["opened_at"])).fetchall()
         latest = results[0] if results else None
         evidence: list[str] = []
         for r in results:
@@ -70,6 +93,12 @@ def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
                 if e not in evidence:
                     evidence.append(e)
         actions = [r["safety_action"] for r in results if r["safety_action"]]
+        # Green messages in her own words since the item opened: she may have been told a nurse
+        # will read them, so they are shown here too (a green item already shows them).
+        also = [] if row["tier"] == GREEN else [r["body"] for r in conn.execute(
+            "SELECT msg.body FROM triage_results t JOIN messages msg ON msg.id = t.message_id "
+            "WHERE t.mother_id = ? AND t.final_tier = 'green' AND t.model_name IS NOT NULL AND t.created_at >= ? "
+            "ORDER BY t.id", (row["mother_id"], row["opened_at"])).fetchall()]
         items.append({
             "item_id": row["id"],
             "mother_id": row["mother_id"],
@@ -80,22 +109,32 @@ def ranked(conn: sqlite3.Connection, unit_id: str | None = None) -> list[dict]:
             "waiting_since": row["escalated_at"],
             "latest_reply": _display_reply(latest) if latest else None,
             "translation_en": latest["translation_en"] if latest else None,
+            "model_name": latest["model_name"] if latest else None,
             "evidence": evidence,
-            "safety_action": max(actions, key=lambda a: ACTION_PRIORITY.get(a, 0)) if actions else None,
+            "safety_action": strictest(*actions),
+            "also_wrote": also,
         })
-    # Most urgent tier first; within a tier, crisis before emergency before the rest; then longest waiting.
-    items.sort(key=lambda i: (-rank(i["tier"]), -ACTION_PRIORITY.get(i["safety_action"], 0), i["waiting_since"]))
+    # Most urgent tier first; within a tier, the strictest fixed message (tiers.ACTIONS); then longest waiting.
+    items.sort(key=lambda i: (-rank(i["tier"]), -action_rank(i["safety_action"]), i["waiting_since"]))
     return items
-
-
-ACTION_PRIORITY = {"crisis": 5, "emergency": 4, "nurse_call": 3, "nurse_will_call": 2, "neutral_call": 1, "review": 1}
 
 
 def _display_reply(row: sqlite3.Row) -> str:
     """Show a numbered answer with its question, so '2' on its own isn't confusing."""
+    from .triage import phq
+    from .triage.normalize import parse_single_option
+
     step = row["step_key"] or ""
-    if step.startswith("epds_"):
-        return f"EPDS question {step.split('_')[1]}: answered option {row['body'].strip()}"
+    if step.startswith("mood_"):
+        item = int(step.split("_")[1])
+        number = parse_single_option(row["body"], range(1, 5))
+        option = number or phq.parse_word(item, row["body"])
+        if option is not None:
+            label = phq.load_wording().options("en")[option - 1]
+            if number is None:   # answered in words: show her words and how they were read
+                more = " or more" if item == phq.ITEM9 and option == 2 else ""
+                return f'Mood question {item} ({phq.SUBSCALE[item]}): "{row["body"].strip()}" (read as {label}{more})'
+            return f"Mood question {item} ({phq.SUBSCALE[item]}): {label}"
     if step == "danger_signs" and row["body"].strip()[:1].isdigit():
         return f"Danger-sign question: answered {row['body'].strip()}"
     return row["body"]
@@ -175,3 +214,53 @@ def set_plan_paused(conn: sqlite3.Connection, nurse_id: str, mother_id: str, pau
                          (mother_id,))
         _action(conn, None, nurse_id, "pause" if paused else "resume", mother_id=mother_id, reason=reason.strip())
         audit.record(conn, nurse_id, "plan_paused" if paused else "plan_resumed", mother_id)
+
+
+def reenrol(conn: sqlite3.Connection, nurse_id: str, mother_id: str, reason: str) -> int:
+    """Restart check-ins for a mother who stopped them (she asked her nurse). Returns check-ins planned.
+
+    This is what makes "your nurse can restart them" true. A reason is required and logged.
+    """
+    from .schedule import build_plan  # avoid an import cycle
+
+    if not reason or not reason.strip():
+        raise ValueError("re-enrolment needs a reason")
+    with transaction(conn):
+        mother = conn.execute("SELECT * FROM mothers WHERE id = ?", (mother_id,)).fetchone()
+        if mother is None:
+            raise LookupError(f"no mother {mother_id}")
+        now = clock.iso(clock.now(conn))
+        conn.execute("UPDATE mothers SET status = 'active', updated_at = ? WHERE id = ?", (now, mother_id))
+        # Future check-ins that STOP cancelled before they started are planned again.
+        conn.execute("DELETE FROM checkins WHERE mother_id = ? AND kind != 'welcome' AND started_at IS NULL "
+                     "AND status IN ('scheduled', 'cancelled') AND due_at >= ?", (mother_id, now))
+        _action(conn, None, nurse_id, "reenrol", mother_id=mother_id, reason=reason.strip())
+        audit.record(conn, nurse_id, "mother_reenrolled", mother_id)
+        return build_plan(conn, conn.execute("SELECT * FROM mothers WHERE id = ?", (mother_id,)).fetchone())
+
+
+def record_epds_result(conn: sqlite3.Connection, nurse_id: str, item_id: int, total: int, q10_positive: bool) -> int:
+    """The nurse gave the EPDS by phone. Store the numbers only; a positive question 10 raises the item to red.
+
+    Nothing is sent to the mother.
+    """
+    if not isinstance(total, int) or not 0 <= total <= 30:
+        raise ValueError("EPDS total must be a whole number from 0 to 30")
+    with transaction(conn):
+        item = _item(conn, item_id)
+        cur = conn.execute(
+            "INSERT INTO epds_phone_results (mother_id, queue_item_id, nurse_id, total, q10_positive, entered_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (item["mother_id"], item_id, nurse_id, total, int(bool(q10_positive)), clock.iso(clock.now(conn))))
+        audit.record(conn, nurse_id, "epds_phone_recorded", item["mother_id"], "epds_phone_results", cur.lastrowid,
+                     q10_positive=bool(q10_positive))
+        if q10_positive:
+            reason = "EPDS by phone: question 10 positive"
+            if item["status"] == "open":
+                conn.execute("UPDATE queue_items SET tier = 'red', reason = ?, escalated_at = ? WHERE id = ?",
+                             (reason, clock.iso(clock.now(conn)), item_id))
+                audit.record(conn, nurse_id, "queue_escalated", item["mother_id"], "queue_items", item_id,
+                             from_tier=item["tier"], to_tier="red")
+            else:
+                escalate(conn, item["mother_id"], "red", reason)
+        return int(cur.lastrowid)

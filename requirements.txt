@@ -1,5 +1,5 @@
 # Runtime
-requests>=2.31      # watsonx.ai REST calls
+requests>=2.31      # calls to the local Ollama server
 pydantic>=2.5       # schema-checked model output
 
 # Development

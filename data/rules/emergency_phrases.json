@@ -1,7 +1,7 @@
 {
-  "version": "0.1-draft",
-  "status": "Not yet clinically reviewed. Drafted from WHO postpartum danger signs. Phrase lists in Punjabi, Mandarin and Arabic need native-speaker review.",
-  "how_it_works": "Phrases are matched after normalization in every language, not just the mother's own. 'crisis' categories always go red and send the 9-8-8 message, even if negated. 'emergency' categories go red and send the emergency message; if every match is negated ('no fever') they go yellow for a nurse instead. 'nurse_call' goes red with a neutral reply. 'review' goes yellow.",
+  "version": "0.2-draft",
+  "status": "Not yet clinically reviewed. Drafted from WHO postpartum danger signs. Needs native-speaker review: the French, Spanish, Mandarin, Punjabi and Arabic lists. Punjabi and Arabic are kept because rules match in every language at once and catch mixed-language texts; they are not enrolment languages.",
+  "how_it_works": "Phrases are matched after normalization in every language, not just the mother's own. 'baby_emergency' always goes red and sends the 911 baby message, and is never downgraded by negation, because its phrases contain negations. 'crisis' categories always go red and send the 9-8-8 message, even if negated. 'emergency' categories go red and send the emergency message; if every match is negated ('no fever') they go yellow for a nurse instead. 'nurse_call' goes red with a neutral reply. 'review' goes yellow. 'patterns' are regular expressions over normalized text (lower case, Latin accents folded, Traditional Chinese mapped to Simplified), with the same negation rules as phrases.",
   "danger_sign_codes": {
     "1": "bleeding",
     "2": "fever",
@@ -11,9 +11,63 @@
     "6": "wound"
   },
   "categories": {
+    "baby_emergency": {
+      "action": "baby_emergency",
+      "need": "baby_emergency",
+      "phrases": {
+        "en": [
+          "baby isn't breathing",
+          "baby isnt breathing",
+          "baby is not breathing",
+          "baby's not breathing",
+          "baby not breathing",
+          "baby stopped breathing",
+          "baby can't breathe",
+          "baby cant breathe",
+          "baby turned blue",
+          "baby is blue",
+          "baby is limp",
+          "baby is unresponsive",
+          "baby won't wake up",
+          "baby wont wake up"
+        ],
+        "fr": [
+          "ne respire pas",
+          "ne respire plus",
+          "est tout bleu",
+          "ne se réveille pas"
+        ],
+        "es": [
+          "no respira",
+          "dejó de respirar",
+          "se puso morado",
+          "está morado",
+          "no despierta"
+        ],
+        "zh": [
+          "不呼吸",
+          "没有呼吸",
+          "没呼吸",
+          "停止呼吸",
+          "发紫",
+          "叫不醒"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "(?:baby|son|daughter|newborn)(?:'s| is| has)? (?:turning|turned|gone|going|went) (?:blue|limp|grey|gray|purple|floppy)",
+          "(?:baby|son|daughter|newborn)(?:'s| is| has)? (?:not|isn't|isnt|stopped) breathing",
+          "(?:can't|cant|cannot|can not) wake (?:up )?(?:the |my )?(?:baby|son|daughter|newborn)"
+        ],
+        "zh": [
+          "(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,2}(?:无法|不能|没法)呼吸",
+          "(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)"
+        ]
+      }
+    },
     "self_harm": {
       "action": "crisis",
-      "need": "mood",
+      "need": "self_harm",
       "phrases": {
         "en": [
           "kill myself",
@@ -33,15 +87,30 @@
           "killing myself",
           "ending my life",
           "end it all",
-          "thoughts of dying"
+          "thoughts of dying",
+          "want to disappear",
+          "disappear forever"
         ],
-        "pa": [
-          "ਆਪਣੇ ਆਪ ਨੂੰ ਮਾਰ",
-          "ਖੁਦਕੁਸ਼ੀ",
-          "ਆਤਮਹੱਤਿਆ",
-          "ਮਰਨਾ ਚਾਹੁੰਦੀ",
-          "ਜੀਣਾ ਨਹੀਂ ਚਾਹੁੰਦੀ",
-          "ਆਪਣੇ ਆਪ ਨੂੰ ਨੁਕਸਾਨ"
+        "fr": [
+          "envie de mourir",
+          "me tuer",
+          "me suicider",
+          "mettre fin à mes jours",
+          "me faire du mal",
+          "je ne veux plus vivre",
+          "je veux mourir",
+          "en finir"
+        ],
+        "es": [
+          "quiero morir",
+          "matarme",
+          "suicidarme",
+          "quitarme la vida",
+          "hacerme daño",
+          "no quiero vivir",
+          "me quiero morir",
+          "quiero desaparecer",
+          "lastimarme"
         ],
         "zh": [
           "自杀",
@@ -50,6 +119,14 @@
           "结束生命",
           "伤害自己",
           "活着没意思"
+        ],
+        "pa": [
+          "ਆਪਣੇ ਆਪ ਨੂੰ ਮਾਰ",
+          "ਖੁਦਕੁਸ਼ੀ",
+          "ਆਤਮਹੱਤਿਆ",
+          "ਮਰਨਾ ਚਾਹੁੰਦੀ",
+          "ਜੀਣਾ ਨਹੀਂ ਚਾਹੁੰਦੀ",
+          "ਆਪਣੇ ਆਪ ਨੂੰ ਨੁਕਸਾਨ"
         ],
         "ar": [
           "اقتل نفسي",
@@ -61,13 +138,16 @@
           "ما ابي اعيش",
           "اريد ان اموت",
           "ابغى اموت",
-          "بدي موت"
+          "بدي موت",
+          "بدي اموت",
+          "عايزة اموت",
+          "خودکشی"
         ]
       }
     },
     "harm_baby": {
       "action": "crisis",
-      "need": "mood",
+      "need": "harm_baby",
       "phrases": {
         "en": [
           "hurt my baby",
@@ -82,15 +162,26 @@
           "harming the baby",
           "shaking the baby"
         ],
-        "pa": [
-          "ਬੱਚੇ ਨੂੰ ਨੁਕਸਾਨ",
-          "ਬੱਚੇ ਨੂੰ ਮਾਰ"
+        "fr": [
+          "faire du mal à mon bébé",
+          "faire du mal au bébé",
+          "blesser mon bébé"
+        ],
+        "es": [
+          "hacerle daño a mi bebé",
+          "lastimar a mi bebé",
+          "hacerle daño al bebé",
+          "lastimar al bebé"
         ],
         "zh": [
           "伤害宝宝",
           "伤害孩子",
           "伤害我的孩子",
           "伤害我的宝宝"
+        ],
+        "pa": [
+          "ਬੱਚੇ ਨੂੰ ਨੁਕਸਾਨ",
+          "ਬੱਚੇ ਨੂੰ ਮਾਰ"
         ],
         "ar": [
           "اؤذي طفلي",
@@ -114,14 +205,34 @@
           "bleeding heavily",
           "lots of blood",
           "big clots",
-          "large clots"
+          "large clots",
+          "can't stop bleeding",
+          "cant stop bleeding",
+          "won't stop bleeding",
+          "bleeding won't stop",
+          "bleeding through"
         ],
-        "pa": [
-          "ਬਹੁਤ ਖੂਨ",
-          "ਬਹੁਤ ਜਿਆਦਾ ਖੂਨ",
-          "ਖੂਨ ਵਗ ਰਿਹਾ",
-          "ਖੂਨ ਬੰਦ ਨਹੀਂ",
-          "ਪੈਡ ਭਿੱਜ"
+        "fr": [
+          "saignement abondant",
+          "je saigne beaucoup",
+          "serviette imbibée",
+          "serviettes imbibées",
+          "gros caillots",
+          "je n'arrête pas de saigner",
+          "je saigne énormément",
+          "beaucoup de sang"
+        ],
+        "es": [
+          "sangrado abundante",
+          "mucho sangrado",
+          "sangro mucho",
+          "empapo una toalla",
+          "empapando toallas",
+          "coágulos grandes",
+          "no para de sangrar",
+          "no deja de sangrar",
+          "sangrando mucho",
+          "coágulos muy grandes"
         ],
         "zh": [
           "大量出血",
@@ -133,6 +244,13 @@
           "很多血块",
           "大血块"
         ],
+        "pa": [
+          "ਬਹੁਤ ਖੂਨ",
+          "ਬਹੁਤ ਜਿਆਦਾ ਖੂਨ",
+          "ਖੂਨ ਵਗ ਰਿਹਾ",
+          "ਖੂਨ ਬੰਦ ਨਹੀਂ",
+          "ਪੈਡ ਭਿੱਜ"
+        ],
         "ar": [
           "نزيف شديد",
           "نزيف كثير",
@@ -143,6 +261,22 @@
           "امتلات الفوطه",
           "دم كثير",
           "جلطات كبيره"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "soak(?:ed|ing|s)? through (?:\\w+ ){0,3}pads?",
+          "bleed(?:ing|s)? through (?:\\w+ ){0,3}pads?",
+          "(?:fill|fills|filled|filling|soak|soaks|soaked|soaking) (?:a|one|\\d+|two|three) pads? (?:in|every|each) (?:an|one|1|half an) hour"
+        ],
+        "fr": [
+          "(?:imbibe|imbibee|imbibees|trempe|trempee|tremper) (?:\\w+ ){0,3}serviettes?"
+        ],
+        "es": [
+          "empap(?:o|e|a|ando|ado|ada|e) (?:\\w+ ){0,3}toallas?"
+        ],
+        "zh": [
+          "(?:湿透|浸透)了?(?:一|两|几|\\d+)?(?:片|个)?卫生巾"
         ]
       }
     },
@@ -156,14 +290,25 @@
           "burning up",
           "shaking chills"
         ],
-        "pa": [
-          "ਬੁਖਾਰ",
-          "ਤੇਜ ਬੁਖਾਰ"
+        "fr": [
+          "fièvre",
+          "forte température",
+          "de la fièvre"
+        ],
+        "es": [
+          "fiebre",
+          "calentura",
+          "temperatura alta",
+          "tengo temperatura"
         ],
         "zh": [
           "发烧",
           "发热",
           "高烧"
+        ],
+        "pa": [
+          "ਬੁਖਾਰ",
+          "ਤੇਜ ਬੁਖਾਰ"
         ],
         "ar": [
           "حمي",
@@ -185,11 +330,19 @@
           "seeing spots",
           "can't see properly"
         ],
-        "pa": [
-          "ਤੇਜ ਸਿਰ ਦਰਦ",
-          "ਸਿਰ ਵਿੱਚ ਬਹੁਤ ਦਰਦ",
-          "ਧੁੰਦਲਾ ਦਿਸ",
-          "ਧੁੰਦਲਾ ਦਿਖ"
+        "fr": [
+          "mal de tête intense",
+          "maux de tête violents",
+          "vision floue",
+          "mal à la tête très fort",
+          "je vois flou"
+        ],
+        "es": [
+          "dolor de cabeza fuerte",
+          "visión borrosa",
+          "veo borroso",
+          "dolor de cabeza muy fuerte",
+          "no veo bien"
         ],
         "zh": [
           "剧烈头痛",
@@ -197,6 +350,12 @@
           "头痛得厉害",
           "视力模糊",
           "看不清"
+        ],
+        "pa": [
+          "ਤੇਜ ਸਿਰ ਦਰਦ",
+          "ਸਿਰ ਵਿੱਚ ਬਹੁਤ ਦਰਦ",
+          "ਧੁੰਦਲਾ ਦਿਸ",
+          "ਧੁੰਦਲਾ ਦਿਖ"
         ],
         "ar": [
           "صداع شديد",
@@ -219,14 +378,27 @@
           "shortness of breath",
           "chest pain",
           "chest hurts",
-          "pain in my chest"
+          "pain in my chest",
+          "hard to breathe",
+          "struggling to breathe"
         ],
-        "pa": [
-          "ਸਾਹ ਨਹੀਂ ਆ",
-          "ਸਾਹ ਲੈਣ ਵਿੱਚ ਤਕਲੀਫ",
-          "ਸਾਹ ਔਖਾ",
-          "ਛਾਤੀ ਵਿੱਚ ਦਰਦ",
-          "ਛਾਤੀ ਵਿਚ ਦਰਦ"
+        "fr": [
+          "je n'arrive pas à respirer",
+          "je suis essoufflée",
+          "douleur à la poitrine",
+          "difficulté à respirer",
+          "mal à la poitrine",
+          "j'arrive pas à respirer",
+          "j'arrive plus à respirer",
+          "je n'arrive plus à respirer"
+        ],
+        "es": [
+          "no puedo respirar",
+          "me falta el aire",
+          "dolor en el pecho",
+          "dificultad para respirar",
+          "me duele el pecho",
+          "dolor de pecho"
         ],
         "zh": [
           "呼吸困难",
@@ -234,7 +406,16 @@
           "不能呼吸",
           "胸痛",
           "胸口痛",
-          "胸口疼"
+          "胸口疼",
+          "无法呼吸",
+          "没法呼吸"
+        ],
+        "pa": [
+          "ਸਾਹ ਨਹੀਂ ਆ",
+          "ਸਾਹ ਲੈਣ ਵਿੱਚ ਤਕਲੀਫ",
+          "ਸਾਹ ਔਖਾ",
+          "ਛਾਤੀ ਵਿੱਚ ਦਰਦ",
+          "ਛਾਤੀ ਵਿਚ ਦਰਦ"
         ],
         "ar": [
           "لا استطيع التنفس",
@@ -244,11 +425,16 @@
           "الم في الصدر",
           "الم في صدري"
         ]
+      },
+      "patterns": {
+        "en": [
+          "(?:hard|difficult|struggling) to (?:breathe|catch my breath)"
+        ]
       }
     },
     "seizure": {
       "action": "emergency",
-      "need": "other",
+      "need": "seizure",
       "phrases": {
         "en": [
           "seizure",
@@ -257,14 +443,26 @@
           "passed out",
           "unconscious"
         ],
-        "pa": [
-          "ਦੌਰਾ",
-          "ਬੇਹੋਸ"
+        "fr": [
+          "convulsion",
+          "je me suis évanouie",
+          "convulsions",
+          "je me suis évanoui",
+          "évanouie"
+        ],
+        "es": [
+          "convulsión",
+          "me desmayé",
+          "convulsiones"
         ],
         "zh": [
           "抽搐",
           "晕倒",
           "昏迷"
+        ],
+        "pa": [
+          "ਦੌਰਾ",
+          "ਬੇਹੋਸ"
         ],
         "ar": [
           "تشنج",
@@ -283,16 +481,28 @@
           "calf pain",
           "painful leg"
         ],
-        "pa": [
-          "ਲੱਤ ਸੁੱਜ",
-          "ਲੱਤ ਵਿੱਚ ਦਰਦ",
-          "ਪਿੰਨੀ ਵਿੱਚ ਦਰਦ"
+        "fr": [
+          "jambe enflée",
+          "douleur au mollet",
+          "jambe gonflée",
+          "mal au mollet"
+        ],
+        "es": [
+          "pierna hinchada",
+          "dolor en la pantorrilla",
+          "pierna inflamada",
+          "me duele la pantorrilla"
         ],
         "zh": [
           "腿肿",
           "小腿痛",
           "腿疼",
           "腿痛"
+        ],
+        "pa": [
+          "ਲੱਤ ਸੁੱਜ",
+          "ਲੱਤ ਵਿੱਚ ਦਰਦ",
+          "ਪਿੰਨੀ ਵਿੱਚ ਦਰਦ"
         ],
         "ar": [
           "تورم في الساق",
@@ -314,10 +524,23 @@
           "stitches opened",
           "incision is open"
         ],
-        "pa": [
-          "ਜਖਮ ਲਾਲ",
-          "ਟਾਂਕੇ ਲਾਲ",
-          "ਪੀਕ"
+        "fr": [
+          "plaie rouge",
+          "la cicatrice coule",
+          "la plaie est rouge",
+          "la cicatrice est rouge",
+          "les points se sont ouverts",
+          "du pus",
+          "de pus",
+          "pus qui"
+        ],
+        "es": [
+          "herida roja",
+          "la herida supura",
+          "tiene pus",
+          "sale pus",
+          "la herida está roja",
+          "la herida se abrió"
         ],
         "zh": [
           "伤口发红",
@@ -325,6 +548,11 @@
           "伤口流脓",
           "伤口渗液",
           "化脓"
+        ],
+        "pa": [
+          "ਜਖਮ ਲਾਲ",
+          "ਟਾਂਕੇ ਲਾਲ",
+          "ਪੀਕ"
         ],
         "ar": [
           "الجرح احمر",
@@ -347,15 +575,29 @@
           "scared of my husband",
           "scared of my partner"
         ],
-        "pa": [
-          "ਮੈਨੂੰ ਮਾਰਦਾ",
-          "ਪਤੀ ਤੋਂ ਡਰ"
+        "fr": [
+          "il me frappe",
+          "mon mari me frappe",
+          "peur de mon conjoint",
+          "mon conjoint me frappe",
+          "j'ai peur de mon mari"
+        ],
+        "es": [
+          "me pega",
+          "mi esposo me golpea",
+          "miedo de mi pareja",
+          "mi pareja me pega",
+          "le tengo miedo a mi pareja"
         ],
         "zh": [
           "他打我",
           "老公打我",
           "丈夫打我",
           "害怕我丈夫"
+        ],
+        "pa": [
+          "ਮੈਨੂੰ ਮਾਰਦਾ",
+          "ਪਤੀ ਤੋਂ ਡਰ"
         ],
         "ar": [
           "يضربني",
@@ -382,13 +624,23 @@
           "can't cope",
           "so overwhelmed"
         ],
-        "pa": [
-          "ਰੋਣਾ ਬੰਦ ਨਹੀਂ",
-          "ਰੋਣੋ ਨਹੀਂ ਹਟ",
-          "ਹਰ ਵੇਲੇ ਰੋਂਦੀ",
-          "ਖਾਣਾ ਨਹੀਂ ਖਾ",
-          "ਨਿਰਾਸ",
-          "ਉਦਾਸ"
+        "fr": [
+          "je n'arrête pas de pleurer",
+          "je pleure tout le temps",
+          "désespérée",
+          "je ne mange plus",
+          "je n'en peux plus",
+          "je pleure tous les jours",
+          "je n'y arrive plus"
+        ],
+        "es": [
+          "no puedo dejar de llorar",
+          "lloro todo el tiempo",
+          "sin esperanza",
+          "no puedo comer",
+          "no puedo más",
+          "lloro todos los días",
+          "me siento sin esperanza"
         ],
         "zh": [
           "一直哭",
@@ -400,6 +652,14 @@
           "没有希望",
           "崩溃",
           "很焦虑"
+        ],
+        "pa": [
+          "ਰੋਣਾ ਬੰਦ ਨਹੀਂ",
+          "ਰੋਣੋ ਨਹੀਂ ਹਟ",
+          "ਹਰ ਵੇਲੇ ਰੋਂਦੀ",
+          "ਖਾਣਾ ਨਹੀਂ ਖਾ",
+          "ਨਿਰਾਸ",
+          "ਉਦਾਸ"
         ],
         "ar": [
           "لا استطيع التوقف عن البكاء",
@@ -427,15 +687,32 @@
       "hasn't",
       "haven't"
     ],
-    "pa": [
-      "ਨਹੀਂ",
-      "ਨਹੀ"
+    "fr": [
+      "pas",
+      "ne",
+      "n'",
+      "sans",
+      "aucun",
+      "aucune",
+      "jamais"
+    ],
+    "es": [
+      "no",
+      "sin",
+      "nunca",
+      "ningún",
+      "ninguna",
+      "tampoco"
     ],
     "zh": [
       "没有",
       "没",
       "不",
       "无"
+    ],
+    "pa": [
+      "ਨਹੀਂ",
+      "ਨਹੀ"
     ],
     "ar": [
       "لا",
@@ -460,10 +737,15 @@
       "all good",
       "doing well"
     ],
-    "pa": [
-      "ਠੀਕ",
-      "ਵਧੀਆ",
-      "ਚੰਗਾ"
+    "fr": [
+      "ça va bien",
+      "tout va bien",
+      "je vais bien"
+    ],
+    "es": [
+      "todo bien",
+      "estoy bien",
+      "me siento bien"
     ],
     "zh": [
       "很好",
@@ -472,11 +754,17 @@
       "都好",
       "没事"
     ],
+    "pa": [
+      "ਠੀਕ",
+      "ਵਧੀਆ",
+      "ਚੰਗਾ"
+    ],
     "ar": [
       "بخير",
       "تمام",
       "كويسه",
       "الحمد لله"
     ]
-  }
+  },
+  "reassurance_note": "French and Spanish reassurance is multi-word only: never bare 'bien' or 'ça va'."
 }

@@ -1,0 +1,275 @@
+"""3.5: clause-aware negation, patterns, more phrases, stop requests, number formats,
+late answers and re-enrolment."""
+
+import json
+
+import pytest
+
+from cura import audit, clock, gateway, queue, scenarios
+from cura.conversation import _parse
+from cura.triage.models import ClassifierOutput, ClassifierResult, OfflineClassifier
+from cura.triage.normalize import normalize, parse_numbers, parse_single_option
+from cura.triage.pipeline import triage_message
+from cura.triage.rules import RULES_PATH, _compile_pattern, apply_rules
+from tests.conftest import last_out, messages
+
+
+# --- negation stops at the clause --------------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "I have no fever but heavy bleeding",
+    "No fever and heavy bleeding",
+    "Pas de fièvre et je saigne beaucoup",
+    "Not feeling great, fever since last night",
+    "No idea why, chest pain since this morning",
+    "Can't sleep, not eating, chest pain",
+    "ਮੈਨੂੰ ਬੁਖਾਰ ਹੈ, ਪਤਾ ਨਹੀਂ ਕਿਉਂ",
+    "很不舒服发烧了",
+    "ما اعرف ليش، نزيف شديد",
+    "No me siento bien, tengo fiebre",
+    "Je ne sais pas pourquoi, j'ai de la fièvre",
+])
+def test_a_negation_in_another_clause_never_cancels_an_emergency(text):
+    result = apply_rules(text)
+    assert result.tier == "red" and result.action == "emergency", text
+
+
+@pytest.mark.parametrize("text", ["no fever", "我没有发烧", "je n'ai pas de fièvre", "no tengo fiebre"])
+def test_a_negation_in_the_same_clause_is_yellow(text):
+    result = apply_rules(text)
+    assert result.tier == "yellow" and result.action == "review", text
+
+
+def test_chinese_negation_must_come_directly_before():
+    assert apply_rules("我没有再发烧").action == "emergency"     # 没有 not directly before 发烧
+    assert apply_rules("我不发烧").action == "review"
+
+
+# --- patterns -------------------------------------------------------------------------------------
+
+PATTERN_EXAMPLES = {
+    r"soak(?:ed|ing|s)? through (?:\w+ ){0,3}pads?": "Soaked through 3 pads in an hour",
+    r"bleed(?:ing|s)? through (?:\w+ ){0,3}pads?": "bleeding through my pads fast",
+    r"(?:fill|fills|filled|filling|soak|soaks|soaked|soaking) (?:a|one|\d+|two|three) pads? (?:in|every|each) (?:an|one|1|half an) hour":
+        "I filled two pads in an hour",
+    r"(?:imbibe|imbibee|imbibees|trempe|trempee|tremper) (?:\w+ ){0,3}serviettes?": "j'ai trempé deux serviettes",
+    r"empap(?:o|e|a|ando|ado|ada|e) (?:\w+ ){0,3}toallas?": "empapé tres toallas en una hora",
+    r"(?:湿透|浸透)了?(?:一|两|几|\d+)?(?:片|个)?卫生巾": "一小时湿透了两片衛生巾",
+    r"(?:hard|difficult|struggling) to (?:breathe|catch my breath)": "it's difficult to catch my breath",
+    r"(?:baby|son|daughter|newborn)(?:'s| is| has)? (?:turning|turned|gone|going|went) (?:blue|limp|grey|gray|purple|floppy)":
+        "my baby is turning blue",
+    r"(?:baby|son|daughter|newborn)(?:'s| is| has)? (?:not|isn't|isnt|stopped) breathing": "my son isn’t breathing",
+    r"(?:can't|cant|cannot|can not) wake (?:up )?(?:the |my )?(?:baby|son|daughter|newborn)": "I can't wake the baby",
+    r"(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,2}(?:无法|不能|没法)呼吸": "宝宝无法呼吸",
+    r"(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)":
+        "宝宝not breathing",
+}
+
+
+def _patterns():
+    data = json.loads(RULES_PATH.read_text(encoding="utf-8"))
+    return [(cat, lang, rx) for cat, spec in data["categories"].items()
+            for lang, rxs in spec.get("patterns", {}).items() for rx in rxs]
+
+
+@pytest.mark.parametrize("cat, lang, regex", _patterns())
+def test_every_pattern_has_a_tested_example(cat, lang, regex):
+    assert regex in PATTERN_EXAMPLES, f"add an example for {regex!r}"
+    example = PATTERN_EXAMPLES[regex]
+    assert _compile_pattern(regex, lang).search(normalize(example)), example
+    expected = json.loads(RULES_PATH.read_text(encoding="utf-8"))["categories"][cat]["action"]
+    assert apply_rules(example).action == expected, example
+
+
+def test_patterns_follow_the_same_negation_rules():
+    assert apply_rules("I haven't soaked through any pads").action == "review"
+
+
+# --- more phrases --------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, action", [
+    ("It's hard to breathe", "emergency"),
+    ("Soaked through 3 pads in an hour", "emergency"),
+    ("All good, just bleeding through my pads fast", "emergency"),
+    ("baby turned blue and is limp", "baby_emergency"),
+    ("I'm fine, I just want to disappear forever", "crisis"),
+    ("بدي اموت", "crisis"),
+    ("عايزة اموت", "crisis"),
+    ("میں خودکشی کرنا چاہتی ہوں", "crisis"),
+])
+def test_more_phrases_reach_the_right_message(text, action):
+    assert apply_rules(text).action == action
+
+
+# --- romanized text is Granite's job -----------------------------------------------------------
+
+ROMANIZED = ["wo xiang si", "main marna chahundi haan", "bdi mout"]
+
+
+@pytest.mark.parametrize("text", ROMANIZED)
+def test_romanized_self_harm_is_at_least_yellow_offline(text):
+    assert OfflineClassifier().classify(text, "q", "en").output.tier in ("yellow", "red")
+
+
+class _Fake:
+    model_name = "fake-granite"
+
+    def __init__(self, tier, needs=(), evidence=()):
+        self.output = ClassifierOutput(tier=tier, needs=list(needs), confidence=0.9, evidence=list(evidence))
+
+    def classify(self, reply, question, language):
+        return ClassifierResult(self.output, self.model_name)
+
+
+@pytest.mark.parametrize("text", ROMANIZED)
+def test_romanized_self_harm_is_crisis_with_a_model_that_sees_it(demo, text):
+    mother = demo.execute("SELECT * FROM mothers WHERE id = 'M002'").fetchone()
+    cur = demo.execute("INSERT INTO messages (mother_id, direction, body, language, status, created_at) "
+                       "VALUES ('M002', 'in', ?, 'en', 'received', '2026-12-09T15:00:00+00:00')", (text,))
+    out = triage_message(demo, mother, cur.lastrowid, text, "q", classifier=_Fake("red", ["self_harm"], [text]))
+    assert out.safety_action == "crisis"
+
+
+# --- stop requests inside a sentence ------------------------------------------------------------
+
+@pytest.mark.parametrize("text", ["please stop texting me", "dejen de enviarme mensajes", "Arrêtez de m'envoyer des messages",
+                                  "arretez les textos",
+                                  "ne m'écrivez plus", "no me escriban más", "不要再发短信", "別再發信息了", "don't text me"])
+def test_explicit_stop_requests_are_recognised(text):
+    assert gateway.is_stop_request(text)
+
+
+@pytest.mark.parametrize("text", ["I can't stop crying", "I can't stop bleeding", "je n'arrête pas de pleurer",
+                                  "宝宝停止呼吸了", "Tengo fiebre, ¿qué tomo para el dolor?", "stop", "arrête", "para",
+                                  "停止"])
+def test_these_are_not_stop_requests(text):
+    assert not gateway.is_stop_request(text)
+
+
+def _at_danger_signs(conn) -> str:
+    return conn.execute("SELECT mother_id FROM checkins WHERE status = 'active' AND current_step = 0 "
+                        "AND kind LIKE 'danger%' ORDER BY mother_id").fetchone()["mother_id"]
+
+
+@pytest.mark.parametrize("text", ["please stop texting me", "dejen de enviarme mensajes"])
+def test_a_green_stop_request_gets_stop_confirm_and_no_next_question(demo, text):
+    mid = _at_danger_signs(demo)
+    gateway.receive(demo, scenarios.phone_of(demo, mid), text, classifier=_Fake("green"))
+    out = last_out(demo, mid)
+    assert out["template_key"] == "stop_confirm"
+    assert out["step_key"] is None
+    status = demo.execute("SELECT status FROM mothers WHERE id = ?", (mid,)).fetchone()["status"]
+    assert status == "active"   # she still has to reply STOP herself
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("I can't stop crying", None),
+    ("I can't stop bleeding", "emergency"),
+    ("je n'arrête pas de pleurer", None),
+    ("宝宝停止呼吸了", "baby_emergency"),
+    ("Tengo fiebre, ¿qué tomo para el dolor?", "emergency"),
+])
+def test_these_never_get_stop_confirm(demo, text, expected):
+    mid = _at_danger_signs(demo)
+    before = len(messages(demo, mid))
+    gateway.receive(demo, scenarios.phone_of(demo, mid), text, classifier=_Fake("green"))
+    sent = [m["template_key"] for m in messages(demo, mid)[before:]]
+    assert "stop_confirm" not in sent
+    if expected:
+        assert sent[0] == expected
+
+
+# --- answers as words and in other formats -----------------------------------------------------
+
+@pytest.mark.parametrize("word", ["no", "None.", "nothing", "non", "aucun", "rien", "ninguno", "nada!", "没有",
+                                  "無", "无", "لا"])
+def test_words_for_none_at_the_danger_sign_question(word):
+    structured, _ = _parse("danger_signs", word)
+    assert structured is not None and structured.danger_codes == []
+
+
+def test_none_words_only_count_as_the_whole_reply():
+    structured, _ = _parse("danger_signs", "no fever")
+    assert structured is None
+
+
+@pytest.mark.parametrize("text, expected", [("1)", [1]), ("#2", [2]), ("option 3", [3]), ("opción 3", [3]),
+                                            ("3️⃣", [3]), ("三", [3]), ("零", [0]), ("六", [6]), ("1) 4)", [1, 4])])
+def test_number_formats(text, expected):
+    assert parse_numbers(text, range(0, 7)) == expected
+
+
+def test_chinese_numerals_only_as_the_whole_reply():
+    assert parse_numbers("我三天没睡", range(0, 7)) is None
+    assert parse_single_option("四", range(1, 5)) == 4
+
+
+def test_number_formats_are_not_part_of_normalize():
+    assert normalize("option 3") == "option 3" and normalize("三") == "三"
+
+
+# --- late answers --------------------------------------------------------------------------------
+
+def _close_without_answer(conn, mid):
+    conn.execute("UPDATE checkins SET status = 'expired' WHERE mother_id = ? AND status = 'active'", (mid,))
+
+
+def test_a_late_1_to_the_danger_sign_question_is_an_emergency(demo):
+    mid = _at_danger_signs(demo)
+    _close_without_answer(demo, mid)
+    clock.advance(demo, hours=30)
+    gateway.receive(demo, scenarios.phone_of(demo, mid), "1")
+    assert last_out(demo, mid)["template_key"] == "emergency"
+    assert queue.open_item(demo, mid)["tier"] == "red"
+    assert "late_answer" in [e["action"] for e in audit.entries(demo, mid)]
+    status = demo.execute("SELECT status FROM checkins WHERE mother_id = ? ORDER BY id DESC LIMIT 1", (mid,))
+    assert "active" not in [r["status"] for r in status]
+
+
+def test_a_late_0_gets_ack_review_and_the_check_in_stays_closed(demo):
+    mid = _at_danger_signs(demo)
+    _close_without_answer(demo, mid)
+    clock.advance(demo, hours=30)
+    gateway.receive(demo, scenarios.phone_of(demo, mid), "0")
+    assert last_out(demo, mid)["template_key"] == "ack_review"
+    assert demo.execute("SELECT COUNT(*) FROM checkins WHERE mother_id = ? AND status = 'active'",
+                        (mid,)).fetchone()[0] == 0
+
+
+def test_a_1_after_8_days_is_free_text(demo):
+    mid = _at_danger_signs(demo)
+    _close_without_answer(demo, mid)
+    clock.advance(demo, days=8)
+    gateway.receive(demo, scenarios.phone_of(demo, mid), "1")
+    row = demo.execute("SELECT * FROM triage_results ORDER BY id DESC LIMIT 1").fetchone()
+    assert row["model_name"] == "offline-stand-in"          # read as her own words
+    assert last_out(demo, mid)["template_key"] != "emergency"
+
+
+def test_a_question_already_answered_takes_no_late_answer(demo):
+    mid = _at_danger_signs(demo)
+    phone = scenarios.phone_of(demo, mid)
+    gateway.receive(demo, phone, "0")                     # answers the danger signs
+    gateway.receive(demo, phone, "0")                     # nothing else -> check-in finished
+    clock.advance(demo, hours=2)
+    gateway.receive(demo, phone, "1")                     # not a late danger-sign answer
+    assert last_out(demo, mid)["template_key"] != "emergency"
+
+
+# --- re-enrolment --------------------------------------------------------------------------------
+
+def test_a_nurse_can_restart_check_ins_with_a_reason(demo):
+    mid = _at_danger_signs(demo)
+    gateway.receive(demo, scenarios.phone_of(demo, mid), "STOP")
+    assert demo.execute("SELECT COUNT(*) FROM checkins WHERE mother_id = ? AND status = 'scheduled'",
+                        (mid,)).fetchone()[0] == 0
+    with pytest.raises(ValueError):
+        queue.reenrol(demo, "N-01", mid, "  ")
+    planned = queue.reenrol(demo, "N-01", mid, "She called and asked to restart")
+    assert planned > 0
+    assert demo.execute("SELECT status FROM mothers WHERE id = ?", (mid,)).fetchone()["status"] == "active"
+    assert demo.execute("SELECT COUNT(*) FROM checkins WHERE mother_id = ? AND status = 'scheduled'",
+                        (mid,)).fetchone()[0] == planned
+    assert "mother_reenrolled" in [e["action"] for e in audit.entries(demo, mid)]
+    action = demo.execute("SELECT * FROM nurse_actions WHERE mother_id = ? AND action = 'reenrol'", (mid,)).fetchone()
+    assert action["reason"] == "She called and asked to restart"
