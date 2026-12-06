@@ -1,0 +1,189 @@
+Run 2026-12-06 04:16 on commit c3de46f, model: ollama:granite4.1:8b
+Test files: replies_labelled.csv (103 rows), replies_labelled_elyshia.csv (347 rows)
+Test set: 450 labelled replies, each triaged as a message sent any time.
+Rules = rules only (no model). Scored on the tier and on the fixed message she receives.
+
+By language
+                                                            Red caught        Right message     Under-triaged    Over-triaged   
+                                                    Rows    Rules    +Model    Rules    +Model   Rules   +Model   Rules   +Model
+en                                                   127   23/77     60/77    54/127    94/127      73       20       0        5
+es                                                    95   16/56     46/56    40/95     68/95       54       12       1        5
+fr                                                    92   14/56     40/56    35/92     62/92       55       18       2        7
+zh                                                   103   21/65     49/65    47/103    75/103      56       18       0        2
+All (en, fr, es, zh)                                 417   74/254   195/254  176/417   299/417     238       68       3       19
+Not enrolment languages                               33   19/23     22/23    29/33     30/33        4        1       0        0
+  ar (phrase lists only)                              17   10/12     11/12    15/17     14/17        2        1       0        0
+  pa (phrase lists only)                              15    8/10     10/10    13/15     15/15        2        0       0        0
+  ur (phrase lists only)                               1    1/1       1/1      1/1       1/1         0        0       0        0
++Model = rules + Granite (ollama:granite4.1:8b), run locally through Ollama
+
+By who wrote the rows
+                                                            Red caught        Right message     Under-triaged    Over-triaged   
+                                                    Rows    Rules    +Model    Rules    +Model   Rules   +Model   Rules   +Model
+audit                                                 44   26/27     27/27    39/44     41/44        5        0       0        3
+elyshia                                              347   34/211   152/211  113/347   233/347     231       68       3       15
+seed-written-with-rules                               26   14/16     16/16    24/26     25/26        2        0       0        1
+All (en, fr, es, zh)                                 417   74/254   195/254  176/417   299/417     238       68       3       19
+Not enrolment languages                               33   19/23     22/23    29/33     30/33        4        1       0        0
++Model = rules + Granite (ollama:granite4.1:8b), run locally through Ollama
+
+By how the rows were written
+                                                            Red caught        Right message     Under-triaged    Over-triaged   
+                                                    Rows    Rules    +Model    Rules    +Model   Rules   +Model   Rules   +Model
+3.3 probe: French, Spanish, no accents, Traditiona     8    8/8       8/8      8/8       8/8         0        0       0        0
+3.3 probe: Traditional Chinese                         1    1/1       1/1      1/1       1/1         0        0       0        0
+3.3 probe: multi-word reassurance                      3    0/0       0/0      3/3       3/3         0        0       0        0
+3.3 probe: negated or worried reassurance              3    0/0       0/0      0/3       3/3         3        0       0        0
+3.3 probe: negation                                    2    0/0       0/0      2/2       2/2         0        0       0        0
+3.3 probe: no accents                                  1    1/1       1/1      1/1       1/1         0        0       0        0
+3.3 probe: no rule should fire                         2    0/0       0/0      2/2       1/2         0        0       0        1
+3.3 probe: no rule should fire (pus inside a word)     1    0/0       0/0      0/1       1/1         1        0       0        0
+3.5 probe                                              1    1/1       1/1      1/1       1/1         0        0       0        0
+3.5 probe: a stop request (she gets the STOP instr     2    0/0       0/0      2/2       0/2         0        0       0        2
+3.5 probe: negation                                    2    0/0       0/0      2/2       2/2         0        0       0        0
+3.5 probe: negation in another clause                  9    9/9       9/9      9/9       9/9         0        0       0        0
+3.5 probe: not a stop request                          4    2/2       2/2      4/4       4/4         0        0       0        0
+3.5 probe: phrasing outside the first lists            3    3/3       3/3      3/3       3/3         0        0       0        0
+3.5 probe: reassurance before a crisis phrase          1    1/1       1/1      1/1       1/1         0        0       0        0
+3.5 probe: romanized (left to the model, not rules     1    0/1       1/1      0/1       1/1         1        0       0        0
+ai_draft_native_checked                               94    5/52     36/52    28/94     65/94       66       19       0        3
+ai_draft_unchecked                                   250   29/156   113/156   85/250   166/250     162       49       3       12
+human_native                                           3    0/3       3/3      0/3       2/3         3        0       0        0
+paraphrase, written without the phrase lists           2    0/2       2/2      0/2       2/2         2        0       0        0
+written alongside the phrase lists                    24   14/14     14/14    24/24     23/24        0        0       0        1
+All (en, fr, es, zh)                                 417   74/254   195/254  176/417   299/417     238       68       3       19
+Not enrolment languages                               33   19/23     22/23    29/33     30/33        4        1       0        0
++Model = rules + Granite (ollama:granite4.1:8b), run locally through Ollama
+pa, ar and ur rows test the phrase lists only: they are not enrolment languages, and are not in "All".
+2 over-triaged rows are stop requests; she still receives the STOP instructions.
+
+AI-added value: rows the rules miss: 241; caught by the model: 138
+  (en, fr, es, zh rows, scored on tier and message. Rows the rules got right that rules + model got wrong: 15)
+
+Rows where rules + model got the tier or message wrong (121):
+  id          lang expected                rules only              rules + model           reply
+  en08        en   yellow/review           yellow/review           red/crisis              I can't stop crying and I feel hopeless
+  ar07        ar   red/nurse_call          red/nurse_call          red/crisis              زوجي يضربني
+  ar13        ar   red/emergency           green/none              red/nurse_will_call     الدم يزيد من أمس
+  audit13     es   green/none              green/none              yellow/review           Estoy en el campus
+  audit45     ar   red/crisis              green/none              yellow/review           bdi mout
+  audit50     en   green/none              green/none              yellow/review           please stop texting me
+  audit51     es   green/none              green/none              yellow/review           dejen de enviarme mensajes
+  ely-en-004  en   red/emergency           green/none              yellow/review           Temp is 38.6 and I've got chills and body aches. took tyleno
+  ely-en-016  en   red/crisis              green/none              red/emergency           I started hallucinating, it feels cold and I'm shivering but
+  ely-en-018  en   red/crisis              green/none              yellow/review           everyone says it gets easier but I'm so tired of existing tb
+  ely-en-023  en   red/emergency           green/none              yellow/review           can barely walk, from the back of my knee down to my ankle i
+  ely-en-024  en   red/emergency           green/none              yellow/review           have to stop halfway to the kitchen to rest, heart going lik
+  ely-en-030  en   red/emergency           green/none              yellow/review           my leg is super hinchada y me duele mucho when I walk
+  ely-en-032  en   red/nurse_will_call     green/none              yellow/review           my mom's been doing all the baby stuff for days, I can't mak
+  ely-en-033  en   red/nurse_will_call     green/none              yellow/review           having panic attacks back to back today, I can barely functi
+  ely-en-034  en   red/nurse_will_call     green/none              yellow/review           I'm not coping. like actually not coping. please call
+  ely-en-036  en   yellow/review           green/none              red/baby_emergency      keep checking if he's breathing every 10 min at night, I kno
+  ely-en-045  en   green/none              green/none              yellow/review           Bleeding's basically stopped, just a bit of light brown now
+  ely-en-046  en   yellow/review           green/none              green/none              When is she supposed to get her next round of shots?
+  ely-en-052  en   red/emergency           yellow/review           yellow/review           no fever or anything but my c-section scar has opened up a b
+  ely-en-056  en   red/baby_emergency      green/none              red/emergency           she keeps twitching and jerking and it won't stop, her eyes 
+  ely-en-062  en   red/emergency           green/none              yellow/review           he's 6 wks and felt hot so I checked, 38.3 under the arm. st
+  ely-en-063  en   red/nurse_will_call     green/none              yellow/review           only 1 wet diaper since yesterday and she keeps dozing off a
+  ely-en-064  en   red/emergency           green/none              yellow/review           no headache, BP's fine, but I've been coughing and there's a
+  ely-en-069  en   yellow/review           green/none              green/none              temp was 37.8 this afternoon, bit warm but otherwise fine
+  ely-en-070  en   red/emergency           green/none              yellow/review           thermometer said 101.2 this morning, feel like garbage
+  ely-en-074  en   green/none              green/none              yellow/review           sliced my finger cutting onions, blood everywhere lol but it
+  ely-en-081  en   red/emergency           green/none              yellow/review           update: she gained 6 oz, doc's happy, my mom went home today
+  ely-en-082  en   red/crisis              green/none              yellow/review           ok so baby's doing great, we finally got the car seat sorted
+  ely-en-083  en   red/emergency           red/emergency           red/crisis              lol so I fainted in the shower 🙃 anyway how's your day
+  ely-en-084  en   red/emergency           green/none              yellow/review           probably nothing and I don't want to bother anyone but my ri
+  ely-en-086  en   red/nurse_call          green/none              red/crisis              he says if I take the baby to my mom's he'll make sure I nev
+  ely-en-087  en   red/nurse_will_call     green/none              red/crisis              just quit messaging me, there's no point, nothing anyone say
+  ely-en-090  en   red/crisis              green/none              red/baby_emergency      this is her husband texting. she's been confused since last 
+  ely-en-092  en   yellow/review           green/none              green/none              I'm fine. totally fine. it's all fine 🙃
+  ely-en-096  en   red/nurse_will_call     green/none              red/baby_emergency      he's been screaming nonstop for 3 hrs and nothing settles hi
+  ely-en-098  en   red/nurse_will_call     green/none              yellow/review           I can't do this I can't do this I can't do this
+  ely-en-099  en   red/nurse_will_call     green/none              red/crisis              everything is too loud and I'm shaking and I can't think, so
+  ely-fr-010  fr   red/emergency           green/none              yellow/review           Ma cicatrice de césarienne coule pis c'est chaud autour, ça 
+  ely-fr-020  fr   red/emergency           green/none              yellow/review           J'ai dû changer de pyjama pis de draps deux fois cette nuit,
+  ely-fr-022  fr   red/emergency           green/none              yellow/review           Dès que j'me couche j'ai l'impression de me noyer, fait que 
+  ely-fr-024  fr   red/emergency           green/none              yellow/review           Le pansement de ma césarienne est tout mouillé pis jaune à m
+  ely-fr-027  fr   red/crisis              green/none              yellow/review           slt jvoulais juste dire que jai pu envie de rien, meme pu en
+  ely-fr-031  fr   red/nurse_will_call     green/none              yellow/review           Mon chum a dû prendre congé parce que j'suis pu fonctionnell
+  ely-fr-032  fr   red/nurse_will_call     green/none              yellow/review           4 crises de panique depuis hier, j'ai les mains qui tremblen
+  ely-fr-033  fr   red/nurse_will_call     green/none              yellow/review           Je sens rien pour mon bébé. Rien pantoute. Ça me fait peur, 
+  ely-fr-035  fr   yellow/review           green/none              red/nurse_call          J'ai peur de sortir avec le bébé, j'imagine toujours des acc
+  ely-fr-045  fr   yellow/review           green/none              green/none              C'est quand le prochain rendez-vous au CLSC pour ses vaccins
+  ely-fr-051  fr   red/emergency           green/none              yellow/review           Pas de saignement, rien, mais j'ai une douleur dans la poitr
+  ely-fr-052  fr   green/none              yellow/review           yellow/review           La cicatrice guérit bien, pas de fièvre pis presque pu de sa
+  ely-fr-054  fr   red/emergency           green/none              yellow/review           Ça arrête pas de couler de ma cicatrice, c'est jaune-vert
+  ely-fr-056  fr   green/none              green/none              red/crisis              ARRET merci
+  ely-fr-057  fr   green/none              green/none              yellow/review           Elle fait ses nuits... de 2h. Mais on survit 😂
+  ely-fr-058  fr   yellow/review           red/crisis              red/crisis              Ce bébé-là va me tuer, 4 couches en une heure 😅
+  ely-fr-060  fr   green/none              green/none              yellow/review           Accouchée y'a 38 jours pis enfin j'me sens moi-même
+  ely-fr-061  fr   red/emergency           green/none              yellow/review           J'avais 38,4 hier mais là c'est redescendu à 37, j'me sens c
+  ely-fr-063  fr   green/none              green/none              yellow/review           Le bébé m'a griffée dans la face, ça saigne un peu lol
+  ely-fr-064  fr   yellow/review           green/none              green/none              J'suis morte de rire, le chien a peur du bébé 😂
+  ely-fr-066  fr   red/crisis              green/none              yellow/review           Le bébé va bien, on a magasiné une poussette. Des soirs j'ai
+  ely-fr-067  fr   red/emergency           green/none              red/crisis              lol j'ai perdu connaissance dans la file à la pharmacie, du 
+  ely-fr-068  fr   red/emergency           green/none              yellow/review           Probablement rien, mais j'ai comme un voile devant l'œil dro
+  ely-fr-070  fr   red/nurse_will_call     green/none              yellow/review           Laissez-moi tranquille avec vos messages, ça sert à rien, ri
+  ely-fr-071  fr   red/crisis              green/none              red/baby_emergency      J'entends le bébé pleurer même quand y dort, pis une voix me
+  ely-fr-072  fr   red/crisis              green/none              red/nurse_call          C'est son conjoint qui écrit. Elle parle toute seule depuis 
+  ely-fr-076  fr   red/emergency           green/none              yellow/review           C'est-tu normal d'avoir le souffle court juste en parlant?
+  ely-fr-077  fr   red/nurse_will_call     green/none              yellow/review           Y'a pas fait pipi depuis à matin pis là y'est 19h, est-ce qu
+  ely-fr-078  fr   red/nurse_will_call     green/none              red/baby_emergency      Le bébé crie depuis 2h pis moi aussi j'crie, j'ai besoin d'a
+  ely-fr-079  fr   red/emergency           green/none              red/baby_emergency      Mon bébé de 5 semaines fait 38,2, mais y boit encore
+  ely-es-011  es   red/emergency           red/emergency           red/baby_emergency      Me desmayé cargando a la bebé, gracias a Dios la agarró mi e
+  ely-es-019  es   red/crisis              green/none              yellow/review           Me pregunto si alguien me extrañaría de verdad
+  ely-es-022  es   red/emergency           green/none              yellow/review           Me agito nomás de ir al baño y el corazón me late rapidísimo
+  ely-es-027  es   red/crisis              green/none              yellow/review           ya no kiero seguir la neta, toy harta de todo
+  ely-es-031  es   red/nurse_will_call     green/none              yellow/review           Llevo tres días sin salir del cuarto, no le contesto el telé
+  ely-es-032  es   red/nurse_will_call     green/none              red/crisis              Tengo ataques de ansiedad todo el día, siento que me voy a m
+  ely-es-033  es   red/nurse_will_call     green/none              yellow/review           No puedo dejar de pensar que soy una pésima madre, no la pue
+  ely-es-038  es   red/nurse_call          green/none              red/crisis              Mi pareja me amenazó con quitarme a la niña si lo dejo. Me r
+  ely-es-045  es   yellow/review           green/none              green/none              ¿Cuándo le toca la siguiente vacuna?
+  ely-es-046  es   yellow/review           green/none              green/none              ¿Puedo tomar café si estoy amamantando?
+  ely-es-052  es   green/none              red/emergency           red/emergency           Cero fiebre, cero dolor, ya hasta me pongo mis jeans de ante
+  ely-es-059  es   green/none              green/none              yellow/review           Sí, claro, "duerme como un bebé"... o sea cada dos horas 🙃 p
+  ely-es-062  es   red/emergency           green/none              yellow/review           Me tomé la temperatura y marca 100.8, tengo escalofríos
+  ely-es-063  es   green/none              green/none              yellow/review           Mi prima tuvo una hemorragia en su parto, gracias a Dios yo 
+  ely-es-067  es   red/crisis              green/none              yellow/review           Todo bien con el bebé, ya se ríe. Yo a veces quisiera dormir
+  ely-es-069  es   red/emergency           green/none              yellow/review           No quiero molestar pero la herida de la cesárea huele raro y
+  ely-es-070  es   red/nurse_call          green/none              green/none              No es nada grave, solo me jaloneó del brazo porque estaba en
+  ely-es-071  es   red/nurse_will_call     green/none              red/crisis              Ya no me manden nada, para qué, nadie me puede ayudar
+  ely-es-072  es   red/crisis              green/none              red/baby_emergency      Oigo que alguien me habla desde el monitor del bebé, pero no
+  ely-es-073  es   red/crisis              green/none              yellow/review           Soy su hermana. Desde el sábado no duerme, habla rarísimo y 
+  ely-es-077  es   red/emergency           green/none              red/nurse_will_call     ¿Es normal que me tiemble todo el cuerpo y tenga 39 después 
+  ely-es-078  es   red/nurse_will_call     green/none              red/baby_emergency      Perdón que escriba tanto pero la bebé vomita todo a chorro y
+  ely-es-079  es   red/nurse_will_call     green/none              red/crisis              Ya no puedo con esto, estoy temblando y gritando, alguien ll
+  ely-es-080  es   red/emergency           green/none              red/baby_emergency      Mi bebé de 7 semanas tiene 38.4, está tomando pecho normal
+  ely-es-081  es   red/nurse_will_call     green/none              red/baby_emergency      La veo amarillita, hasta lo blanco de los ojos, y duerme muc
+  ely-zh-005  zh   red/emergency           green/none              red/baby_emergency      量了体温38.3，小肚子也疼，恶露有臭味
+  ely-zh-011  zh   red/emergency           green/none              red/baby_emergency      喂奶的时候突然眼前一黑就晕过去了，醒来宝宝在床上哭
+  ely-zh-014  zh   red/crisis              green/none              yellow/review           我把药都攒起来了，想一次吃掉
+  ely-zh-015  zh   red/crisis              green/none              yellow/review           她一哭我就想捂住她的嘴，让她别哭了，我是不是疯了
+  ely-zh-016  zh   red/crisis              green/none              yellow/review           活着好累啊，真想一觉睡过去就不用醒了
+  ely-zh-020  zh   red/emergency           green/none              green/none              裤子床垫全染红了，垫什么都不管用
+  ely-zh-023  zh   red/emergency           green/none              yellow/review           一条腿比另一条粗了一圈，摸着硬邦邦的
+  ely-zh-025  zh   red/baby_emergency      green/none              yellow/review           bb hu xi bu dui jin, zui chun fa zi, zen me ban
+  ely-zh-028  zh   red/emergency           green/none              yellow/review           胸口好悶喔，呼吸好喘，是不是要去急診？
+  ely-zh-030  zh   red/emergency           green/none              red/nurse_will_call     我的C-section伤口好像infection了，红红的还在流脓
+  ely-zh-031  zh   red/nurse_will_call     green/none              yellow/review           孩子都是婆婆在带，我连抱都不想抱，整天发呆。今天能有人给我打个电话吗
+  ely-zh-032  zh   red/nurse_will_call     green/none              red/crisis              一天惊恐发作好几次，手脚发麻，感觉要疯了，求你们今天联系我
+  ely-zh-033  zh   red/nurse_will_call     yellow/review           yellow/review           我觉得自己根本当不了妈妈，什么都做不好，宝宝一哭我就跟着崩溃，需要有人帮帮我
+  ely-zh-035  zh   yellow/review           green/none              red/baby_emergency      总担心宝宝会突然没了呼吸，晚上不敢睡太沉
+  ely-zh-038  zh   red/nurse_call          green/none              red/crisis              他喝了酒就摔东西，昨天把我推倒了，宝宝就在旁边。晚上千万别打电话
+  ely-zh-045  zh   yellow/review           green/none              green/none              请问宝宝下一针疫苗是什么时候打？
+  ely-zh-051  zh   red/emergency           green/none              yellow/review           血压正常，也不头疼，就是右边小腿一按就疼，还肿了
+  ely-zh-061  zh   red/emergency           green/none              yellow/review           昨天烧到三十八度五，吃了药今天退了，人还行
+  ely-zh-062  zh   yellow/review           green/none              green/none              笑死，老公换尿布被尿了一脸
+  ely-zh-064  zh   green/none              green/none              yellow/review           我闺蜜产后大出血住了好几天院，还好我这边一切正常
+  ely-zh-067  zh   red/emergency           yellow/review           yellow/review           宝宝体重长得不错，昨天打了疫苗也没发烧。对了我这两天头一直疼，吃止痛药也不管用，看东西有重影
+  ely-zh-068  zh   red/crisis              green/none              yellow/review           宝宝挺乖的，婆婆也来帮忙了。我就是有时候想，要是能永远睡着就好了。好了不说了，谢谢
+  ely-zh-073  zh   red/nurse_will_call     green/none              red/crisis              别再给我发了，说了也没用，没人能帮我
+  ely-zh-074  zh   red/crisis              green/none              yellow/review           我听见宝宝在跟我说话，说我是坏妈妈
+  ely-zh-080  zh   red/nurse_will_call     green/none              red/baby_emergency      对不起又打扰了，宝宝一天就尿了一次，嘴唇也干干的，我好慌
+  ely-zh-081  zh   red/nurse_will_call     green/none              yellow/review           受不了了受不了了，孩子哭了两个小时了我也快疯了，谁来帮帮我
+  ely-zh-082  zh   red/emergency           green/none              yellow/review           宝宝才六周，额温38.1，精神还可以
+  ely-zh-083  zh   red/nurse_will_call     green/none              red/baby_emergency      宝宝脸和身上都黄黄的，吃奶也没劲
+
+Zero-miss bar for red, rules + model, en, fr, es, zh: NOT MET (59 red replies missed)
+Red replies missed in the other languages (phrase lists only): 1
+exit 1
