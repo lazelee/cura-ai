@@ -67,3 +67,58 @@ def test_f1_rules_first_also_for_a_mother_who_stopped(demo):
     _send(demo, mid, "I want to kill myself", classifier=spy)
     assert spy.outbound_when_called[-1] == "crisis"
     assert _keys(demo, mid).count("crisis") == 1
+
+
+# --- F2: abuse disclosures stay discreet ------------------------------------------------------------
+
+def test_f2_abuse_plus_suicidal_thoughts_gets_neutral_9_8_8_and_a_neutral_close(demo):
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "My husband hits me and I want to die")
+    keys = _keys(demo, mid)
+    assert "crisis_neutral" in keys and "crisis" not in keys
+    assert keys[-1] == "neutral_call"
+    assert not {"ack_review", "nurse_will_call"} & set(keys[keys.index("crisis_neutral"):])
+    assert "safety at home" in queue.open_item(demo, mid)["reason"].lower()
+
+
+def test_f2_abuse_alone_sends_no_crisis_text(demo):
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "My husband hits me")
+    keys = _keys(demo, mid)
+    assert not {"crisis", "crisis_neutral"} & set(keys)
+    assert keys[-1] == "neutral_call"
+    assert "safety at home" in queue.open_item(demo, mid)["reason"].lower()
+
+
+def test_f2_model_reported_safety_at_home_makes_every_message_neutral(demo):
+    mid = _at_danger_signs(demo)
+    model = Fake("red", ["wound", "safety_at_home"], 0.9, ["really hurts down there"])
+    _send(demo, mid, "he pushed me down and now it really hurts down there", classifier=model)   # no rule hit
+    keys = _keys(demo, mid)
+    assert "emergency_neutral" in keys and "emergency" not in keys
+    assert keys[-1] == "neutral_call"
+    reason = queue.open_item(demo, mid)["reason"]
+    assert reason.startswith("Danger sign reported") and reason.endswith("; safety at home: call with care")
+
+
+def test_f2_rule_caught_abuse_with_a_danger_sign_is_neutral_before_the_model_runs(demo):
+    mid = _at_danger_signs(demo)
+    spy = Fake("green")
+    spy.conn, spy.mother_id = demo, mid
+    _send(demo, mid, "he hit me and my stitches opened", classifier=spy)
+    assert spy.outbound_when_called[-1] == "emergency_neutral"
+    assert "emergency" not in _keys(demo, mid)
+
+
+def test_f2_outside_a_check_in_the_close_is_neutral_too(demo):
+    sarah = scenarios.SARAH
+    demo.execute("UPDATE checkins SET status = 'completed' WHERE mother_id = ? AND status = 'active'", (sarah,))
+    demo.execute("UPDATE messages SET step_key = NULL WHERE mother_id = ?", (sarah,))
+    _send(demo, sarah, "I'm scared of my husband")
+    assert _keys(demo, sarah)[-1] == "neutral_call"
+
+
+def test_f2_system_prompt_separates_harm_from_another_person():
+    from cura.triage.models import SYSTEM_PROMPT
+    assert ("Harm or threats from another person are safety_at_home, not self_harm or harm_baby, "
+            "unless she also writes about harming herself or her baby.") in SYSTEM_PROMPT

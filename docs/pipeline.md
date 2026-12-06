@@ -50,13 +50,14 @@ The strictest applicable message wins.
 | Granite says green but reports a danger sign | Yellow | "Your nurse will read your message" |
 | Granite says red otherwise | Red | "Your nurse will call you" |
 | Danger-sign phrase that is negated ("no fever", "je n'ai pas de fièvre"): the negation must govern the phrase, in the same clause | Yellow | "Your nurse will read your message" |
-| Safety at home ("he hits me"), from a phrase or from Granite | Red | Neutral "your nurse will read your message" |
+| Safety at home ("he hits me"), from a phrase or from Granite | Red | "Thanks. Someone will call you." Any safety message for the same reply uses its neutral wording (9-8-8 is kept), and the queue reason adds "safety at home: call with care" |
 | PHQ-2 or GAD-2 score of 3 or more (placeholder) | Red | "Your nurse will call you" at the end of the check-in |
 | PHQ-2 or GAD-2 score of exactly 2 (placeholder) | Yellow | "Your nurse will read your message" |
 | Mood words, or Granite says yellow | Yellow | Same |
 | Bad model output, low confidence, or Ollama unreachable | At least yellow | Same |
 
 Crisis and emergency together send both: the emergency message first, then 9-8-8.
+A rule-caught emergency or crisis is sent before Granite reads the reply; anything stricter or extra that Granite finds is sent afterwards, and no safety message is sent twice for one reply.
 
 All thresholds live in `cura/config.py` (`ClinicalSettings`). They are placeholders until a clinical reviewer signs off.
 

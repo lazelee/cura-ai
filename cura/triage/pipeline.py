@@ -261,13 +261,14 @@ def _reason(action: str | None, needs: list[str], screen_evidence: list[str]) ->
     labels = {"baby_emergency": "Baby emergency reported (911 message sent)",
               "crisis": "Self-harm or harm-to-baby concern (9-8-8 sent)",
               "emergency": "Danger sign reported (emergency message sent)",
-              "nurse_call": "Safety concern: call with care",
+              "nurse_call": "Safety at home: call with care",
               "neutral_call": "Asked for a call"}
+    at_home = "; safety at home: call with care" if "safety_at_home" in needs and action != "nurse_call" else ""
     if action in labels:
-        return labels[action]
+        return labels[action] + at_home
     parts = []
     if screen_evidence:
         parts.append("Mood screen: " + ", ".join(e.split(" (")[0] for e in screen_evidence))
     if needs:
         parts.append(", ".join(needs))
-    return "; ".join(parts) or "Reply needs a nurse to read it"
+    return ("; ".join(parts) or "Reply needs a nurse to read it") + at_home
