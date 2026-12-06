@@ -149,6 +149,19 @@ def validate_output(raw: str, reply: str) -> ClassifierOutput:
     return output
 
 
+def result_from_raw(raw: str, reply: str, model_name: str) -> ClassifierResult:
+    """Granite's raw answer, checked as it would be live. Also used to re-score cached answers."""
+    try:
+        return ClassifierResult(validate_output(raw, reply), model_name, raw=raw)
+    except (ValueError, ValidationError) as exc:
+        return ClassifierResult(None, model_name, raw=raw, error=f"invalid output: {type(exc).__name__}")
+
+
+def output_schema() -> dict:
+    """The JSON schema Granite must follow (sent to Ollama as `format`)."""
+    return ClassifierOutput.model_json_schema()
+
+
 class OllamaClassifier:
     """IBM Granite through a local Ollama server. Never raises: failures come back as errors."""
 
@@ -161,13 +174,10 @@ class OllamaClassifier:
                           ensure_ascii=False)
         try:
             raw = ollama.chat(self.settings.ollama_model, SYSTEM_PROMPT, user,
-                              format=ClassifierOutput.model_json_schema(), settings=self.settings)
+                              format=output_schema(), settings=self.settings)
         except Exception as exc:  # connection refused, timeout, HTTP error
             return ClassifierResult(None, self.model_name, error=f"unavailable: {type(exc).__name__}")
-        try:
-            return ClassifierResult(validate_output(raw, reply), self.model_name, raw=raw)
-        except (ValueError, ValidationError) as exc:
-            return ClassifierResult(None, self.model_name, raw=raw, error=f"invalid output: {type(exc).__name__}")
+        return result_from_raw(raw, reply, self.model_name)
 
 
 _NEGATIONS = {normalize(w) for w in (
