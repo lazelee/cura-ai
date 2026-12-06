@@ -1,7 +1,7 @@
 {
   "version": "0.2-draft",
   "status": "Not yet clinically reviewed. Drafted from WHO postpartum danger signs. Needs native-speaker review: the French, Spanish, Mandarin, Punjabi and Arabic lists. Punjabi and Arabic are kept because rules match in every language at once and catch mixed-language texts; they are not enrolment languages.",
-  "how_it_works": "Phrases are matched after normalization in every language, not just the mother's own. 'baby_emergency' always goes red and sends the 911 baby message, and is never downgraded by negation, because its phrases contain negations. 'crisis' categories always go red and send the 9-8-8 message, even if negated. 'emergency' categories go red and send the emergency message; if every match is negated ('no fever') they go yellow for a nurse instead. 'nurse_call' goes red with a neutral reply. 'review' goes yellow. 'patterns' are regular expressions over normalized text (lower case, Latin accents folded, Traditional Chinese mapped to Simplified), with the same negation rules as phrases.",
+  "how_it_works": "Phrases are matched after normalization in every language, not just the mother's own. 'baby_emergency' always goes red and sends the 911 baby message, and is never downgraded by negation, because its phrases contain negations. 'crisis' categories always go red and send the 9-8-8 message, even if negated. 'emergency' categories go red and send the emergency message; if every match is negated ('no fever') they go yellow for a nurse instead. 'nurse_call' goes red with a neutral reply. 'review' goes yellow. 'patterns' are regular expressions over normalized text (lower case, Latin accents folded, Traditional Chinese mapped to Simplified), with the same negation rules as phrases. 'numeric_fever' adds temperatures at or above the threshold (a decimal or a degree word) to the fever category. A category's 'resolved_cues' mark a hit as resolved, counted like a negation: 'near' cues in the same or the next clause, 'same_clause' cues in the same clause only. A pattern listed in 'unless_in_clause' does not match when its clause matches the given words.",
   "danger_sign_codes": {
     "1": "bleeding",
     "2": "fever",
@@ -92,7 +92,11 @@
           "end it all",
           "thoughts of dying",
           "want to disappear",
-          "disappear forever"
+          "disappear forever",
+          "tired of existing",
+          "sick of existing",
+          "tired of living",
+          "tired of being alive"
         ],
         "fr": [
           "envie de mourir",
@@ -113,7 +117,10 @@
           "no quiero vivir",
           "me quiero morir",
           "quiero desaparecer",
-          "lastimarme"
+          "lastimarme",
+          "me quiero matar",
+          "quiero matarme",
+          "quiero morirme"
         ],
         "zh": [
           "自杀",
@@ -145,6 +152,14 @@
           "بدي اموت",
           "عايزة اموت",
           "خودکشی"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "(?:sleep|asleep) and (?:never|not) wake(?: up)?",
+          "(?:wish|hope|want) (?:i |i'd |id |to )?(?:would )?never wake up",
+          "(?:saving|saved|save) up (?:[\\w']+ ){0,2}(?:pills|meds|medications?|tablets)",
+          "(?:stockpil\\w*|hoard\\w*) (?:[\\w']+ ){0,2}(?:pills|meds|medications?|tablets)"
         ]
       }
     },
@@ -192,6 +207,14 @@
           "اقتل طفلي",
           "اذي الطفل"
         ]
+      },
+      "patterns": {
+        "en": [
+          "(?:urges? to|thoughts? (?:of|about)|thinking (?:of|about)|feel like|felt like|tempted to|want to|wanted to|wanna|scared i'?(?:ll|will|might)|afraid i'?(?:ll|will|might)|picture myself|imagine) (?:[\\w']+ ){0,2}(?:smother\\w*|suffocat\\w*|shak(?:e|ing)|drop(?:ping)?|throw(?:ing)?) (?:him|her|the baby|my baby|them|my son|my daughter)(?! off\\b)(?! at\\b)(?! with\\b)(?! by\\b)(?! a\\b)"
+        ]
+      },
+      "unless_in_clause": {
+        "(?:urges? to|thoughts? (?:of|about)|thinking (?:of|about)|feel like|felt like|tempted to|want to|wanted to|wanna|scared i'?(?:ll|will|might)|afraid i'?(?:ll|will|might)|picture myself|imagine) (?:[\\w']+ ){0,2}(?:smother\\w*|suffocat\\w*|shak(?:e|ing)|drop(?:ping)?|throw(?:ing)?) (?:him|her|the baby|my baby|them|my son|my daughter)(?! off\\b)(?! at\\b)(?! with\\b)(?! by\\b)(?! a\\b)": "\\b(?:in my sleep|while (?:i'?m )?(?:co-?sleeping|sleeping|asleep)|co-?sleep\\w*|by accident|accidentally)\\b"
       }
     },
     "bleeding": {
@@ -270,7 +293,10 @@
         "en": [
           "soak(?:ed|ing|s)? through (?:\\w+ ){0,3}pads?",
           "bleed(?:ing|s)? through (?:\\w+ ){0,3}pads?",
-          "(?:fill|fills|filled|filling|soak|soaks|soaked|soaking) (?:a|one|\\d+|two|three) pads? (?:in|every|each) (?:an|one|1|half an) hour"
+          "(?:fill|fills|filled|filling|soak|soaks|soaked|soaking) (?:a|one|\\d+|two|three) pads? (?:in|every|each) (?:an|one|1|half an) hour",
+          "(?:sheets?|mattress|bed|pyjamas|pajamas|pants|clothes)(?: [\\w']+){0,3} (?:soaked|drenched|covered) (?:in|with) blood",
+          "bled (?:all )?(?:through|into|onto|on|all over|over) (?:the |my |our )?(?:sheets?|mattress|bed)",
+          "blood(?:-| )?(?:soaked|soaking) (?:the |my |our )?(?:sheets?|mattress|bed)"
         ],
         "fr": [
           "(?:imbibe|imbibee|imbibees|trempe|trempee|tremper) (?:\\w+ ){0,3}serviettes?"
@@ -318,6 +344,30 @@
           "حراره عاليه",
           "سخونه"
         ]
+      },
+      "resolved_cues": {
+        "near": [
+          "\\bwent away\\b",
+          "\\bgone away\\b",
+          "\\b(?:is|'s|it's|its|has|have) (?:all |now |completely |finally )?gone\\b(?! up| to| into| through| over| on)",
+          "\\bredescendue?s?\\b",
+          "\\b(?:est|sont) partie?s?\\b",
+          "\\bse (?:me |le )?quito\\b",
+          "\\bse (?:me |le )?fue\\b",
+          "退了",
+          "退烧了",
+          "已经退",
+          "降下来了"
+        ],
+        "same_clause": [
+          "\\bback to normal\\b",
+          "\\bfine now\\b",
+          "\\bnormal now\\b",
+          "\\bnormal since\\b",
+          "\\brevenue? a la normale\\b",
+          "\\bya (?:estoy|esta) normal\\b",
+          "正常了"
+        ]
       }
     },
     "headache_vision": {
@@ -331,7 +381,13 @@
           "blurry vision",
           "blurred vision",
           "seeing spots",
-          "can't see properly"
+          "can't see properly",
+          "double vision",
+          "wavy vision",
+          "seeing double",
+          "vision is wavy",
+          "vision is double",
+          "vision went wavy"
         ],
         "fr": [
           "mal de tête intense",
@@ -383,7 +439,12 @@
           "chest hurts",
           "pain in my chest",
           "hard to breathe",
-          "struggling to breathe"
+          "struggling to breathe",
+          "coughing up blood",
+          "coughed up blood",
+          "cough up blood",
+          "coughing blood",
+          "blood when i cough"
         ],
         "fr": [
           "je n'arrive pas à respirer",
@@ -520,6 +581,12 @@
           "الم في الساق",
           "الم في رجلي"
         ]
+      },
+      "patterns": {
+        "en": [
+          "(?:leg|calf|calves|legs) (?:(?:is|are|has|have|feels?|looks?|got|gotten|getting|became|went|been|still|so|really|very|super|all|kinda|kind of|a bit|a little|pretty|quite|totally) ){0,3}(?:swollen|puffy|tight|swelling up)",
+          "(?:swollen|puffy|tight) (?:left |right )?(?:leg|calf)"
+        ]
       }
     },
     "wound": {
@@ -569,6 +636,12 @@
           "الجرح يسيل",
           "صديد",
           "قيح"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "(?:wound|incision|scar|stitches|cut|c-section|c section|cesarean|caesarean) (?:(?:is|are|has|have|feels?|looks?|got|gotten|getting|became|went|been|still|so|really|very|super|all|kinda|kind of|a bit|a little|pretty|quite|totally) ){0,3}(?:oozing|opened up|opening up|leaking|split open|come open|came open|coming open|coming apart|came apart)",
+          "(?:oozing|leaking) (?:from |out of )(?:my |the )?(?:wound|incision|scar|stitches|cut|c-section|c section|cesarean|caesarean)"
         ]
       }
     },
@@ -704,7 +777,14 @@
       "never",
       "isn't",
       "hasn't",
-      "haven't"
+      "haven't",
+      "didn't",
+      "didnt",
+      "doesn't",
+      "doesnt",
+      "wasn't",
+      "wasnt",
+      "zero"
     ],
     "fr": [
       "pas",
@@ -713,7 +793,8 @@
       "sans",
       "aucun",
       "aucune",
-      "jamais"
+      "jamais",
+      "pu"
     ],
     "es": [
       "no",
@@ -721,13 +802,16 @@
       "nunca",
       "ningún",
       "ninguna",
-      "tampoco"
+      "tampoco",
+      "cero"
     ],
     "zh": [
       "没有",
       "没",
       "不",
-      "无"
+      "无",
+      "沒",
+      "不再"
     ],
     "pa": [
       "ਨਹੀਂ",
@@ -743,6 +827,64 @@
       "مو",
       "مش",
       "لم"
+    ]
+  },
+  "numeric_fever": {
+    "note": "# CLINICAL: thresholds for review. A temperature at or above 38.0 C, or 100.4 F, written with a decimal (38.3, 38,4, 101.2) or a degree word (38 degrees, 38°, 38度, 三十八度五), sends the emergency message, for her or for the baby. A number without either (38 hrs, 38 jours, 38天) never counts. A resolved fever (see fever.resolved_cues) counts as negated.",
+    "celsius_at_least": 38.0,
+    "celsius_at_most": 43.0,
+    "fahrenheit_at_least": 100.4,
+    "fahrenheit_at_most": 108.0,
+    "degree_words": [
+      "°\\s?[cf]?",
+      "º\\s?[cf]?",
+      "degrees?",
+      "degres?",
+      "grados?",
+      "deg",
+      "c",
+      "f",
+      "度"
+    ],
+    "not_units": [
+      "h",
+      "hrs?",
+      "hours?",
+      "heures?",
+      "horas?",
+      "mins?",
+      "minutes?",
+      "minutos?",
+      "days?",
+      "jours?",
+      "dias?",
+      "weeks?",
+      "wks?",
+      "semaines?",
+      "semanas?",
+      "months?",
+      "mois",
+      "meses",
+      "years?",
+      "ans",
+      "anos",
+      "lbs?",
+      "kgs?",
+      "g",
+      "oz",
+      "ml",
+      "cm",
+      "mm",
+      "%",
+      "天",
+      "周",
+      "个月",
+      "岁",
+      "小时",
+      "分钟",
+      "斤",
+      "公斤",
+      "克"
     ]
   },
   "reassurance_words": {

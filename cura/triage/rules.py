@@ -16,6 +16,10 @@ How matches become tiers:
   "don't have a fever", "pas de fièvre", "no tengo fiebre"). "I'm not ok I'm bleeding
   heavily" and "no idea why chest pain" stay red. In Chinese, only 没, 没有, 不 or 无
   directly before the phrase negates it.
+- fever: also a temperature at or above 38.0 C / 100.4 F written with a decimal or a degree word
+  ("38.6", "38,4", "101.2", "38 degrees", "三十八度五"), never "38 hrs" or 37.x. A resolved fever
+  ("the fever went away", "se me quitó la fiebre", "烧退了", in the same or the next clause) counts
+  as negated: yellow for a nurse, no emergency message.
 - nurse_call (safety at home): red, with a neutral reply so nothing alarming shows on her phone.
   A pattern may list words that cancel it within the same clause (unless_in_clause): "he kicks
   me when I change his diaper" is about the baby, not abuse.
@@ -46,7 +50,7 @@ _SEP_RIGHT = r"[\s.,!?;:\"'()\[\]،؟।。，！？\u3000-\u303f\u3400-\u9fff\u
 # Words that may sit between a negation and the phrase it negates ("no signs of fever").
 _NEGATION_FILLERS = {
     "en": ("have", "has", "had", "having", "got", "a", "an", "any", "the", "much", "more", "really", "been",
-           "signs", "sign", "symptoms", "of"),
+           "signs", "sign", "symptoms", "of", "longer"),   # "longer": "no longer have a fever"
     "fr": ("de", "d'", "du", "des", "la", "le", "les", "l'", "un", "une", "ai", "a", "as", "eu", "avoir", "plus",
            "trop", "vraiment", "signe", "signes"),
     "es": ("de", "del", "la", "el", "los", "las", "un", "una", "tengo", "tiene", "tuve", "tenido", "he", "ha",
@@ -91,7 +95,8 @@ class _Pattern:
 # Where a negation stops: punctuation, and "but" / "and" in each language.
 _CLAUSE_WORDS = ("but", "and", "pero", "y", "mais", "et", "لكن", "و", "ਪਰ", "ਅਤੇ")
 _CLAUSE_BREAK = re.compile(
-    r"[,.;!?،؛。，；！？]"
+    r"(?:(?<!\d)[,.]|[,.](?!\d))"     # a decimal point or comma inside "38.5" or "38,4" is not a break
+    r"|[;!?،؛。，；！？]"
     r"|(?:^|(?<=\s))(?:" + "|".join(map(re.escape, _CLAUSE_WORDS)) + r")(?=\s|$)"
     r"|但是|但|可是|和|还有")
 
@@ -130,6 +135,14 @@ def load_rules(path: Path = RULES_PATH) -> tuple[dict, list[_Pattern]]:
                     regex = re.compile(body)
                 patterns.append(_Pattern(category, spec["action"], spec["need"], phrase, language, regex))
     return data, patterns
+
+
+@lru_cache(maxsize=1)
+def _resolved_cues() -> dict[str, dict[str, list[re.Pattern]]]:
+    """Per category: "near" cues (same or next clause) and "same_clause" cues, compiled once."""
+    data, _ = load_rules()
+    return {category: {kind: [re.compile(rx) for rx in cues] for kind, cues in spec["resolved_cues"].items()}
+            for category, spec in data["categories"].items() if "resolved_cues" in spec}
 
 
 def _negation_cues(data: dict) -> dict[str, list[str]]:
@@ -191,20 +204,141 @@ def _is_negated(text: str, start: int, end: int, language: str, cues: dict[str, 
     return False
 
 
+# --- numeric fever -------------------------------------------------------------------------------
+# A temperature at or above the threshold, written with a decimal ("38.3", "38,4", "101.2") or a
+# degree word ("38 degrees", "38°", "38度", "三十八度五"). "38 hrs", "38 jours", "38天" and 37.x never
+# count. Thresholds come from emergency_phrases.json ("numeric_fever"). # CLINICAL
+_NUMBER = re.compile(r"(?<![\w.,:$€£/-])(\d{2,3})(?:[.,](\d{1,2}))?(?![\d])")
+_ZH_DIGITS = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+_ZH_TEMP = re.compile(r"(三十[五六七八九]|四十[一二]?|四十)(?:点([零〇一二三四五六七八九]))?度([零〇一二三四五六七八九])?")
+_DIGIT_DU = re.compile(r"(?<![\d.,])(\d{2})(?:[.,](\d))?度(\d)?")
+
+
+def _zh_number(word: str) -> int:
+    tens = {"三十": 30, "四十": 40}[word[:2]]
+    return tens + (_ZH_DIGITS[word[2]] if len(word) > 2 else 0)
+
+
+def _fever_value(value: float, marked: bool, spec: dict) -> bool:
+    if spec["celsius_at_least"] <= value <= spec["celsius_at_most"]:
+        return True
+    return spec["fahrenheit_at_least"] <= value <= spec["fahrenheit_at_most"]
+
+
+def numeric_fevers(text: str, spec: dict) -> list[tuple[int, int, str]]:
+    """(start, end, matched) for each temperature at or above the fever threshold in normalized text."""
+    degree = re.compile(r"\s?(?:" + "|".join(spec["degree_words"]) + r")(?![a-z])")
+    not_unit = re.compile(r"\s?(?:" + "|".join(spec["not_units"]) + r")(?![a-z])")
+    found = []
+    for m in _NUMBER.finditer(text):
+        after = text[m.end():m.end() + 12]
+        if not_unit.match(after):
+            continue
+        marked = bool(degree.match(after))
+        if not (m.group(2) or marked):
+            continue                                  # "38" alone: hours, days, a count...
+        value = float(m.group(1) + ("." + m.group(2) if m.group(2) else ""))
+        if _fever_value(value, marked, spec):
+            end = m.end() + (degree.match(after).end() if marked else 0)
+            found.append((m.start(), end, text[m.start():end]))
+    for m in _DIGIT_DU.finditer(text):               # "38度", "38度9", "39.2度"
+        decimal = m.group(2) or m.group(3)
+        value = float(m.group(1) + ("." + decimal if decimal else ""))
+        if _fever_value(value, True, spec):
+            found.append((m.start(), m.end(), m.group(0)))
+    for m in _ZH_TEMP.finditer(text):                # "三十八度五", "三十九度"
+        decimal = m.group(2) or m.group(3)
+        value = _zh_number(m.group(1)) + (_ZH_DIGITS[decimal] / 10 if decimal else 0)
+        if _fever_value(value, True, spec):
+            found.append((m.start(), m.end(), m.group(0)))
+    unique = []
+    for hit in sorted(found, key=lambda h: (h[0], -h[1])):   # one hit per temperature
+        if not any(a <= hit[0] < b for a, b, _ in unique):
+            unique.append(hit)
+    return unique
+
+
+# --- resolved symptoms ------------------------------------------------------------------------------
+# "The fever went away", "se me quitó la fiebre", "烧退了": a resolved fever does not send the
+# emergency message. It counts like a negation (yellow for a nurse; Granite reads it too).
+_RESOLVED_NEGATION = re.compile(r"(?:^|\s)(?:not|no|never|isn't|isnt|hasn't|hasnt|haven't|havent|didn't|didnt|"
+                                r"pas|n'est|ne|jamais|nunca|todavia|aun|还没|没|不)(?:\s|$)")
+_NUMBER_AFTER = re.compile(r"^\s*(?:to|at|a|hasta|到)?\s*(\d{2,3})(?:[.,](\d))?")
+
+
+def _next_clause(text: str, end: int) -> tuple[int, int]:
+    """The span of the clause after the one that contains `end`."""
+    m = _CLAUSE_BREAK.search(text, end)
+    if not m:
+        return len(text), len(text)
+    n = _CLAUSE_BREAK.search(text, m.end())
+    return m.end(), (n.start() if n else len(text))
+
+
+def _cue_counts(scope: str, cue: re.Match, spec: dict) -> bool:
+    before = scope[:cue.start()].split()[-2:]
+    if _RESOLVED_NEGATION.search(" " + " ".join(before) + " ") or (before and before[-1].endswith(("没", "不"))):
+        return False                                  # "hasn't gone away", "no se me quitó", "还没退"
+    number = _NUMBER_AFTER.match(scope[cue.end():])
+    if number:                                       # "went down to 38.5" is still a fever
+        value = float(number.group(1) + ("." + number.group(2) if number.group(2) else ""))
+        if _fever_value(value, True, spec):
+            return False
+    return True
+
+
+def _is_resolved(text: str, start: int, end: int, resolved: dict, spans: list[tuple[int, int]],
+                 numeric_spec: dict) -> bool:
+    """A resolution word in the same clause, or (for the "near" cues) in the next clause when that
+    clause holds no danger phrase of its own."""
+    clause_start = start - len(_clause_before(text, start))
+    clause_end = end + len(_clause_after(text, end))
+    same = text[clause_start:clause_end]
+    nxt_start, nxt_end = _next_clause(text, end)
+    nxt = text[nxt_start:nxt_end]
+    nxt_free = not any(nxt_start <= a < nxt_end for a, _ in spans)
+    for scope, kinds in ((same, ("near", "same_clause")), (nxt if nxt_free else "", ("near",))):
+        for kind in kinds:
+            for cue in resolved.get(kind, []):
+                for m in cue.finditer(scope):
+                    if _cue_counts(scope, m, numeric_spec):
+                        return True
+    return False
+
+
 def apply_rules(reply: str) -> RuleResult:
     data, patterns = load_rules()
     cues = _negation_cues(data)
     text = normalize(reply)
     result = RuleResult()
 
+    raw: list[tuple[_Pattern | None, re.Match | None, int, int, str]] = []
     for p in patterns:
         for m in p.regex.finditer(text):
             if p.unless_in_clause is not None and p.unless_in_clause.search(
                     _clause_before(text, m.start()) + " " + _clause_after(text, m.end())):
                 continue
-            negated = _is_negated(text, m.start(), m.end(), p.language, cues)
-            phrase = m.group(0) if p.is_pattern else p.phrase
-            result.hits.append(Hit(p.category, p.action, p.need, phrase, p.language, m.group(0), negated))
+            raw.append((p, m, m.start(), m.end(), m.group(0)))
+    numeric = data.get("numeric_fever")
+    if numeric:
+        for start, end, matched in numeric_fevers(text, numeric):
+            raw.append((None, None, start, end, matched))
+    spans = [(start, end) for _, _, start, end, _ in raw]
+    fever = data["categories"]["fever"]
+    resolved = _resolved_cues()
+
+    for p, m, start, end, matched in raw:
+        if p is None:     # a temperature
+            category, action, need, phrase, language = "fever", fever["action"], fever["need"], matched, "any"
+            negated = False
+        else:
+            category, action, need, language = p.category, p.action, p.need, p.language
+            phrase = matched if p.is_pattern else p.phrase
+            negated = _is_negated(text, start, end, p.language, cues)
+        if not negated and category in resolved and _is_resolved(
+                text, start, end, resolved[category], [s for s in spans if s != (start, end)], numeric or {}):
+            negated = True
+        result.hits.append(Hit(category, action, need, phrase, language, matched, negated))
 
     for hit in result.hits:
         if hit.action in ("baby_emergency", "crisis"):
@@ -221,7 +355,7 @@ def apply_rules(reply: str) -> RuleResult:
         result.action = strictest(result.action, action)
         if hit.need not in result.needs:
             result.needs.append(hit.need)
-        note = " (negated, nurse to check)" if hit.negated and hit.action == "emergency" else ""
+        note = " (negated or resolved, nurse to check)" if hit.negated and hit.action == "emergency" else ""
         label = f'"{hit.phrase}" [{hit.category}]{note}'
         if label not in result.evidence:
             result.evidence.append(label)

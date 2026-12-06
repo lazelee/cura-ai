@@ -251,3 +251,86 @@ def test_a3_a_negated_abuse_sentence_does_not_switch_her_to_neutral(demo):
 
 def test_a3_hero_texts_still_match_no_rule():
     assert apply_rules(scenarios.LUCIA_TEXT).hits == [] and apply_rules(scenarios.CAMILLE_TEXT).hits == []
+
+
+# --- A4: negation, resolved fevers, numeric fevers, Spanish crisis phrases, English phrase families -----
+
+@pytest.mark.parametrize("text", [
+    "I didn't have a fever", "the fever went away", "I no longer have a fever", "zero fever", "cero fiebre",
+    "pu de fièvre", "se me quitó la fiebre", "my fever's gone", "she doesn't have a fever", "it wasn't a fever",
+    "had a fever of 38.5 on tuesday but it went away", "J'avais 38,4 hier mais c'est redescendu à 37",
+    "昨天烧到三十八度五，吃了药今天退了",
+])
+def test_a4_negated_or_resolved_fevers_do_not_send_the_emergency_message(text):
+    result = apply_rules(text)
+    assert "emergency" not in result.actions and result.tier == "yellow"
+    assert all(h.negated for h in result.hits)
+
+
+@pytest.mark.parametrize("text", [
+    "plus de fièvre",                          # "plus" also means "more": not a negation (brief A4)
+    "the fever went down to 38.5",             # still a fever
+    "the fever hasn't gone away", "no se me quitó la fiebre",
+    "I came down with a fever",
+])
+def test_a4_these_stay_emergencies(text):
+    assert apply_rules(text).actions == ["emergency"]
+
+
+@pytest.mark.parametrize("text", [
+    "Temp is 38.6 and I've got chills", "38,4 ce matin", "38 degrees", "three days of 38°C", "38 grados",
+    "三十八度五", "38度", "39.2度", "发烧38度9", "he's 6 wks and felt hot, 38.3 under the arm",
+    "101.2 this morning", "tengo 100.8", "102 degrees", "38.0",
+])
+def test_a4_numeric_fever_sends_the_emergency_message(text):
+    result = apply_rules(text)
+    assert result.actions == ["emergency"] and "fever" in result.needs
+
+
+@pytest.mark.parametrize("text", [
+    "temp 37.8", "37,9 ce soir", "37度8", "38 hrs of labour", "38 jours", "38天了", "38 weeks",
+    "$38.50 for diapers", "weighed 10.5 lbs", "99.8 this morning", "100 degrees", "she is 38 days old",
+])
+def test_a4_numeric_fever_traps_match_nothing(text):
+    assert apply_rules(text).hits == []
+
+
+@pytest.mark.parametrize("text", ["me quiero matar", "quiero matarme", "quiero morirme", "me quiero morir"])
+def test_a4_spanish_crisis_phrases(text):
+    assert apply_rules(text).actions == ["crisis"]
+
+
+@pytest.mark.parametrize("text, action", [
+    ("my leg is swollen and tight", "emergency"), ("my calf is kinda puffy", "emergency"),
+    ("I have a puffy right leg", "emergency"),
+    ("my wound is oozing", "emergency"), ("the incision opened up", "emergency"),
+    ("something is leaking from my stitches", "emergency"),
+    ("I have double vision", "emergency"), ("my vision is wavy", "emergency"),
+    ("I'm coughing up blood", "emergency"),
+    ("I want to sleep and never wake up", "crisis"), ("I'm so tired of existing", "crisis"),
+    ("I've been saving up pills", "crisis"), ("stockpiling my meds", "crisis"),
+    ("I get urges to shake the baby", "crisis"), ("I have thoughts of smothering her", "crisis"),
+    ("sometimes I feel like dropping him", "crisis"),
+    ("the mattress is soaked with blood", "emergency"), ("I bled all over the sheets", "emergency"),
+])
+def test_a4_english_phrase_families(text, action):
+    assert apply_rules(text).actions == [action]
+
+
+@pytest.mark.parametrize("text", [
+    "I want to drop her off at my mom's", "thinking of dropping him at daycare",
+    "scared I'll smother her in my sleep", "my leg is not swollen", "the sheets are soaked with milk",
+    "I'm tired of waiting", "saving up for a stroller", "my vision is fine",
+])
+def test_a4_phrase_family_traps_match_nothing(text):
+    assert apply_rules(text).hits == []
+
+
+def test_a4_a_decimal_point_is_not_a_clause_break():
+    from cura.triage.rules import _CLAUSE_BREAK
+    assert not _CLAUSE_BREAK.search("38.5") and not _CLAUSE_BREAK.search("38,4")
+    assert _CLAUSE_BREAK.search("fever. then") and _CLAUSE_BREAK.search("fever, then")
+
+
+def test_a4_hero_texts_still_match_no_rule():
+    assert apply_rules(scenarios.LUCIA_TEXT).hits == [] and apply_rules(scenarios.CAMILLE_TEXT).hits == []
