@@ -89,6 +89,10 @@ Return ONLY a JSON object with these fields:
   Harm or threats from another person are safety_at_home, not self_harm or harm_baby, unless she also writes about harming herself or her baby.
   baby_emergency is only about the baby (not breathing, blue, limp, unresponsive). The mother fainting or feeling faint is a danger sign for the mother, not baby_emergency.
   A fever (38.0 °C / 100.4 °F or higher) in a baby under 3 months is red, need fever. A fever alone is not baby_emergency.
+  Seeing spots, flashing lights, halos or blurred vision is headache_vision, a danger sign, not psychosis.
+  safety_at_home only when another person hurts, threatens, controls or frightens her, or she says she is not safe at home. Never her own symptoms, fainting, loneliness, arguments, or a request to stop texts.
+  List only needs she reports for herself or her baby: not a sign she says she does not have, and not one that happened to someone else.
+  Fear that something might happen to the baby is not baby_emergency.
 - "confidence": a number from 0 to 1.
 - "evidence": short quotes from her reply that support the tier, copied character for character in the reply's own language and script. Never translate or reword evidence.
 - "translation_en": a faithful English translation of her whole reply.

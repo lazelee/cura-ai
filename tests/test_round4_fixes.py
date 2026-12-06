@@ -925,3 +925,16 @@ def test_r5_7_an_unreadable_csv_is_a_test_set_problem_without_row_text(tmp_path,
         captured = capsys.readouterr()
         assert code == 2 and "secret" not in captured.out + captured.err and fake.calls == 0
     assert "bad.csv: not a readable CSV (Error at line" in captured.err
+
+
+# --- Round 5, item 1: one prompt batch ------------------------------------------------------------------------
+
+def test_r5_1_the_prompt_has_the_round5_lines():
+    for line in ("Seeing spots, flashing lights, halos or blurred vision is headache_vision, a danger sign, not psychosis.",
+                 "safety_at_home only when another person hurts, threatens, controls or frightens her, or she says "
+                 "she is not safe at home. Never her own symptoms, fainting, loneliness, arguments, or a request to "
+                 "stop texts.",
+                 "List only needs she reports for herself or her baby: not a sign she says she does not have, and "
+                 "not one that happened to someone else.",
+                 "Fear that something might happen to the baby is not baby_emergency."):
+        assert line in SYSTEM_PROMPT
