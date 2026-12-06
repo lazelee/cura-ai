@@ -1,4 +1,6 @@
-"""The nurse queue: one open item per mother, ranked red, then yellow, then by waiting time.
+"""The nurse queue: one open item per mother, ranked red, then yellow, then green FYI items, then by waiting time.
+
+Green items are opened only by open_fyi, for a green message sent outside a check-in.
 
 Tiers only go up automatically. Only a nurse can lower one, with a reason,
 and every view, override, outcome and closure is in the audit log.

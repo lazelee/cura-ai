@@ -8,6 +8,8 @@
     python -m cura.demo advance 24       # fast-forward the clock (hours) and run the scheduler
     python -m cura.demo summary M011     # pre-call summary
     python -m cura.demo audit M011       # audit trail
+    python -m cura.demo unmatched        # texts from numbers not in the registry (never in the queue)
+    python -m cura.demo text-from +14165550188 "..."   # text in from an unknown number
 """
 
 from __future__ import annotations

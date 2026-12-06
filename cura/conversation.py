@@ -17,7 +17,8 @@ How one inbound message is handled (so that nothing is lost if we crash):
 3. Free text goes to the classifier (run_models) outside any transaction.
 4. One transaction: re-read the check-in (if it moved on, the reply is read as
    free text sent at any time), write the triage result, audit entry, escalation
-   and any safety message, and mark the message 'done'.
+   and any safety message, and mark the message 'done'. A green message outside
+   a check-in opens a green FYI item, so a nurse does read it.
 5. A second transaction runs the conversation step (next question, or closing).
 STOP, invalid-number reprompts and "0" to the open question are marked 'skipped'.
 The scheduler tick sweeps 'pending' messages older than 5 minutes (steps 3-4 only).

@@ -9,6 +9,9 @@ Rules this module enforces:
 - a mother in neutral mode (her phone isn't safe for health texts) only ever gets
   neutral templates, including neutral versions of every safety message;
 - STOP, in any pilot language, ends check-ins at once;
+- texts from numbers not in the registry are read by rules only and kept in
+  unmatched_messages: emergencies and crises get the neutral safety message,
+  anything else one short reply a day that names no program;
 - logs and the audit trail record references, never message content.
 """
 

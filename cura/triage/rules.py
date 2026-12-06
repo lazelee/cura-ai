@@ -10,7 +10,7 @@ How matches become tiers:
 - emergency (WHO danger signs): red and the emergency message; if every match is
   negated ("no fever"), yellow for a nurse to check instead. Never ignored.
   A negation only counts inside the same clause: it stops at a comma, period or
-  semicolon, and at "but" or "and" in any language ("no fever but heavy bleeding"
+  semicolon, and at "but" or "and" in each language ("no fever but heavy bleeding"
   is red). In Chinese, only 没, 没有, 不 or 无 directly before the phrase negates it.
 - nurse_call (safety at home): red, with a neutral reply so nothing alarming shows on her phone.
 - review (mood words): yellow.
