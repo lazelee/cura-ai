@@ -870,3 +870,58 @@ def test_r5_6_one_message_is_named_once():
     assert _reason(["emergency", "nurse_will_call"], {"emergency"}, ["fever"], []) == \
         "Danger sign reported (emergency message sent)"
     assert _reason(["nurse_will_call"], set(), ["mood"], []) == "mood"
+
+
+# --- Round 5, item 7: sealed-mode guardrails ----------------------------------------------------------------
+
+@pytest.mark.parametrize("name", ["replies_holdout.csv", "Holdout_2.csv"])
+def test_r5_7_a_holdout_file_is_refused_without_sealed(tmp_path, monkeypatch, capsys, name):
+    fake = RawFake()
+    cr, d, ev = _setup(tmp_path, monkeypatch, fake)
+    f = tmp_path / name
+    f.write_text(HEADER + ROWS, encoding="utf-8")
+    assert cr.main(["--testset-dir", str(d), "--evidence-dir", str(ev), "--only", str(f)]) == 2
+    assert "without --sealed" in capsys.readouterr().err and fake.calls == 0
+    assert not ev.exists()
+
+
+def test_r5_7_a_holdout_file_in_the_test_set_folder_is_refused_too(tmp_path, monkeypatch, capsys):
+    fake = RawFake()
+    cr, d, ev = _setup(tmp_path, monkeypatch, fake)
+    (d / "replies_labelled_holdout.csv").write_text(HEADER + ROWS.replace("t", "h"), encoding="utf-8")
+    assert cr.main(["--testset-dir", str(d), "--evidence-dir", str(ev)]) == 2
+    assert fake.calls == 0
+
+
+def test_r5_7_the_real_holdout_name_is_not_picked_up_by_the_dev_glob(tmp_path):
+    cr = _load_script("catch_rate")
+    (tmp_path / "replies_labelled.csv").write_text(HEADER, encoding="utf-8")
+    (tmp_path / "replies_holdout.csv").write_text(HEADER, encoding="utf-8")
+    assert [f.name for f in cr.testset_files(tmp_path)] == ["replies_labelled.csv"]
+
+
+def test_r5_7_sealed_reports_unexpected_language_and_style_as_other(tmp_path, monkeypatch, capsys):
+    fake = RawFake()
+    cr, d, ev = _setup(tmp_path, monkeypatch, fake)
+    holdout = tmp_path / "replies_holdout.csv"
+    holdout.write_text(STYLE_HEADER
+                       + "hold-1,tl,red,emergency,bleeding,a,x,clean,I can't stop bleeding\n"
+                       + "hold-2,en,green,none,ok,a,x,zzstylezz,All good thanks\n", encoding="utf-8")
+    cr.main(["--testset-dir", str(d), "--evidence-dir", str(ev), "--only", str(holdout), "--sealed"])
+    out = capsys.readouterr().out
+    assert "zzstylezz" not in out and " tl " not in out and "tl (" not in out
+    assert "other" in out.split("By writing style", 1)[1]
+    assert "  other (phrase lists only)" in out
+
+
+def test_r5_7_an_unreadable_csv_is_a_test_set_problem_without_row_text(tmp_path, monkeypatch, capsys):
+    fake = RawFake()
+    cr, d, ev = _setup(tmp_path, monkeypatch, fake)
+    body = HEADER + "secret-id,en,red,emergency,x,a,b,\"" + "secret " * 30000 + "\"\n"   # over the field limit
+    for name, extra in (("replies_holdout.csv", ["--sealed"]), ("bad.csv", [])):
+        f = tmp_path / name
+        f.write_text(body, encoding="utf-8")
+        code = cr.main(["--evidence-dir", str(ev), "--only", str(f), *extra])
+        captured = capsys.readouterr()
+        assert code == 2 and "secret" not in captured.out + captured.err and fake.calls == 0
+    assert "bad.csv: not a readable CSV (Error at line" in captured.err

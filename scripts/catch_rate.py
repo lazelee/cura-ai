@@ -74,6 +74,10 @@ COLUMNS = ["id", "language", "expected_tier", "expected_action", "category", "au
 # Elyshia's holdout adds a writing-style column before the reply (clean, typos, slang, pinyin, mixed).
 COLUMNS_WITH_STYLE = COLUMNS[:-1] + ["style", "reply"]
 NO_STYLE = "(no style column)"
+# Sealed mode reports any other value as "other", so nothing unexpected from the holdout is printed.
+KNOWN_LANGUAGES = ("en", "fr", "es", "zh", "pa", "ar", "ur")
+KNOWN_STYLES = ("clean", "typos", "slang", "pinyin", "mixed")
+OTHER = "other"
 # The demo mother whose record each language's rows are sent from. Other scripts use the English record:
 # the rules read every language at once, and the language is detected from the text.
 SENDER = {"en": scenarios.SARAH, "fr": scenarios.CAMILLE, "es": scenarios.LUCIA, "zh": scenarios.MEI}
@@ -99,14 +103,21 @@ def load_rows(directory: Path = TESTSET_DIR, files: list[Path] | None = None) ->
     for path in (files if files is not None else testset_files(directory)):
         with open(path, encoding="utf-8", newline="") as f:
             reader = csv.DictReader(f)
-            if reader.fieldnames not in (COLUMNS, COLUMNS_WITH_STYLE):
-                problems.append(f"{path.name}: columns must be {', '.join(COLUMNS)} (optionally with style "
-                                f"before reply); found {reader.fieldnames}")
+            try:
+                if reader.fieldnames not in (COLUMNS, COLUMNS_WITH_STYLE):
+                    problems.append(f"{path.name}: columns must be {', '.join(COLUMNS)} (optionally with style "
+                                    f"before reply); found {reader.fieldnames}")
+                    continue
+                file_rows = []
+                for row in reader:
+                    row = {k: (v or "").strip() if k != "reply" else (v or "") for k, v in row.items()}
+                    row["_file"] = path.name
+                    file_rows.append(row)
+            except (csv.Error, UnicodeDecodeError) as exc:
+                # The file and the line only: never the row's text.
+                problems.append(f"{path.name}: not a readable CSV ({type(exc).__name__} at line {reader.line_num})")
                 continue
-            for row in reader:
-                row = {k: (v or "").strip() if k != "reply" else (v or "") for k, v in row.items()}
-                row["_file"] = path.name
-                rows.append(row)
+            rows.extend(file_rows)
     seen = set()
     for r in rows:
         where = f"{r['_file']} row {r['id'] or '(no id)'}"
@@ -327,8 +338,22 @@ def _header(rows: list[dict], classifier, commit: str) -> None:
     print("Test files: " + ", ".join(f"{name} ({n} rows)" for name, n in files.items()))
 
 
+def _sealed_rows(rows: list[dict]) -> list[dict]:
+    """An unexpected language or style is counted as "other", so its value is never printed."""
+    out = []
+    for r in rows:
+        r = dict(r)
+        if r["language"] not in KNOWN_LANGUAGES:
+            r["language"] = OTHER
+        if "style" in r and r["style"] not in KNOWN_STYLES:
+            r["style"] = OTHER
+        out.append(r)
+    return out
+
+
 def sealed_report(rows: list[dict], settings, classifier, commit: str) -> int:
     """Totals only: per language and per expected message. No row ids, replies, translations or answers."""
+    rows = _sealed_rows(rows)
     model_label = _model_label(settings, classifier)
     base = run(rows, NullClassifier())
     model = run(rows, classifier)
@@ -453,6 +478,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--without", action="append", choices=sorted(ABLATIONS), default=[],
                         help="measure a change by turning it off for this run only (use with --rescore)")
     args = parser.parse_args(argv or [])
+    files = [args.only] if args.only else testset_files(args.testset_dir)
+    holdout = [f.name for f in files if "holdout" in f.name.lower()]
+    if holdout and not args.sealed:
+        print(f"Refusing to score {', '.join(holdout)} without --sealed: a holdout file is scored once, totals "
+              "only. Nothing was read.", file=sys.stderr)
+        return 2
     commit = _commit()   # the code being scored, read before the (long) run starts
     try:
         settings = get_settings()
