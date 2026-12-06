@@ -60,7 +60,8 @@ def escalate(conn: sqlite3.Connection, mother_id: str, tier: str, reason: str) -
 
 
 # How serious each kind of reason part is, so the most serious is listed first.
-_SEVERITY = (("Baby emergency", 6), ("Self-harm", 5), ("Danger sign", 4), ("Safety at home", 3),
+# CLINICAL: possible postpartum psychosis ranks with self-harm.
+_SEVERITY = (("Baby emergency", 6), ("Self-harm", 5), ("Possible postpartum psychosis", 5), ("Danger sign", 4), ("Safety at home", 3),
              ("safety at home", 3), ("EPDS by phone", 3), ("Mood screen", 2))
 _GENERIC = "Reply needs a nurse to read it"
 

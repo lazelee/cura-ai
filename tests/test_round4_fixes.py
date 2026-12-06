@@ -600,3 +600,44 @@ def test_b1_the_catch_rate_report_can_turn_it_off():
         assert pipeline.model_action(out, 0.7)[0] == "yellow"
     finally:
         off()
+
+
+# --- B2: one prompt batch --------------------------------------------------------------------------------
+
+from cura.triage.models import SYSTEM_PROMPT, output_schema  # noqa: E402
+
+
+def test_b2_the_prompt_aligns_red_and_yellow_with_the_labels():
+    assert "she needs a nurse today: severe low mood or anxiety" in SYSTEM_PROMPT
+    assert "yellow: milder low mood, worry, crying, feeding or sleep problems" in SYSTEM_PROMPT
+    assert "signs of postpartum psychosis: hearing or seeing things others don't" in SYSTEM_PROMPT
+    assert "A fever (38.0 °C / 100.4 °F or higher) in a baby under 3 months is red, need fever" in SYSTEM_PROMPT
+    assert "Judge every sentence." in SYSTEM_PROMPT
+
+
+def test_b2_granite_translates_first():
+    assert list(output_schema()["properties"]) == ["translation_en", "evidence", "needs", "tier", "confidence"]
+    order = [SYSTEM_PROMPT.index(f'- "{f}"') for f in ("translation_en", "evidence", "needs", "tier", "confidence")]
+    assert order == sorted(order)
+
+
+@pytest.mark.parametrize("tier", ["red", "yellow", "green"])
+def test_b2_psychosis_sends_the_crisis_message(tier):
+    out = ClassifierOutput(tier=tier, needs=["psychosis"], confidence=0.4, evidence=[])
+    assert model_action(out, 0.7)[:2] == ("red", ["crisis"])
+
+
+def test_b2_a_red_with_no_specific_need_is_nurse_will_call_never_988():
+    out = ClassifierOutput(tier="red", needs=["mood"], confidence=0.9, evidence=["can't get out of bed"])
+    assert model_action(out, 0.7)[:2] == ("red", ["nurse_will_call"])
+
+
+def test_b2_psychosis_ranks_with_self_harm_in_the_queue(demo):
+    from cura.queue import _severity
+    mid = _at_danger_signs(demo)
+    _outside_checkin(demo, mid)
+    _send(demo, mid, "she keeps saying the baby isn't ours", classifier=Fake("red", ["psychosis"], 0.9, ["baby isn't ours"]))
+    item = queue.open_item(demo, mid)
+    assert item["tier"] == "red" and item["reason"].startswith("Possible postpartum psychosis (9-8-8 sent)")
+    assert _severity(item["reason"]) == _severity("Self-harm or harm-to-baby concern (9-8-8 sent)")
+    assert _keys(demo, mid)[-1] == "crisis"

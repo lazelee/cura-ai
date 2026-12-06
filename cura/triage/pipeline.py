@@ -40,7 +40,8 @@ class Structured:
 
 
 DANGER_SIGN_NEEDS = {"bleeding", "fever", "headache_vision", "breathing_chest", "seizure", "leg", "wound"}
-CRISIS_NEEDS = {"self_harm", "harm_baby"}
+# CLINICAL: needs that send the crisis message (9-8-8, and 911 if she or her baby is in danger).
+CRISIS_NEEDS = {"self_harm", "harm_baby", "psychosis"}
 
 
 @dataclass
@@ -74,7 +75,7 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
 
     The model chooses among fixed messages only. Each need is read on its own, so
     several can apply at once (a self-harm need and a danger sign send both messages):
-    - self-harm or harm-to-baby: always crisis, red;
+    - self-harm, harm-to-baby or signs of postpartum psychosis: always crisis, red;
     - baby emergency: red. The 911 baby message only if the model said red, is confident and
       quotes her words; otherwise "your nurse will call you". If a danger sign for the mother
       is also reported, her emergency message is chosen instead of the baby's (a mother who
@@ -308,6 +309,10 @@ def _reason(action: str | None, needs: list[str], screen_evidence: list[str]) ->
               "nurse_call": "Safety at home: call with care",
               "neutral_call": "Asked for a call"}
     at_home = "; safety at home: call with care" if "safety_at_home" in needs and action != "nurse_call" else ""
+    if action == "crisis" and "psychosis" in needs:
+        label = ("Possible postpartum psychosis (9-8-8 sent)" if not {"self_harm", "harm_baby"} & set(needs)
+                 else "Self-harm or harm-to-baby concern; possible postpartum psychosis (9-8-8 sent)")
+        return label + at_home
     if action in labels:
         return labels[action] + at_home
     parts = []
