@@ -270,3 +270,47 @@ def test_f5_a_model_that_says_baby_emergency_for_her_fainting_still_sends_her_em
     keys = _keys(demo, mid)
     safety = [k for k in keys if k in ("emergency", "baby_emergency", "crisis")]
     assert safety[0] == "emergency" and safety.count("emergency") == 1
+
+
+# --- F6: model output is cleaned before validation ----------------------------------------------------
+
+def _validate(**data):
+    from cura.triage.models import validate_output
+    data.setdefault("confidence", 0.9)
+    return validate_output(json.dumps(data), "I am bleeding a lot")
+
+
+def test_f6_a_capitalised_tier_is_accepted():
+    assert _validate(tier="Red", needs=["Bleeding"]).tier == "red"
+    assert _validate(tier=" YELLOW ", needs=[]).tier == "yellow"
+
+
+def test_f6_unknown_needs_are_dropped_and_green_becomes_yellow():
+    out = _validate(tier="green", needs=["suicide"])
+    assert (out.tier, out.needs) == ("yellow", [])
+    out = _validate(tier="red", needs=["bleeding", "haemorrhage", 7])
+    assert (out.tier, out.needs) == ("red", ["bleeding"])
+    assert _validate(tier="green", needs=[]).tier == "green"        # nothing dropped: stays green
+
+
+def test_f6_other_problems_still_fail():
+    with pytest.raises(Exception):
+        _validate(tier="orange")
+    with pytest.raises(Exception):
+        _validate(tier="red", confidence=3)
+
+
+def test_f6_a_capitalised_verdict_reaches_triage(demo):
+    from cura.triage.models import validate_output
+
+    class Raw:
+        model_name = "fake-granite-for-tests"
+
+        def classify(self, reply, question, language):
+            out = validate_output(json.dumps({"tier": "Red", "needs": ["bleeding", "hemorrhage"], "confidence": 0.9,
+                                              "evidence": ["much heavier"]}), reply)
+            return ClassifierResult(out, self.model_name)
+
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "the blood is much heavier since yesterday", classifier=Raw())
+    assert "emergency" in _keys(demo, mid)

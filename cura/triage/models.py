@@ -101,9 +101,28 @@ def quoted_in(evidence: str, reply: str) -> bool:
     return bool(quote) and quote in normalize(reply)
 
 
+def _clean(data):
+    """Forgive harmless drift before validation: "Red" -> "red", and unknown need names dropped.
+
+    A dropped need never makes a reply look fine: a green verdict that lost one becomes yellow.
+    Anything else wrong (an unknown tier, a missing confidence) still fails validation.
+    """
+    if not isinstance(data, dict):
+        return data
+    if isinstance(data.get("tier"), str):
+        data["tier"] = data["tier"].strip().lower()
+    if isinstance(data.get("needs"), list):
+        named = [n.strip().lower() if isinstance(n, str) else n for n in data["needs"]]
+        kept = [n for n in named if n in NEEDS]
+        data["needs"] = list(dict.fromkeys(kept))
+        if len(kept) < len(named) and data.get("tier") == "green":
+            data["tier"] = "yellow"
+    return data
+
+
 def validate_output(raw: str, reply: str) -> ClassifierOutput:
-    """Schema-check model output and drop any 'evidence' not actually in the reply."""
-    output = ClassifierOutput.model_validate(json.loads(_extract_json(raw)))
+    """Clean and schema-check model output, and drop any 'evidence' not actually in the reply."""
+    output = ClassifierOutput.model_validate(_clean(json.loads(_extract_json(raw))))
     output.evidence = [e for e in output.evidence if e and quoted_in(e, reply)]
     return output
 
