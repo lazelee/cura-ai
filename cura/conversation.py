@@ -27,6 +27,7 @@ The scheduler tick sweeps 'pending' messages older than 5 minutes (steps 3-4 onl
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from datetime import timedelta
 
@@ -85,11 +86,35 @@ def _set_status(conn: sqlite3.Connection, message_id: int, status: str) -> None:
     conn.execute("UPDATE messages SET triage_status = ? WHERE id = ?", (status, message_id))
 
 
+# A temperature typed where we asked for numbers ("38.5", "101", "38°") is her own words, never the
+# numbered answers 3 and 5. CLINICAL: the ranges are body temperatures in °C and °F.
+_TEMP_DECIMAL = re.compile(r"\d{2,}[.,]\d")
+_TEMP_DEGREE = re.compile(r"[\d一二三四五六七八九十点] ?(?:[°º˚℃℉度]|deg\b|degrees?\b|degres?\b|grados?\b|celsius\b|fahrenheit\b)"
+                          r"|\d\d ?[cf](?![a-z])")
+_INTEGER = re.compile(r"(?<![\d.,])\d+(?![\d]|[.,]\d)")
+
+
+def _looks_like_temperature(body: str) -> bool:
+    """A decimal with 2 or more digits before it, a degree marker, or a whole number of 35-42 or 95-108
+    with a digit outside 1-6 ("38", "101"; not "36" or "14", which are numbered answers)."""
+    text = normalize(body)
+    if _TEMP_DECIMAL.search(text) or _TEMP_DEGREE.search(text):
+        return True
+    for m in _INTEGER.finditer(text):
+        value = int(m.group(0))
+        if (35 <= value <= 42 or 95 <= value <= 108) and set(m.group(0)) - set("123456"):
+            return True
+    return False
+
+
 def _parse(step: str | None, body: str) -> tuple[Structured | None, bool]:
     """Returns (structured answer or None, looked_like_a_number)."""
-    looks_numeric = parse_numbers(body, range(0, 100)) is not None
+    temperature = _looks_like_temperature(body)
+    looks_numeric = not temperature and parse_numbers(body, range(0, 100)) is not None
     if step is None:
         return None, False
+    if step == "danger_signs" and temperature:
+        return None, False   # read by the rules and the model as her own words
     if step == "danger_signs":
         if _whole(body) in _DANGER_NONE_WORDS:
             return Structured(danger_codes=[]), True

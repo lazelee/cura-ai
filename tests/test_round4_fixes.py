@@ -746,3 +746,49 @@ def test_r5_2_a_model_only_finding_is_neutral_for_this_reply_only(demo):
     # The next reply is answered as for any mother: the rules' message, then "your nurse will contact
     # you", which is never sent in neutral mode.
     assert _keys(demo, mid)[-2:] == ["emergency_neutral", "nurse_followup"]
+
+
+# --- Round 5, item 3: temperatures typed at the danger-signs question -------------------------------------
+
+from cura.conversation import _parse  # noqa: E402
+
+
+@pytest.mark.parametrize("text", ["36.9", "37.8", "38.5", "101", "38°", "38,5", "100.4F", "38 degrees", "三十八度五"])
+def test_r5_3_a_temperature_is_her_own_words_not_numbered_answers(text):
+    assert _parse("danger_signs", text) == (None, False)
+
+
+@pytest.mark.parametrize("text, codes", [("14", [1, 4]), ("36", [3, 6]), ("42", [4, 2]), ("35", [3, 5]),
+                                         ("1, 2", [1, 2]), ("3 5", [3, 5]), ("0", [])])
+def test_r5_3_numbered_answers_stay_numbered(text, codes):
+    structured, numeric = _parse("danger_signs", text)
+    assert structured.danger_codes == codes and numeric
+
+
+@pytest.mark.parametrize("text", ["36.9", "37.8", "101"])
+def test_r5_3_a_normal_or_unclear_temperature_never_gets_go_to_emergency(demo, text):
+    mid = _at_danger_signs(demo)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, text, classifier=Fake("yellow", ["fever"], 0.6, [text]) if text == "101" else Fake("green"))
+    sent = _keys(demo, mid)[before:]
+    assert not {"emergency", "emergency_neutral"} & set(sent)
+
+
+def test_r5_3_a_fever_temperature_gets_the_emergency_message(demo):
+    mid = _at_danger_signs(demo)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, "38.5", classifier=Fake("green"))
+    assert "emergency_neutral" in _keys(demo, mid)[before:]          # the rules read 38.5 as a fever
+
+
+@pytest.mark.parametrize("text", ["14", "36"])
+def test_r5_3_numbers_still_send_the_emergency_message(demo, text):
+    mid = _at_danger_signs(demo)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, text)
+    assert "emergency" in _keys(demo, mid)[before:]
+
+
+def test_r5_3_a_temperature_at_a_mood_question_is_triaged_not_skipped():
+    from cura.conversation import _parse as parse
+    assert parse("mood_1", "38.5") == (None, False)
