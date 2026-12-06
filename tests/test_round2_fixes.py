@@ -482,3 +482,24 @@ def test_f11_model_tag_in_the_file_name():
         model_name = "ollama:granite4.1:8b"
 
     assert cr._model_tag(S, C) == "granite4.1-8b"
+
+
+# --- F12: STOP variants ----------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", ["STOP 🙏", "Stop?", "stop!!!", "END", "Cancel.", "QUIT", "unsubscribe",
+                                  "ARRÊTEZ", "Arrêt", "arretez", "退订短信", "STOP 👍🏽", "❤️ stop ❤️", "ਬੰਦ ਕਰੋ"])
+def test_f12_stop_variants_stop(text):
+    assert gateway.is_stop(text)
+
+
+@pytest.mark.parametrize("text", ["stop bleeding?", "I can't stop", "please stop texting me", "no", "?", "🙏",
+                                  "the end of the bleeding", "停止呼吸"])
+def test_f12_other_messages_are_not_stop(text):
+    assert not gateway.is_stop(text)
+
+
+def test_f12_stop_with_an_emoji_stops_her_messages(demo):
+    mid = scenarios.SARAH
+    _send(demo, mid, "STOP 🙏")
+    assert demo.execute("SELECT status FROM mothers WHERE id = ?", (mid,)).fetchone()["status"] == "stopped"
+    assert _keys(demo, mid)[-1] == "stopped"
