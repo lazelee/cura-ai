@@ -361,3 +361,15 @@ def test_g3_the_catch_rate_report_reads_elyshias_rows():
     assert len(ely) == 347 and {r["author"] for r in ely} == {"elyshia"}
     replies = {r["reply"] for r in rows}
     assert scenarios.LUCIA_TEXT not in replies and scenarios.CAMILLE_TEXT not in replies
+
+
+def test_g3_a_second_catch_rate_run_the_same_day_keeps_the_first_file(tmp_path):
+    from tests.test_round2_fixes import _load_script
+    cr = _load_script("catch_rate")
+    first = cr.evidence_path(tmp_path, "catch_rate_2026-12-06_granite4.1-8b")
+    first.write_text("round 2", encoding="utf-8")
+    second = cr.evidence_path(tmp_path, "catch_rate_2026-12-06_granite4.1-8b")
+    assert second.name == "catch_rate_2026-12-06_granite4.1-8b_2.txt"
+    second.write_text("round 3", encoding="utf-8")
+    assert cr.evidence_path(tmp_path, "catch_rate_2026-12-06_granite4.1-8b").name.endswith("_3.txt")
+    assert first.read_text(encoding="utf-8") == "round 2"

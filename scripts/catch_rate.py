@@ -20,7 +20,8 @@ Setups:
 - "Rules + model": the configured model. In offline mode that is the offline
   stand-in, which is not AI, and the column says so.
 
-Every run also writes its output to docs/evidence/catch_rate_<date>_<model>.txt.
+Every run also writes its output to docs/evidence/catch_rate_<date>_<model>.txt (_2, _3 ... for
+later runs the same day, so no earlier record is overwritten).
 
 Usage:
     python scripts/catch_rate.py                        # CURA_AI_MODE from .env (offline by default)
@@ -263,6 +264,14 @@ def report(rows: list[dict], settings, classifier) -> int:
     return 0 if not missed_red else 1
 
 
+def evidence_path(directory: Path, stem: str) -> Path:
+    """The dated file name; a later run the same day gets _2, _3 ... so no record is overwritten."""
+    path, n = directory / f"{stem}.txt", 2
+    while path.exists():
+        path, n = directory / f"{stem}_{n}.txt", n + 1
+    return path
+
+
 class _Tee(io.TextIOBase):
     def __init__(self, *streams):
         self.streams = streams
@@ -301,7 +310,7 @@ def main(argv: list[str] | None = None) -> int:
         code = report(rows, settings, classifier)
         print(f"exit {code}")
     args.evidence_dir.mkdir(parents=True, exist_ok=True)
-    path = args.evidence_dir / f"catch_rate_{datetime.now():%Y-%m-%d}_{_model_tag(settings, classifier)}.txt"
+    path = evidence_path(args.evidence_dir, f"catch_rate_{datetime.now():%Y-%m-%d}_{_model_tag(settings, classifier)}")
     path.write_text(captured.getvalue(), encoding="utf-8")
     print(f"Saved to {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}")
     return code
