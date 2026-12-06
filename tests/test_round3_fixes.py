@@ -50,3 +50,37 @@ def test_g1_the_model_tier_itself_is_red():
     from cura.triage.models import ClassifierOutput
     tier, actions, _ = model_action(ClassifierOutput(tier="green", needs=["safety_at_home"], confidence=0.5), 0.7)
     assert (tier, actions) == ("red", ["nurse_call"])
+
+
+# --- G2: the phrases the round-2 narrowing dropped ------------------------------------------------------
+
+@pytest.mark.parametrize("text, action", [
+    ("ma fille ne respire pas", "baby_emergency"),
+    ("mon fils ne respire plus", "baby_emergency"),
+    ("mi hija no despierta", "baby_emergency"),
+    ("my husband sometimes hits me", "nurse_call"),
+    ("he always hits me", "nurse_call"),
+    ("my bf hits me", "nurse_call"),
+    ("my ex hit me", "nurse_call"),
+    # still right after the change:
+    ("Je ne respire pas bien", "emergency"),            # her own breathing
+    ("Mon bébé ne se réveille pas", "baby_emergency"),
+    ("Mi bebé no se despierta", "baby_emergency"),
+    ("My husband hits me when the baby cries", "nurse_call"),
+    ("he's hitting me", "nurse_call"),
+])
+def test_g2_dropped_phrases_are_back(text, action):
+    from cura.triage.rules import apply_rules
+    assert apply_rules(text).actions == [action]
+
+
+@pytest.mark.parametrize("text", ["It just hit me how tired I am", "it hits me when I'm tired",
+                                  "je ne me réveille pas la nuit", "Mi esposo no despierta"])
+def test_g2_still_no_false_alarms(text):
+    from cura.triage.rules import apply_rules
+    assert apply_rules(text).hits == []
+
+
+def test_g2_hero_texts_still_match_no_rule():
+    from cura.triage.rules import apply_rules
+    assert apply_rules(scenarios.LUCIA_TEXT).hits == [] and apply_rules(scenarios.CAMILLE_TEXT).hits == []

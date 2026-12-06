@@ -63,6 +63,11 @@ PATTERN_EXAMPLES = {
     r"(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,2}(?:无法|不能|没法)呼吸": "宝宝无法呼吸",
     r"(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)":
         "宝宝not breathing",
+    r"(?<!je )ne respire (?:pas|plus)": "ma fille ne respire pas",
+    r"(?<!je )ne se reveille (?:pas|plus)": "mon bébé ne se réveille plus",
+    r"(?:mi )?(?:bebe|hija|hijo|nena|nene|nino|nina) no (?:se )?(?:respira|despierta)": "mi hija no despierta",
+    r"(?:he|she|husband|partner|boyfriend|bf|ex)(?: \w+){0,2} (?:hits?|hit|beats?|slapped|punched|kicks?|chokes?) me":
+        "my husband sometimes hits me",
 }
 
 
