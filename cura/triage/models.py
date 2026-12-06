@@ -94,11 +94,24 @@ def _extract_json(text: str) -> str:
     return match.group(0) if match else text
 
 
+MIN_QUOTE = 3      # characters, after normalize(), not counting spaces
+MIN_QUOTE_CJK = 2  # a two-character Chinese word is a real quote
+
+
+def _is_cjk(ch: str) -> bool:
+    return "\u3400" <= ch <= "\u9fff" or "\uf900" <= ch <= "\ufaff" or "\U00020000" <= ch <= "\U0002ffff"
+
+
 def quoted_in(evidence: str, reply: str) -> bool:
     """Is this quote really from her reply? Compared after normalize(), so a straight vs curly
-    apostrophe, a dropped accent, Traditional vs Simplified Chinese, case or spacing don't matter."""
+    apostrophe, a dropped accent, Traditional vs Simplified Chinese, case or spacing don't matter.
+
+    A quote must be at least 3 characters long (2 for Chinese): a one-letter "quote" is found in
+    almost any reply, and must never unlock the emergency message."""
     quote = normalize(evidence)
-    return bool(quote) and quote in normalize(reply)
+    length = len(quote.replace(" ", ""))
+    minimum = MIN_QUOTE_CJK if any(_is_cjk(c) for c in quote) else MIN_QUOTE
+    return length >= minimum and quote in normalize(reply)
 
 
 def _clean(data):

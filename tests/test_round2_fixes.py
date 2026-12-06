@@ -314,3 +314,32 @@ def test_f6_a_capitalised_verdict_reaches_triage(demo):
     mid = _at_danger_signs(demo)
     _send(demo, mid, "the blood is much heavier since yesterday", classifier=Raw())
     assert "emergency" in _keys(demo, mid)
+
+
+# --- F7: quoted evidence must be real -----------------------------------------------------------------
+
+def test_f7_short_quotes_do_not_count():
+    from cura.triage.models import quoted_in
+    reply = "the blood is much heavier since yesterday"
+    assert not quoted_in("e", reply) and not quoted_in("is", reply) and not quoted_in(" e e ", reply)
+    assert quoted_in("the", reply) and quoted_in("much heavier", reply)
+    assert quoted_in("血多", "血多了") and not quoted_in("血", "血多了")      # 2 characters for Chinese
+
+
+def test_f7_a_one_letter_quote_never_unlocks_the_emergency_message(demo):
+    from cura.triage.models import validate_output
+
+    class OneLetter:
+        model_name = "fake-granite-for-tests"
+
+        def classify(self, reply, question, language):
+            out = validate_output(json.dumps({"tier": "red", "needs": ["bleeding"], "confidence": 0.95,
+                                              "evidence": ["e"]}), reply)
+            return ClassifierResult(out, self.model_name)
+
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "the blood is much heavier since yesterday", classifier=OneLetter())   # no rule hit
+    keys = _keys(demo, mid)
+    assert "emergency" not in keys and "nurse_will_call" in keys
+    row = demo.execute("SELECT safety_action FROM triage_results ORDER BY id DESC").fetchone()
+    assert row["safety_action"] == "nurse_will_call"

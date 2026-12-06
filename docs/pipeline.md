@@ -57,6 +57,7 @@ The strictest applicable message wins.
 | Bad model output, low confidence, or Ollama unreachable | At least yellow | Same |
 
 Crisis and emergency together send both: the emergency message first, then 9-8-8.
+"Quoting her words" means a quote found in her reply after normalization, at least 3 characters long (2 for Chinese); a shorter quote doesn't count.
 A rule-caught emergency or crisis is sent before Granite reads the reply; anything stricter or extra that Granite finds is sent afterwards, and no safety message is sent twice for one reply.
 
 All thresholds live in `cura/config.py` (`ClinicalSettings`). They are placeholders until a clinical reviewer signs off.
