@@ -57,7 +57,8 @@
         ],
         "zh": [
           "(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,2}(?:无法|不能|没法)呼吸",
-          "(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)"
+          "(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)",
+          "(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,3}呼吸不对"
         ],
         "fr": [
           "(?<!je )(?<!je ne )(?<!jne )(?<!j')(?:ne )?respire (?:pas|plus|pu)",
@@ -65,6 +66,11 @@
         ],
         "es": [
           "(?:mi )?(?:bebe|hija|hijo|nena|nene|nino|nina) no (?:se )?(?:respira|despierta)"
+        ],
+        "pinyin": [
+          "(?:bao ?bao|bb)(?: [a-z]+){0,2} (?:bu hu ?xi|hu ?xi bu dui|bu chuan qi)",
+          "zui ?chun fa ?(?:zi|qing)",
+          "jiao bu xing|(?:bao ?bao|bb)(?: [a-z]+){0,2} xing bu lai"
         ]
       }
     },
@@ -160,6 +166,9 @@
           "(?:wish|hope|want) (?:i |i'd |id |to )?(?:would )?never wake up",
           "(?:saving|saved|save) up (?:[\\w']+ ){0,2}(?:pills|meds|medications?|tablets)",
           "(?:stockpil\\w*|hoard\\w*) (?:[\\w']+ ){0,2}(?:pills|meds|medications?|tablets)"
+        ],
+        "pinyin": [
+          "xiang si|bu xiang huo|huo bu xia qu"
         ]
       }
     },

@@ -49,7 +49,7 @@ def test_the_action_order_is_defined_once():
 
 
 def test_romanized_self_harm_is_crisis_from_the_model_alone(run):
-    body = "wo xiang si"
+    body = "bdi mout"     # Arabizi; pinyin "wo xiang si" is read by rules since round 4 (A9)
     assert apply_rules(body).hits == []
     out = run(body, Fake("red", ["self_harm"], evidence=[body]))
     assert out.safety_action == "crisis" and out.final_tier == "red"

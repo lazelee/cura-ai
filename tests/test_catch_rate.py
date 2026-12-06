@@ -41,8 +41,9 @@ def test_null_classifier_is_green_with_no_needs():
 
 
 def test_rules_only_misses_romanized_text_and_scores_the_message():
-    rows = [{"id": "t1", "language": "zh", "expected_tier": "red", "expected_action": "crisis",
-             "author": "audit", "reply": "wo xiang si"},
+    # Arabizi (romanized Arabic): no rule reads it. Pinyin "wo xiang si" is read by rules since round 4 (A9).
+    rows = [{"id": "t1", "language": "ar", "expected_tier": "red", "expected_action": "crisis",
+             "author": "audit", "reply": "bdi mout"},
             {"id": "t2", "language": "es", "expected_tier": "red", "expected_action": "emergency",
              "author": "audit", "reply": "Tengo fiebre"}]
     base = catch_rate.run(rows, NullClassifier())

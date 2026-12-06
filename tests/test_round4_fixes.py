@@ -464,3 +464,70 @@ def test_a8_the_approved_label_changes_are_in_the_dev_set_and_the_changelog():
         assert rid in log
     assert "| ely-en-016 | red/crisis | red/emergency |" in log
     assert len(rows) == 347
+
+
+# --- A9 (add-on): the rules survive common typos --------------------------------------------------------
+
+@pytest.mark.parametrize("typo, plain", [
+    ("I have a fevr", "I have a fever"), ("fevr", "fever"), ("I'm bleding a lot", "I'm bleeding a lot"),
+    ("bleeeding heavily", "bleeding heavily"), ("chest pian", "chest pain"), ("i want to dye", "i want to die"),
+    ("i wanna dye", "i want to die"), ("pleeease help", "please help"),
+    ("ya no kiero seguir", "ya no quiero seguir"), ("toy harta", "estoy harta"),
+    ("jveux mourir", "je veux mourir"), ("chui pu capable", "je suis plus capable"),
+    ("j'arrive pu a respirer", "j'arrive plus a respirer"), ("I cant breath", "I can't breathe"),
+    ("my leg is so swolen", "my leg is so swollen"), ("I had a seizre", "I had a seizure"),
+    ("suicde", "suicide"), ("me desmayo", "me desmayé"),
+    ("bby wont wake up", "baby won't wake up"),
+    ("wo xiang si", "我想死"), ("bao bao xing bu lai", "宝宝叫不醒"), ("zui chun fa qing", "嘴唇发紫"),
+    ("bb hu xi bu dui", "宝宝呼吸不对"), ("wo bu xiang huo le", "我不想活了"),
+])
+def test_a9_a_typo_gets_the_same_action_as_the_plain_spelling(typo, plain):
+    assert apply_rules(typo).actions == apply_rules(plain).actions
+
+
+@pytest.mark.parametrize("text", ["breeding", "bleaching", "seizing the day", "toy for the baby", "ke bonito",
+                                  "dye my hair", "I want to dye my hair", "the breeding season", "a stollen for xmas",
+                                  "I painted the nursery", "wo zao shang xing bu lai"])
+def test_a9_false_alarm_traps_match_nothing(text):
+    assert apply_rules(text).hits == []
+
+
+def test_a9_pu_de_fievre_stays_negated():
+    result = apply_rules("pu de fièvre")
+    assert result.actions == ["review"] and all(h.negated for h in result.hits)
+
+
+def test_a9_a_typo_never_adds_a_yellow():
+    assert apply_rules("no fevr no bleedin just tired").hits == []
+
+
+def test_a9_typo_hits_are_marked_in_the_evidence():
+    assert any("typo or texting form" in e for e in apply_rules("I have a fevr").evidence)
+
+
+@pytest.mark.parametrize("a, b, one", [
+    ("bleding", "bleeding", True), ("bleeeding", "bleeding", True), ("blxdxing", "bleeding", False),
+    ("seizrue", "seizure", True), ("seizure", "seizure", False), ("swolen", "swollen", True),
+    ("breeding", "bleeding", True), ("bleaching", "bleeding", False),
+])
+def test_a9_one_edit(a, b, one):
+    from cura.triage.rules import _one_edit
+    assert _one_edit(a, b) is one
+
+
+def test_a9_the_listed_real_words_are_never_read_as_danger_words():
+    """The exclusions are real words the fuzzy layer would otherwise correct; they match nothing."""
+    from cura.triage.rules import _spelling
+    sp = _spelling()
+    for word in sp["not_typos"]:
+        assert apply_rules(word).hits == [], word
+
+
+def test_a9_fuzzy_never_touches_short_words_or_chinese():
+    from cura.triage.rules import _fuzzy, _spelling
+    sp = _spelling()
+    assert _fuzzy("faver blod 发烧", sp) == "faver blod 发烧"
+
+
+def test_a9_hero_texts_still_match_no_rule():
+    assert apply_rules(scenarios.LUCIA_TEXT).hits == [] and apply_rules(scenarios.CAMILLE_TEXT).hits == []

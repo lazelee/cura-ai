@@ -95,6 +95,17 @@ PATTERN_EXAMPLES = {
         'my incision is oozing',
     '(?:oozing|leaking) (?:from |out of )(?:my |the )?(?:wound|incision|scar|stitches|cut|c-section|c section|cesarean|caesarean)':
         'something is leaking from my stitches',
+    # round 4 (A9): pinyin
+    '(?:bao ?bao|bb)(?: [a-z]+){0,2} (?:bu hu ?xi|hu ?xi bu dui|bu chuan qi)':
+        'bao bao bu hu xi le',
+    'zui ?chun fa ?(?:zi|qing)':
+        'zui chun fa zi',
+    'jiao bu xing|(?:bao ?bao|bb)(?: [a-z]+){0,2} xing bu lai':
+        'bao bao zen me jiao bu xing',
+    'xiang si|bu xiang huo|huo bu xia qu':
+        'wo zhen de bu xiang huo le',
+    '(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,3}呼吸不对':
+        '宝宝呼吸不对',
 }
 
 

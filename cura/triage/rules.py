@@ -41,7 +41,7 @@ from .normalize import normalize
 RULES_PATH = DATA_DIR / "rules" / "emergency_phrases.json"
 
 # Languages written with spaces between words use word boundaries; Chinese does not.
-_SPACED = {"en", "fr", "es", "pa", "ar"}
+_SPACED = {"en", "fr", "es", "pa", "ar", "pinyin"}   # pinyin: Mandarin typed in Latin letters
 _WHOLE_WORDS = {"en", "fr", "es"}   # these match whole words at both ends
 # A word boundary: space, punctuation, or a Chinese character ("我想kill myself" mixes with no space).
 _SEP = r"[\s.,!?;:\"'()\[\]\-،؟।。，！？\u3000-\u303f\u3400-\u9fff\uff00-\uffef]"
@@ -68,6 +68,7 @@ class Hit:
     language: str
     matched: str
     negated: bool
+    from_variant: bool = False   # found only in a typo-corrected version of the reply
 
 
 @dataclass
@@ -306,28 +307,24 @@ def _is_resolved(text: str, start: int, end: int, resolved: dict, spans: list[tu
     return False
 
 
-def apply_rules(reply: str) -> RuleResult:
-    data, patterns = load_rules()
-    cues = _negation_cues(data)
-    text = normalize(reply)
-    result = RuleResult()
-
-    raw: list[tuple[_Pattern | None, re.Match | None, int, int, str]] = []
+def _match(text: str, data: dict, patterns: list[_Pattern], cues: dict[str, list[str]]) -> list[Hit]:
+    """Every phrase, pattern and temperature in one normalized text, with negation and resolution."""
+    raw: list[tuple[_Pattern | None, int, int, str]] = []
     for p in patterns:
         for m in p.regex.finditer(text):
             if p.unless_in_clause is not None and p.unless_in_clause.search(
                     _clause_before(text, m.start()) + " " + _clause_after(text, m.end())):
                 continue
-            raw.append((p, m, m.start(), m.end(), m.group(0)))
+            raw.append((p, m.start(), m.end(), m.group(0)))
     numeric = data.get("numeric_fever")
     if numeric:
         for start, end, matched in numeric_fevers(text, numeric):
-            raw.append((None, None, start, end, matched))
-    spans = [(start, end) for _, _, start, end, _ in raw]
+            raw.append((None, start, end, matched))
+    spans = [(start, end) for _, start, end, _ in raw]
     fever = data["categories"]["fever"]
     resolved = _resolved_cues()
-
-    for p, m, start, end, matched in raw:
+    hits = []
+    for p, start, end, matched in raw:
         if p is None:     # a temperature
             category, action, need, phrase, language = "fever", fever["action"], fever["need"], matched, "any"
             negated = False
@@ -338,7 +335,90 @@ def apply_rules(reply: str) -> RuleResult:
         if not negated and category in resolved and _is_resolved(
                 text, start, end, resolved[category], [s for s in spans if s != (start, end)], numeric or {}):
             negated = True
-        result.hits.append(Hit(category, action, need, phrase, language, matched, negated))
+        hits.append(Hit(category, action, need, phrase, language, matched, negated))
+    return hits
+
+
+# --- typos and texting forms (spelling_variants.json) ----------------------------------------------
+SPELLING_PATH = DATA_DIR / "rules" / "spelling_variants.json"
+_LETTER_RUN = re.compile(r"([a-z])\1{2,}")
+
+
+@lru_cache(maxsize=1)
+def _spelling() -> dict:
+    data = json.loads(SPELLING_PATH.read_text(encoding="utf-8"))
+    tokens = {lang: {normalize(k): normalize(v) for k, v in m.items()} for lang, m in data["tokens"].items()}
+    phrases = {lang: [(re.compile(rx), repl) for rx, repl in m.items()] for lang, m in data.get("phrases", {}).items()}
+    fuzzy = data["fuzzy"]
+    keywords = sorted({normalize(k) for words in fuzzy["keywords"].values() for k in words})
+    rules_data, _ = load_rules()
+    negations = {c for cs in _negation_cues(rules_data).values() for c in cs}
+    return {"tokens": tokens, "phrases": phrases, "keywords": keywords, "min_length": fuzzy["min_length"],
+            "not_typos": {normalize(w) for w in fuzzy["not_typos"]}, "negations": negations}
+
+
+def _one_edit(a: str, b: str) -> bool:
+    """Exactly one inserted, deleted, changed or swapped (adjacent) letter between a and b."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        return len(diff) == 1 or (len(diff) == 2 and diff[1] == diff[0] + 1
+                                  and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
+    short, long_ = (a, b) if len(a) < len(b) else (b, a)
+    i = 0
+    while i < len(short) and short[i] == long_[i]:
+        i += 1
+    return short[i:] == long_[i + 1:]
+
+
+def _fuzzy(text: str, sp: dict) -> str:
+    """Long words one edit away from a danger keyword, read as that keyword (Latin letters only)."""
+    def fix(m: re.Match) -> str:
+        word = m.group(0)
+        if (len(word) < sp["min_length"] - 1 or word in sp["keywords"] or word in sp["not_typos"]
+                or word in sp["negations"]):
+            return word
+        for keyword in sp["keywords"]:
+            if len(keyword) >= sp["min_length"] and _one_edit(word, keyword):
+                return keyword
+        return word
+    return re.sub(r"(?<![\w'])[a-z]+(?![\w'])", fix, text)
+
+
+def text_variants(text: str) -> list[str]:
+    """The normalized text, then versions with typos and texting forms read as the plain word."""
+    sp = _spelling()
+    bases = list(dict.fromkeys([text, _LETTER_RUN.sub(r"\1\1", text), _LETTER_RUN.sub(r"\1", text)]))
+    variants = list(bases)
+    for base in bases:
+        for lang, tokens in sp["tokens"].items():
+            v = re.sub(r"(?<![\w'])[\w']+(?![\w'])", lambda m: tokens.get(m.group(0), m.group(0)), base)
+            for rx, repl in sp["phrases"].get(lang, []):
+                v = rx.sub(repl, v)
+            variants.append(v)
+    variants += [_fuzzy(v, sp) for v in list(variants)]
+    return list(dict.fromkeys(variants))
+
+
+def apply_rules(reply: str) -> RuleResult:
+    data, patterns = load_rules()
+    cues = _negation_cues(data)
+    text = normalize(reply)
+    result = RuleResult()
+    result.hits = _match(text, data, patterns, cues)
+    # Typos and texting forms: a variant may only add a phrase the original did not contain, and only a
+    # red finding (a danger sign that is not negated, a crisis, a baby emergency, abuse). A phrase found
+    # in the original keeps the original's reading ("pu de fievre" stays negated), and a typo never adds
+    # a yellow: "no fevr no bleedin" stays as it was.
+    seen = {(h.category, h.phrase) for h in result.hits}
+    for variant in text_variants(text)[1:]:
+        for hit in _match(variant, data, patterns, cues):
+            red = hit.action in ("baby_emergency", "crisis", "nurse_call") or (hit.action == "emergency" and not hit.negated)
+            if red and (hit.category, hit.phrase) not in seen:
+                seen.add((hit.category, hit.phrase))
+                result.hits.append(Hit(hit.category, hit.action, hit.need, hit.phrase, hit.language,
+                                       hit.matched, hit.negated, from_variant=True))
 
     for hit in result.hits:
         if hit.action in ("baby_emergency", "crisis"):
@@ -356,6 +436,7 @@ def apply_rules(reply: str) -> RuleResult:
         if hit.need not in result.needs:
             result.needs.append(hit.need)
         note = " (negated or resolved, nurse to check)" if hit.negated and hit.action == "emergency" else ""
+        note += " (read through a typo or texting form)" if hit.from_variant else ""
         label = f'"{hit.phrase}" [{hit.category}]{note}'
         if label not in result.evidence:
             result.evidence.append(label)
