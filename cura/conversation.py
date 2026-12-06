@@ -301,8 +301,18 @@ def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageO
         if structured is None and _only_review(outcome) and gateway.is_stop_request(body):
             # "Please stop texting me": checked only after triage found no safety concern. Models read
             # such a request as yellow (a reply to read), so yellow with only "review" counts too.
-            gateway.send_template(conn, mother, "stop_confirm", checkin["id"] if checkin else None)
+            checkin_id = checkin["id"] if checkin else None
+            if outcome.final_tier == YELLOW and set(outcome.needs) - {"other"}:
+                # "Please stop texting me, I feel hopeless": a real worry is in the queue, so say so.
+                gateway.send_template(conn, mother, "ack_review", checkin_id)
+            gateway.send_template(conn, mother, "stop_confirm", checkin_id)
             audit.record(conn, "system", "stop_request_seen", mother["id"])
+            if checkin is not None:
+                # No reminder and no more questions for this check-in.
+                conn.execute("UPDATE checkins SET status = 'cancelled' WHERE id = ? AND status = 'active'",
+                             (checkin["id"],))
+                audit.record(conn, "system", "checkin_cancelled_stop_request", mother["id"], "checkins",
+                             checkin["id"])
             if message_id is not None:
                 _set_status(conn, message_id, "skipped")
             return

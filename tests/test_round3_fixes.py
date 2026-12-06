@@ -205,3 +205,41 @@ def test_g5_a_registry_re_import_does_not_switch_her_back(demo):
     queue.set_safe_to_text(demo, "N-01", mid, "yes", "reviewed with her")
     registry.import_csv(demo, scenarios.REGISTRY, actor="N-01")
     assert _mother(demo, mid)["safe_to_text"] == "yes"
+
+
+# --- G6: a stop request with a real worry still gets help ------------------------------------------------
+
+def test_g6_stop_request_with_a_worry_gets_ack_review_and_stop_confirm_and_no_reminder(demo):
+    from cura.triage.models import OfflineClassifier
+    mid = _at_danger_signs(demo)
+    checkin = _active(demo, mid)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, "please stop texting me, I feel hopeless", classifier=OfflineClassifier())
+    assert _out_since(demo, mid, before) == ["ack_review", "stop_confirm"]
+    assert _checkin(demo, mid, checkin["id"])["status"] == "cancelled"
+    assert queue.open_item(demo, mid)["tier"] == "yellow"             # the nurse does read it
+    clock.advance(demo, hours=25)
+    schedule.tick(demo)
+    clock.advance(demo, hours=25)
+    schedule.tick(demo)
+    sent = _out_since(demo, mid, before)
+    assert "reminder" not in sent and sent[:2] == ["ack_review", "stop_confirm"]
+
+
+@pytest.mark.parametrize("model", [Fake("green"), Fake("yellow", ["other"], 0.6)])
+def test_g6_a_plain_stop_request_gets_stop_confirm_only(demo, model):
+    mid = _at_danger_signs(demo)
+    checkin = _active(demo, mid)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, "please stop texting me", classifier=model)
+    assert _out_since(demo, mid, before) == ["stop_confirm"]
+    assert _checkin(demo, mid, checkin["id"])["status"] == "cancelled"
+
+
+def test_g6_outside_a_check_in_it_still_works(demo):
+    from cura.triage.models import OfflineClassifier
+    mid = _at_danger_signs(demo)
+    _outside_checkin(demo, mid)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, "please stop texting me, I feel hopeless", classifier=OfflineClassifier())
+    assert _out_since(demo, mid, before) == ["ack_review", "stop_confirm"]
