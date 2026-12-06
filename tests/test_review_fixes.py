@@ -163,7 +163,7 @@ def test_no_false_emergency(text):
 def test_mixed_language_crisis_during_an_outage_still_gets_988(demo):
     mid = _at_danger_signs(demo)
     _send(demo, mid, "我想kill myself", classifier=Outage())
-    assert "crisis" in _keys(demo, mid)
+    assert "crisis_neutral" in _keys(demo, mid)  # round 3 (G4): rule-caught, sent before the model, so neutral
 
 
 # --- High 8: numbers in everyday formats --------------------------------------------------------------------
@@ -236,7 +236,7 @@ def test_an_enrolled_mother_is_found_in_other_phone_formats(demo):
     phone = scenarios.phone_of(demo, scenarios.SARAH)          # +14165550100
     local = phone[2:5] + phone[5:]
     gateway.receive(demo, f"({local[:3]}) {local[3:6]}-{local[6:]}", "I have a fever")
-    assert last_out(demo, scenarios.SARAH)["template_key"] == "emergency"
+    assert last_out(demo, scenarios.SARAH)["template_key"] == "emergency_neutral"  # round 3 (G4): rule-caught, sent before the model, so neutral
     assert demo.execute("SELECT COUNT(*) FROM unmatched_messages").fetchone()[0] == 0
 
 

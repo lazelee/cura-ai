@@ -181,7 +181,7 @@ def test_these_never_get_stop_confirm(demo, text, expected):
     sent = [m["template_key"] for m in messages(demo, mid)[before:]]
     assert "stop_confirm" not in sent
     if expected:
-        assert sent[0] == expected
+        assert sent[0] == f"{expected}_neutral"  # round 3 (G4): rule-caught, sent before the model, so neutral
 
 
 # --- answers as words and in other formats -----------------------------------------------------

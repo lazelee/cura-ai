@@ -58,7 +58,7 @@ The strictest applicable message wins.
 
 Crisis and emergency together send both: the emergency message first, then 9-8-8.
 "Quoting her words" means a quote found in her reply after normalization, at least 3 characters long (2 for Chinese); a shorter quote doesn't count.
-A rule-caught emergency or crisis is sent before Granite reads the reply; anything stricter or extra that Granite finds is sent afterwards, and no safety message is sent twice for one reply.
+A rule-caught emergency or crisis is sent before Granite reads the reply, always in its neutral wording: it keeps every 911, 9-8-8 and 811 instruction but leaves out "nurse" and "baby", because Granite may yet find abuse in the same message. If Granite finds abuse, the reply closes with "Thanks. Someone will call you."; otherwise nothing more is sent for that message. Anything stricter or extra that Granite finds is sent afterwards, and no safety message is sent twice for one reply. A numbered answer is read by code at once, so it gets the full wording.
 
 All thresholds live in `cura/config.py` (`ClinicalSettings`). They are placeholders until a clinical reviewer signs off.
 

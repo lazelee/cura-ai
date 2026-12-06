@@ -129,7 +129,7 @@ def test_an_invalid_number_is_re_asked_kindly(demo):
 def test_a_message_any_time_is_still_triaged(played):
     phone = scenarios.phone_of(played, scenarios.SARAH)
     gateway.receive(played, phone, "I have chest pain now")
-    assert last_out(played, scenarios.SARAH)["template_key"] == "emergency"
+    assert last_out(played, scenarios.SARAH)["template_key"] == "emergency_neutral"  # round 3 (G4): rule-caught, sent before the model, so neutral
     assert queue.open_item(played, scenarios.SARAH)["tier"] == "red"
 
 

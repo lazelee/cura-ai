@@ -84,3 +84,52 @@ def test_g2_still_no_false_alarms(text):
 def test_g2_hero_texts_still_match_no_rule():
     from cura.triage.rules import apply_rules
     assert apply_rules(scenarios.LUCIA_TEXT).hits == [] and apply_rules(scenarios.CAMILLE_TEXT).hits == []
+
+
+# --- G4: the neutral version first when rules fire before Granite ---------------------------------------
+
+def _outside_checkin(conn, mid):
+    conn.execute("UPDATE checkins SET status = 'completed' WHERE mother_id = ? AND status = 'active'", (mid,))
+    conn.execute("UPDATE messages SET step_key = NULL WHERE mother_id = ?", (mid,))
+
+
+@pytest.mark.parametrize("inside", [True, False])
+def test_g4_rule_crisis_then_model_abuse_is_crisis_neutral_then_neutral_call(demo, inside):
+    mid = _at_danger_signs(demo)
+    if not inside:
+        _outside_checkin(demo, mid)
+    before = len(_keys(demo, mid))
+    spy = Fake("red", ["self_harm", "safety_at_home"], 0.9, ["want to die"])
+    spy.conn, spy.mother_id = demo, mid
+    _send(demo, mid, "I want to die", classifier=spy)
+    assert spy.outbound_when_called[-1] == "crisis_neutral"         # out before the model answered
+    assert _out_since(demo, mid, before) == ["crisis_neutral", "neutral_call"]
+    assert "crisis" not in _keys(demo, mid)
+
+
+@pytest.mark.parametrize("text, first", [("I want to die", "crisis_neutral"),
+                                         ("I can't stop bleeding", "emergency_neutral"),
+                                         ("my baby is not breathing", "baby_emergency_neutral")])
+def test_g4_no_abuse_means_nothing_further_for_that_action(demo, text, first):
+    mid = _at_danger_signs(demo)
+    before = len(_keys(demo, mid))
+    _send(demo, mid, text, classifier=Fake("green"))
+    assert _out_since(demo, mid, before) == [first]
+
+
+def test_g4_the_neutral_texts_keep_the_911_and_988_instructions():
+    from cura import templates
+    for lang in ("en", "fr", "es", "zh"):
+        assert "911" in templates.render("emergency_neutral", lang)
+        assert "911" in templates.render("baby_emergency_neutral", lang)
+        crisis = templates.render("crisis_neutral", lang)
+        assert "9-8-8" in crisis and "911" in crisis
+    for key in ("emergency_neutral", "baby_emergency_neutral", "crisis_neutral"):
+        text = templates.render(key, "en").lower()
+        assert "nurse" not in text and "baby" not in text
+
+
+def test_g4_numbered_answers_still_get_the_full_message(demo):
+    mid = _at_danger_signs(demo)
+    _send(demo, mid, "1")                       # parsed by code, no model: nothing to wait for
+    assert _keys(demo, mid)[-1] == "emergency"

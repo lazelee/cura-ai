@@ -93,7 +93,7 @@ The catch-rate report runs each labelled reply through the real triage pipeline 
 3. Copy `.env.example` to `.env` and set `CURA_AI_MODE=ollama` and `OLLAMA_MODEL=granite4.1:8b`.
 4. Run `python -m cura.demo check` to confirm Ollama is reachable, the model is downloaded and its output passes the schema.
 
-Timing: rule-caught messages get their safety reply immediately, before Granite runs; Granite reads free text in about 5–15 s on a laptop, and a stricter message it chooses follows then. Granite is kept loaded for 30 minutes between replies, so a pause in the demo doesn't bring a slow cold start.
+Timing: rule-caught messages get their safety reply immediately, before Granite runs, in its neutral wording (every 911 and 9-8-8 instruction, without "nurse" or "baby", in case Granite then finds abuse); Granite reads free text in about 5–15 s on a laptop, and a stricter message it chooses follows then. Granite is kept loaded for 30 minutes between replies, so a pause in the demo doesn't bring a slow cold start.
 
 In the demo, Granite runs locally, so no message data leaves the machine. A pilot would run the same open-source model on the health unit's own servers or in Canadian cloud. Without Ollama, the pipeline runs in `offline` mode with a clearly labelled stand-in, so tests work. **The stand-in is not the product.**
 
