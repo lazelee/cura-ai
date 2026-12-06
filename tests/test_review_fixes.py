@@ -99,10 +99,19 @@ def test_model_green_with_a_danger_sign_need_is_red_nurse_will_call(demo):
     assert queue.open_item(demo, mid)["tier"] == "red"
 
 
-def test_model_safety_at_home_always_proposes_the_neutral_nurse_call():
-    out = ClassifierOutput(tier="red", needs=["bleeding", "safety_at_home"], confidence=0.5, evidence=["x"])
+def test_model_safety_at_home_proposes_the_neutral_nurse_call():
+    out = ClassifierOutput(tier="yellow", needs=["safety_at_home"], confidence=0.5, evidence=["x"])
     tier, actions, _ = model_action(out, 0.7)
     assert tier == "red" and "nurse_call" in actions
+
+
+def test_model_safety_at_home_with_a_danger_sign_is_set_aside_round5():
+    # Round 5 (item 2): Granite tagged fainting and bleeding as safety at home; with a danger-sign
+    # need it is only a note for the nurse.
+    out = ClassifierOutput(tier="red", needs=["bleeding", "safety_at_home"], confidence=0.5, evidence=["x"])
+    tier, actions, notes = model_action(out, 0.7)
+    assert tier == "red" and "nurse_call" not in actions
+    assert "Granite also suggested a safety concern: ask discreetly" in notes
 
 
 # --- High 4: quotes are compared after normalization -------------------------------------------------------

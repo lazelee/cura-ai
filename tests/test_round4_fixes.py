@@ -379,15 +379,19 @@ def test_a6_a_weak_model_finding_stays_red_but_does_not_switch_modes(demo, model
     _send(demo, mid, UNCAUGHT, classifier=model)
     assert _safe_to_text(demo, mid) == "yes"
     item = queue.open_item(demo, mid)
-    assert item["tier"] == "red" and "call with care" in item["reason"]
+    assert item["tier"] == "red"
+    assert item["reason"] == "Possible safety concern (Granite only): confirm or dismiss on the call"
     assert _keys(demo, mid)[-1] == "neutral_call"                 # this reply is still answered discreetly
 
 
-def test_a6_a_confident_quoted_model_finding_switches(demo):
+def test_a6_round5_even_a_confident_quoted_model_finding_does_not_switch(demo):
+    # Round 5 (item 2): Granite alone never switches the mode; a rule hit or the nurse does.
     mid = scenarios.SARAH
     _outside_checkin(demo, mid)
     _send(demo, mid, UNCAUGHT, classifier=Fake("red", ["safety_at_home"], 0.9, ["scared of him"]))
-    assert _safe_to_text(demo, mid) == "neutral"
+    assert _safe_to_text(demo, mid) == "yes"
+    assert queue.open_item(demo, mid)["reason"].startswith("Possible safety concern (Granite only)")
+    assert _keys(demo, mid)[-1] == "neutral_call"
 
 
 def test_a6_a_rule_hit_switches_whatever_the_model_says(demo):
@@ -707,3 +711,38 @@ def test_a10_a_wrong_style_header_is_still_refused(tmp_path, monkeypatch):
     bad.write_text(HEADER.replace(",reply", ",reply,style") + "b1,en,green,none,ok,a,b,fine,clean\n", encoding="utf-8")
     with pytest.raises(cr.TestSetError):
         cr.load_rows(files=[bad])
+
+
+# --- Round 5, item 2: neutral mode switches only on real evidence ----------------------------------------
+
+@pytest.mark.parametrize("need", ["bleeding", "seizure", "fever", "psychosis", "baby_emergency"])
+def test_r5_2_model_safety_with_a_danger_psychosis_or_baby_need_is_set_aside(demo, need):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, UNCAUGHT, classifier=Fake("red", [need, "safety_at_home"], 0.95, ["scared of him"]))
+    assert _safe_to_text(demo, mid) == "yes"
+    item = queue.open_item(demo, mid)
+    assert item["tier"] == "red" and "Granite also suggested a safety concern: ask discreetly" in item["reason"]
+    assert "call with care" not in item["reason"]
+    tri = demo.execute("SELECT needs FROM triage_results ORDER BY id DESC").fetchone()
+    assert "safety_at_home" not in json.loads(tri["needs"])
+    assert "neutral_call" not in _keys(demo, mid)[-2:]           # her safety message is the full wording
+
+
+def test_r5_2_a_rule_hit_still_switches_and_is_named_as_before(demo):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, "my husband hits me", classifier=Fake("red", ["safety_at_home"], 0.9, ["hits me"]))
+    assert _safe_to_text(demo, mid) == "neutral"
+    assert queue.open_item(demo, mid)["reason"] == "Safety at home: call with care"
+
+
+def test_r5_2_a_model_only_finding_is_neutral_for_this_reply_only(demo):
+    mid = scenarios.SARAH
+    _outside_checkin(demo, mid)
+    _send(demo, mid, UNCAUGHT, classifier=Fake("red", ["safety_at_home"], 0.95, ["scared of him"]))
+    assert _keys(demo, mid)[-1] == "neutral_call"
+    _send(demo, mid, "I have a fever", classifier=Fake("red", ["fever"], 0.95, ["fever"]))
+    # The next reply is answered as for any mother: the rules' message, then "your nurse will contact
+    # you", which is never sent in neutral mode.
+    assert _keys(demo, mid)[-2:] == ["emergency_neutral", "nurse_followup"]

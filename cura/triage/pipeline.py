@@ -42,6 +42,22 @@ class Structured:
 DANGER_SIGN_NEEDS = {"bleeding", "fever", "headache_vision", "breathing_chest", "seizure", "leg", "wound"}
 # CLINICAL: needs that send the crisis message (9-8-8, and 911 if she or her baby is in danger).
 CRISIS_NEEDS = {"self_harm", "harm_baby", "psychosis"}
+# A model safety_at_home that comes with one of these is set aside (round 5): Granite tagged fainting,
+# bleeding, fever and psychosis described by a partner as "safety at home". The nurse is told to ask.
+SAFETY_ASIDE_NEEDS = DANGER_SIGN_NEEDS | {"psychosis", "baby_emergency"}
+SAFETY_ASIDE_NOTE = "Granite also suggested a safety concern: ask discreetly"
+SAFETY_MODEL_ONLY = "Possible safety concern (Granite only): confirm or dismiss on the call"
+
+
+def safety_set_aside(out: ClassifierOutput) -> bool:
+    """A model safety_at_home that comes with a danger-sign, psychosis or baby-emergency need."""
+    needs = set(out.needs)
+    return "safety_at_home" in needs and bool(needs & SAFETY_ASIDE_NEEDS)
+
+
+def effective_needs(out: ClassifierOutput) -> list[str]:
+    """The model's needs, without a safety_at_home that is set aside."""
+    return [n for n in out.needs if not (n == "safety_at_home" and safety_set_aside(out))]
 
 
 @dataclass
@@ -64,7 +80,7 @@ class TriageOutcome:
 
 def red_only_from_the_danger_floor(out: ClassifierOutput) -> bool:
     """The model reported a danger sign but did not itself say red, and nothing else it found is red."""
-    needs = set(out.needs)
+    needs = set(effective_needs(out))
     return (bool(needs & DANGER_SIGN_NEEDS) and out.tier != RED
             and not needs & (CRISIS_NEEDS | {"baby_emergency", "safety_at_home"}))
 
@@ -83,7 +99,8 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
     - a danger sign (bleeding, fever, headache or vision, breathing or chest, seizure or fainting, leg,
       wound) is always red, whatever tier the model gave. "Go to emergency" still needs the model's
       own red, its confidence and a quote; otherwise "your nurse will call you";
-    - safety at home: red, with the neutral nurse-call reply (as when a rule finds it);
+    - safety at home: red, with the neutral nurse-call reply for this reply. Set aside (a note for the
+      nurse only) when it comes with a danger-sign, psychosis or baby-emergency need;
     - any other red: "your nurse will call you".
 
     gate_baby_911=False restores the round-3 behaviour (a quote alone sends the baby 911
@@ -126,9 +143,11 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
     elif danger and out.tier == GREEN:
         tier = highest(tier, YELLOW)
         notes.append("Model said green but reported a danger sign; nurse to read")
-    if "safety_at_home" in needs:
-        # Red, as when a rule finds it: the check-in ends with the neutral call message
-        # instead of asking her more questions on a phone someone else may read.
+    if "safety_at_home" in needs and safety_set_aside(out):
+        notes.append(SAFETY_ASIDE_NOTE)
+    elif "safety_at_home" in needs:
+        # Red: the check-in ends with the neutral call message instead of asking her more
+        # questions on a phone someone else may read. (Neutral mode needs a rule hit or a nurse.)
         tier = RED
         actions.append("nurse_call")
     if tier == RED and not actions:
@@ -221,7 +240,7 @@ def triage_message(
     ai_needs: list[str] = []
     ai_actions: list[str] = []
     unavailable = False
-    model_abuse_evidence = False    # a confident model finding of abuse, with her words quoted
+    safety_note = None              # how the queue reason names a safety concern found only by the model
     floor_only = False
     if structured is None:
         if verdict is None:
@@ -246,12 +265,15 @@ def triage_message(
             label = _evidence_label(model_name)
             ai_evidence += [f'"{e}" {label}' for e in out.evidence]
             ai_evidence += notes
-            ai_needs = list(out.needs)
-            if "safety_at_home" in out.needs:
-                model_abuse_evidence = out.confidence >= clinical.min_model_confidence and bool(out.evidence)
-                if not model_abuse_evidence and "safety_at_home" not in rule.needs:
-                    ai_evidence.append("Model reported safety at home without a confident quote: "
-                                       "not switched to neutral mode; nurse to decide")
+            ai_needs = effective_needs(out)
+            if "safety_at_home" in out.needs and "safety_at_home" not in rule.needs:
+                # Granite alone never switches her to neutral mode: a rule hit or a nurse does.
+                if safety_set_aside(out):
+                    safety_note = SAFETY_ASIDE_NOTE
+                else:
+                    safety_note = SAFETY_MODEL_ONLY
+                    ai_evidence.append("Model reported safety at home: neutral wording for this reply only, "
+                                       "not switched to neutral mode; nurse to confirm or dismiss on the call")
             if ai_actions:
                 chosen = strictest(*ai_actions)
                 ai_evidence.append(f"Safety message chosen by {model_name}: {chosen} "
@@ -291,24 +313,29 @@ def triage_message(
             audit.record(conn, "system", "classifier_unavailable", mother["id"], "triage_results", triage_id,
                          model=model_name, error=verdict.error)
         if final != GREEN:
-            escalate(conn, mother["id"], final, _reason(action, needs, screen_evidence))
-        if "safety_at_home" in rule.needs or model_abuse_evidence:
-            # Discretion carries over to later messages, but only on real evidence: a rule hit, or
-            # a confident model finding that quotes her. A weaker finding stays red ("call with
-            # care") and the nurse decides.
+            escalate(conn, mother["id"], final, _reason(action, needs, screen_evidence, safety_note))
+        if "safety_at_home" in rule.needs:
+            # Discretion carries over to later messages only on real evidence: a rule hit (or a
+            # nurse, in the queue). A model finding stays red with neutral wording for this reply.
             switch_to_neutral(conn, mother["id"])
 
     floor_only = floor_only and rule.tier != RED and screen_tier != RED and action == "nurse_will_call"
     return TriageOutcome(final, action, needs, evidence, screen, triage_id, model_name, actions, floor_only)
 
 
-def _reason(action: str | None, needs: list[str], screen_evidence: list[str]) -> str:
+def _reason(action: str | None, needs: list[str], screen_evidence: list[str],
+            safety_note: str | None = None) -> str:
+    at_home_label = safety_note if safety_note == SAFETY_MODEL_ONLY else "Safety at home: call with care"
     labels = {"baby_emergency": "Baby emergency reported (911 message sent)",
               "crisis": "Self-harm or harm-to-baby concern (9-8-8 sent)",
               "emergency": "Danger sign reported (emergency message sent)",
-              "nurse_call": "Safety at home: call with care",
+              "nurse_call": at_home_label,
               "neutral_call": "Asked for a call"}
-    at_home = "; safety at home: call with care" if "safety_at_home" in needs and action != "nurse_call" else ""
+    at_home = ""
+    if "safety_at_home" in needs and action != "nurse_call":
+        at_home = "; " + at_home_label[0].lower() + at_home_label[1:]
+    elif safety_note == SAFETY_ASIDE_NOTE:
+        at_home = "; " + SAFETY_ASIDE_NOTE
     if action == "crisis" and "psychosis" in needs:
         label = ("Possible postpartum psychosis (9-8-8 sent)" if not {"self_harm", "harm_baby"} & set(needs)
                  else "Self-harm or harm-to-baby concern; possible postpartum psychosis (9-8-8 sent)")
