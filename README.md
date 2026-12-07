@@ -75,16 +75,31 @@ The Lucía and Camille stories can only be caught by the AI: tests make sure no 
 
 ## Results (synthetic test sets)
 
-**How the rows were written.** Every test reply is synthetic. Elyshia's dev set has 347 rows: 250 drafted with AI and not checked, 94 drafted with AI and checked by a native speaker (all English), and 3 written by a native speaker. Our own 103 rows (26 enrolment-language seed rows written alongside the phrase lists, 44 audit probes, and 33 Punjabi, Arabic and Urdu rows) are not evidence. No label has been clinically validated. Label changes are logged in [docs/evidence/label_changes.md](docs/evidence/label_changes.md).
+**Headline: the sealed holdout.** Elyshia's holdout set has 100 replies, 25 in each language: 60 labelled red, 20 yellow and 20 green. All 100 were drafted with AI in a session that never saw Cura's rules, prompt, code or dev set, and none has been checked by a native speaker yet. The file's SHA-256 was committed before the file entered the repository ([holdout_sha256.txt](docs/evidence/holdout_sha256.txt)), the code was frozen at the `round5-holdout` tag, and the set was scored once, totals only, on Dec 6, 2026, with Granite granite4.1:8b ([evidence](docs/evidence/catch_rate_2026-12-06_granite4.1-8b_sealed_replies_holdout.txt)). Nothing was tuned on it.
 
-**Sealed holdout:** pending. Elyshia's holdout set is scored once, totals only, by language, with the code frozen at the `round5-holdout` tag.
+| | Red reaching red | Right message, red rows | Right message, all rows | Under-triaged | Over-triaged |
+|---|---|---|---|---|---|
+| Rules alone | 23 / 60 | 22 / 60 | 42 / 100 | 56 | 1 |
+| Rules + Granite | 55 / 60 | 44 / 60 | 71 / 100 | 8 | 10 |
+
+| Language | Rows | Red reaching red | Right message, all rows | Rules alone: red reaching red |
+|---|---|---|---|---|
+| English | 25 | 13 / 15 | 16 / 25 | 7 / 15 |
+| French | 25 | 15 / 15 | 19 / 25 | 6 / 15 |
+| Spanish | 25 | 13 / 15 | 18 / 25 | 6 / 15 |
+| Chinese | 25 | 14 / 15 | 18 / 25 | 4 / 15 |
+| All four | 100 | 55 / 60 | 71 / 100 | 23 / 60 |
+
+By writing style, red reaching red with rules + Granite: clean 37 / 40, typos 10 / 11, slang 4 / 5, mixed language 3 / 3, pinyin 1 / 1. The groups other than clean are small. The weakest spot is "your nurse will call you": none of the 8 replies labelled with it got exactly that message (5 reached red with a different message, 3 did not reach red). 6 of the 20 replies that need no action were over-triaged.
+
+**How the rows were written.** Every test reply is synthetic. Elyshia's dev set has 347 rows: 250 drafted with AI and not checked, 94 drafted with AI and checked by a native speaker (all English), and 3 written by a native speaker. Our own 103 rows (26 enrolment-language seed rows written alongside the phrase lists, 44 audit probes, and 33 Punjabi, Arabic and Urdu rows) are not evidence. No label has been clinically validated. Label changes are logged in [docs/evidence/label_changes.md](docs/evidence/label_changes.md).
 
 **How we score.**
 - *Right message:* the strictest fixed safety message chosen for the reply equals the labelled one.
 - *Red reaching red:* a reply labelled red gets tier red.
 - For red rows we also report *received the expected message*: the right message on the red rows alone.
 
-**Elyshia's rows** (347, of which 211 red). Round 3 was the first time her set was run (independent); later rounds are tuned, because the changes were made while looking at these rows. Round 3 used the labels before the four corrections in [label_changes.md](docs/evidence/label_changes.md).
+**Elyshia's dev set** (347 rows, of which 211 red). Round 3 was the first time her set was run (independent); later rounds are tuned, because the changes were made while looking at these rows. Round 3 used the labels before the four corrections in [label_changes.md](docs/evidence/label_changes.md).
 
 | | Red reaching red | Right message, red rows | Right message, all rows |
 |---|---|---|---|
@@ -113,6 +128,8 @@ The Lucía and Camille stories can only be caught by the AI: tests make sure no 
 13 red replies still don't reach red, and 30 rows are over-triaged. One Granite run of the 450 dev rows took about 2 hours on our laptop on battery power.
 
 ## Run it
+
+Needs Python 3.10 or newer (macOS's built-in Python 3.9 can't run it).
 
 ```bash
 python -m pip install -r requirements.txt
