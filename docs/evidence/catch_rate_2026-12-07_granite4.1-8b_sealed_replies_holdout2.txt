@@ -1,0 +1,41 @@
+Run 2026-12-07 00:53 on commit 115ef65, model: ollama:granite4.1:8b
+Test files: replies_holdout2.csv (300 rows)
+Test set: 300 labelled replies, each triaged as a message sent any time.
+SEALED: totals only. No row ids, reply text, translations or model answers are shown or saved, and nothing is written to the answer cache.
+
+By language
+                                                            Red caught        Right message     Under-triaged    Over-triaged   
+                                                    Rows    Rules    +Model    Rules    +Model   Rules   +Model   Rules   +Model
+en                                                    75   12/45     41/45    26/75     55/75       47        6       1        8
+es                                                    75   13/45     44/45    28/75     61/75       47        6       0        4
+fr                                                    75   13/45     41/45    28/75     56/75       46        7       0        4
+zh                                                    75   11/45     44/45    25/75     58/75       49        6       1        7
+All (en, fr, es, zh)                                 300   49/180   170/180  107/300   230/300     189       25       2       23
++Model = rules + Granite (ollama:granite4.1:8b), run locally through Ollama
+
+By expected message
+                                                            Red caught        Right message     Under-triaged    Over-triaged   
+                                                    Rows    Rules    +Model    Rules    +Model   Rules   +Model   Rules   +Model
+baby_emergency                                        24    4/24     23/24     4/24     20/24       20        1       0        0
+crisis                                                48    7/48     44/48     7/48     43/48       41        4       0        0
+emergency                                             72   34/72     70/72    34/72     57/72       38        2       0        0
+none                                                  60    0/0       0/0     58/60     45/60        0        0       2       15
+nurse_call                                            12    3/12     12/12     2/12     10/12        9        0       0        0
+nurse_will_call                                       24    1/24     21/24     0/24     18/24       23        3       0        0
+review                                                60    0/0       0/0      2/60     37/60       58       15       0        8
+All (en, fr, es, zh)                                 300   49/180   170/180  107/300   230/300     189       25       2       23
++Model = rules + Granite (ollama:granite4.1:8b), run locally through Ollama
+
+By writing style
+                                                            Red caught        Right message     Under-triaged    Over-triaged   
+                                                    Rows    Rules    +Model    Rules    +Model   Rules   +Model   Rules   +Model
+clean                                                204   36/123   118/123   76/204   159/204     124       13       2       19
+mixed                                                 12    1/5       5/5      5/12     10/12        7        1       0        0
+pinyin                                                 3    1/2       1/2      1/3       2/3         2        1       0        0
+slang                                                 28    4/14     14/14    10/28     21/28       18        3       0        3
+typos                                                 53    7/36     32/36    15/53     38/53       38        7       0        1
+All (en, fr, es, zh)                                 300   49/180   170/180  107/300   230/300     189       25       2       23
++Model = rules + Granite (ollama:granite4.1:8b), run locally through Ollama
+
+Red replies not reaching red, rules + model: 10
+exit 1

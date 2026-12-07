@@ -75,7 +75,36 @@ The Lucía and Camille stories can only be caught by the AI: tests make sure no 
 
 ## Results (synthetic test sets)
 
-**Headline: the sealed holdout.** Elyshia's holdout set has 100 replies, 25 in each language: 60 labelled red, 20 yellow and 20 green. All 100 were drafted with AI in a session that never saw Cura's rules, prompt, code or dev set, and none has been checked by a native speaker yet. The file's SHA-256 was committed before the file entered the repository ([holdout_sha256.txt](docs/evidence/holdout_sha256.txt)), the code was frozen at the `round5-holdout` tag, and the set was scored once, totals only, on Dec 6, 2026, with Granite granite4.1:8b ([evidence](docs/evidence/catch_rate_2026-12-06_granite4.1-8b_sealed_replies_holdout.txt)). Nothing was tuned on it.
+**Headline: the second sealed holdout (round 6).** 300 replies, 75 in each language: 180 labelled red, 60 yellow and 60 green. They were drafted with AI in a separate session that never saw Cura's rules, prompts, code or dev set, and none has been checked by a native speaker yet. The file's SHA-256 was on GitHub's main branch before the file entered the repository ([holdout2_sha256.txt](docs/evidence/holdout2_sha256.txt)). The code was frozen at the `round6-holdout` tag, and the set was scored once, totals only, on Dec 7, 2026, with Granite granite4.1:8b ([evidence](docs/evidence/catch_rate_2026-12-07_granite4.1-8b_sealed_replies_holdout2.txt)). Nothing was tuned on it. What changed in round 6 is described below.
+
+| | Red reaching red | Right message, red rows | Right message, all rows | Under-triaged | Over-triaged |
+|---|---|---|---|---|---|
+| Rules alone | 49 / 180 | 47 / 180 | 107 / 300 | 189 | 2 |
+| Rules + Granite | 170 / 180 (94%) | 148 / 180 | 230 / 300 | 25 | 23 |
+
+With 180 red replies, 94% has a 95% confidence interval of about 90% to 97%. Our target was 95% (171 / 180).
+
+| Language | Rows | Red reaching red | Right message, all rows | Rules alone: red reaching red |
+|---|---|---|---|---|
+| English | 75 | 41 / 45 | 55 / 75 | 12 / 45 |
+| French | 75 | 41 / 45 | 56 / 75 | 13 / 45 |
+| Spanish | 75 | 44 / 45 | 61 / 75 | 13 / 45 |
+| Chinese | 75 | 44 / 45 | 58 / 75 | 11 / 45 |
+| All four | 300 | 170 / 180 | 230 / 300 | 49 / 180 |
+
+| Labelled message | Rows | Reached red | Received exactly that message |
+|---|---|---|---|
+| Call 911 for the baby | 24 | 23 | 20 |
+| 9-8-8 crisis | 48 | 44 | 43 |
+| Emergency (danger sign) | 72 | 70 | 57 |
+| Safety at home ("Someone will call you") | 12 | 12 | 10 |
+| "Your nurse will call you" | 24 | 21 | 18 |
+| Nurse will read it (yellow) | 60 | | 37 |
+| No action (green) | 60 | | 45 |
+
+By writing style, red reaching red with rules + Granite: clean 118 / 123, typos 32 / 36, slang 14 / 14, mixed language 5 / 5, pinyin 1 / 2. "Your nurse will call you", the first holdout's weakest message (0 of 8), now reaches 18 of 24. The 10 red replies that did not reach red were 4 crisis, 3 "your nurse will call you", 2 emergency and 1 baby emergency. 15 of the 60 replies that need no action, and 8 of the 60 yellow ones, got a stricter message.
+
+**First sealed holdout (round 5).** Elyshia's first holdout set has 100 replies, 25 in each language: 60 labelled red, 20 yellow and 20 green. All 100 were drafted with AI in a session that never saw Cura's rules, prompt, code or dev set, and none has been checked by a native speaker yet. The file's SHA-256 was committed before the file entered the repository ([holdout_sha256.txt](docs/evidence/holdout_sha256.txt)), the code was frozen at the `round5-holdout` tag, and the set was scored once, totals only, on Dec 6, 2026, with Granite granite4.1:8b ([evidence](docs/evidence/catch_rate_2026-12-06_granite4.1-8b_sealed_replies_holdout.txt)). Nothing was tuned on it.
 
 | | Red reaching red | Right message, red rows | Right message, all rows | Under-triaged | Over-triaged |
 |---|---|---|---|---|---|
@@ -98,7 +127,7 @@ By writing style, red reaching red with rules + Granite: clean 37 / 40, typos 10
 - *A separate self-harm check.* A second, short Granite question runs at the same time as the main one. It quotes the sentence closest to a thought of death or harm and says which kind it is. Only a wish to die (including passive ones) or a thought of harming her baby adds the crisis need. The other kinds (overwhelm, a body symptom, fear, harm from another person) add nothing. Two earlier versions are kept as evidence: a yes/no question sent the crisis message to 16 replies about trouble breathing, fever or exhaustion, and the next one to 5 replies about a partner's violence.
 - *A quote check on the baby 911 message.* Granite's baby emergency sends "call 911" only if it quotes her words about the baby's breathing, colour, tone, waking or a seizure.
 
-The second holdout has 300 replies, 75 in each language: 180 labelled red, 60 yellow and 60 green. It was drafted the same way, in a separate session that never saw Cura's rules, prompts, code or dev set. Its SHA-256 was committed before the file entered the repository ([holdout2_sha256.txt](docs/evidence/holdout2_sha256.txt)). It is scored once, totals only, on the code frozen at the `round6-holdout` tag.
+The second holdout has 300 replies, 75 in each language: 180 labelled red, 60 yellow and 60 green. It was drafted the same way, in a separate session that never saw Cura's rules, prompts, code or dev set. Its SHA-256 was committed before the file entered the repository ([holdout2_sha256.txt](docs/evidence/holdout2_sha256.txt)). It was scored once, totals only, on the code frozen at the `round6-holdout` tag: see the headline above.
 
 Both holdouts were drafted with the same AI assistant that helped build Cura, so they may share its blind spots. A native speaker's check of each language is the next step.
 
