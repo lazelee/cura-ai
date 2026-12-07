@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from dataclasses import dataclass, field
 
@@ -26,7 +27,7 @@ from ..queue import escalate, switch_to_neutral
 from ..tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages, strictest
 from . import phq
 from .models import Classifier, ClassifierOutput, get_classifier
-from .normalize import detect_language
+from .normalize import detect_language, normalize
 from .rules import RuleResult, apply_rules, danger_sign_needs
 
 
@@ -48,6 +49,21 @@ CRISIS_NEEDS = {"self_harm", "harm_baby", "psychosis"}
 SAFETY_ASIDE_NEEDS = DANGER_SIGN_NEEDS | {"psychosis", "baby_emergency"}
 SAFETY_ASIDE_NOTE = "Granite also suggested a safety concern: ask discreetly"
 SAFETY_MODEL_ONLY = "Possible safety concern (Granite only): confirm or dismiss on the call"
+# Round 6: needs that mean "a nurse should call today", chosen on purpose rather than as a fallback.
+NURSE_TODAY_NEEDS = {"baby_unwell", "needs_nurse_today"}
+# Round 6: the baby 911 message needs a quote that describes the baby's breathing, colour, tone or
+# waking. Granite tagged a partner's account of psychosis that mentions the baby as a baby emergency.
+# CLINICAL: words that describe a baby in immediate danger, after normalize().
+_BABY_STATE = re.compile(
+    r"breath|blue|limp|floppy|wake|waking|respond|moving|grey|gray|purple|pale|choking"
+    r"|respir|bleu|mou\b|molle|reveill|reagit|repond|bouge|inerte|violet|etouff"
+    r"|morad|azul|flacid|floj|despiert|reacciona|respond|mueve|palid|ahog"
+    r"|呼吸|发紫|发青|发蓝|紫了|软|叫不醒|醒不|没反应|不动|动不了|没动静|噎|hu ?xi|fa ?zi|jiao bu xing")
+
+
+def baby_state_quoted(evidence: list[str]) -> bool:
+    """Does any quote describe the baby's breathing, colour, tone or waking?"""
+    return any(_BABY_STATE.search(normalize(e)) for e in evidence)
 
 
 def safety_set_aside(out: ClassifierOutput) -> bool:
@@ -87,7 +103,8 @@ def red_only_from_the_danger_floor(out: ClassifierOutput) -> bool:
 
 
 def model_action(out: ClassifierOutput, min_confidence: float, *,
-                 gate_baby_911: bool = True, danger_floor: bool = True) -> tuple[str, list[str], list[str]]:
+                 gate_baby_911: bool = True, danger_floor: bool = True, nurse_today: bool = True,
+                 baby_quote_check: bool = True) -> tuple[str, list[str], list[str]]:
     """Turn validated model output into (model tier, fixed messages, evidence notes).
 
     The model chooses among fixed messages only. Each need is read on its own, so
@@ -102,7 +119,10 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
       own red, its confidence and a quote; otherwise "your nurse will call you";
     - safety at home: red, with the neutral nurse-call reply for this reply. Set aside (a note for the
       nurse only) when it comes with a danger-sign, psychosis or baby-emergency need;
+    - baby unwell, or she needs a nurse today (round 6): red, "your nurse will call you";
     - any other red: "your nurse will call you".
+    Round 6: the baby 911 message also needs a quote that describes the baby's breathing, colour,
+    tone or waking (baby_quote_check); otherwise "your nurse will call you".
 
     gate_baby_911=False restores the round-3 behaviour (a quote alone sends the baby 911
     message), and danger_floor=False the round-3 danger-sign rule (red only if the model said
@@ -126,11 +146,12 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
         elif needs & DANGER_SIGN_NEEDS:
             notes.append("Model reported a baby emergency and a danger sign for the mother: "
                          "the mother's emergency message instead of the baby's")
-        elif out.tier == RED and confident and has_quote:
+        elif out.tier == RED and confident and has_quote and (not baby_quote_check or baby_state_quoted(out.evidence)):
             actions.append("baby_emergency")
         else:
             actions.append("nurse_will_call")
-            why = ("tier " + out.tier) if out.tier != RED else ("low confidence" if not confident else "no quote")
+            why = (("tier " + out.tier) if out.tier != RED else "low confidence" if not confident
+                   else "no quote" if not has_quote else "no quote describing the baby's breathing, colour or waking")
             notes.append(f"Model reported a baby emergency ({why}); nurse to call, no 911 message on a guess")
     danger = needs & DANGER_SIGN_NEEDS
     if danger and (danger_floor or out.tier == RED):
@@ -151,9 +172,12 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
         # questions on a phone someone else may read. (Neutral mode needs a rule hit or a nurse.)
         tier = RED
         actions.append("nurse_call")
+    if nurse_today and needs & NURSE_TODAY_NEEDS:
+        tier = RED
+        actions.append("nurse_will_call")
     if tier == RED and not actions:
         actions.append("nurse_will_call")
-    return tier, actions, notes
+    return tier, actions, list(dict.fromkeys(notes))
 
 
 @dataclass

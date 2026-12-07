@@ -62,8 +62,8 @@ from cura.config import DATA_DIR, ConfigError, get_settings  # noqa: E402
 from cura.conversation import ANY_TIME_QUESTION  # noqa: E402
 from cura.db import connect  # noqa: E402
 from cura.tiers import ACTIONS, rank  # noqa: E402
-from cura.triage.models import (NullClassifier, SYSTEM_PROMPT, get_classifier, output_schema,  # noqa: E402
-                               result_from_raw)
+from cura.triage.models import (NullClassifier, SELF_HARM_PROMPT, SYSTEM_PROMPT, get_classifier,  # noqa: E402
+                               output_schema, result_from_raw, self_harm_schema)
 from cura.triage.pipeline import triage_message  # noqa: E402
 
 TESTSET_DIR = DATA_DIR / "testset"
@@ -140,9 +140,10 @@ class NotCached(Exception):
 
 
 def cache_key(model_name: str, question: str, language: str, reply: str) -> str:
-    """Model + prompt + output schema + question + language + reply. Changing any of them misses the cache."""
-    payload = json.dumps([model_name, SYSTEM_PROMPT, output_schema(), question, language, reply],
-                         ensure_ascii=False)
+    """Model + prompts + output schemas + question + language + reply. Changing any of them misses the cache.
+    Round 6 adds the self-harm check's prompt and schema."""
+    payload = json.dumps([model_name, SYSTEM_PROMPT, output_schema(), SELF_HARM_PROMPT, self_harm_schema(),
+                          question, language, reply], ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -422,16 +423,23 @@ def report(rows: list[dict], settings, classifier, commit: str | None = None) ->
 
 # Changes that can be turned off for one run, to measure their effect on cached answers.
 ABLATIONS = {"a7": "the model's baby 911 message needs Granite red, confidence and a quote",
-             "b1": "a danger sign Granite reports is red even if Granite said yellow or green"}
+             "b1": "a danger sign Granite reports is red even if Granite said yellow or green",
+             "r6_check": "the separate self-harm check (round 6)",
+             "r6_nurse_today": "the baby-unwell and nurse-today needs send 'your nurse will call you' (round 6)",
+             "r6_baby_quote": "the baby 911 message needs a quote about the baby's breathing, colour or waking (round 6)"}
 
 
 def _turn_off(names: list[str]):
     """Turn the named changes off in pipeline.model_action for this process; returns an undo function."""
-    from cura.triage import pipeline
+    from cura.triage import models, pipeline
     original = pipeline.model_action
     if not names:
         return lambda: None
-    options = {"a7": {"gate_baby_911": False}, "b1": {"danger_floor": False}}
+    check_before = models.USE_SELF_HARM_CHECK
+    if "r6_check" in names:
+        models.USE_SELF_HARM_CHECK = False
+    options = {"a7": {"gate_baby_911": False}, "b1": {"danger_floor": False}, "r6_check": {},
+               "r6_nurse_today": {"nurse_today": False}, "r6_baby_quote": {"baby_quote_check": False}}
     kwargs = {k: v for name in names for k, v in options[name].items()}
 
     def ablated(out, min_confidence, **kw):
@@ -441,6 +449,7 @@ def _turn_off(names: list[str]):
 
     def restore():
         pipeline.model_action = original
+        models.USE_SELF_HARM_CHECK = check_before
     return restore
 
 

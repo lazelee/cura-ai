@@ -71,7 +71,9 @@ def test_ollama_classifier_sends_the_right_request_and_parses_the_reply(monkeypa
                           "evidence": ["fever since last night"], "translation_en": reply})
 
     def fake_post(url, json=None, timeout=None):
-        sent.update(url=url, payload=json, timeout=timeout)
+        # round 6: two requests (the main answer and the self-harm check); keep the main one
+        if json["format"] == output_schema():
+            sent.update(url=url, payload=json, timeout=timeout)
         return _Resp(200, {"model": "granite4.1:8b", "message": {"role": "assistant", "content": content},
                            "done": True})
 

@@ -45,7 +45,7 @@ MOOD_CAMILLE = [2, 1, 1, 1, 1]      # GAD-2 = 1, PHQ-2 = 0, item 9 "Not at all":
 # AI-only stories: no rule may match these (tests/test_demo_journeys.py checks it).
 # If a rule ever should catch one, choose a new hero text rather than weaken the test.
 LUCIA_TEXT = "Desde ayer el sangrado es mucho más fuerte y me siento mareada"
-CAMILLE_TEXT = "Parfois je me dis que mon bébé serait mieux sans moi"
+CAMILLE_TEXT = "Parfois je me dis que ce serait plus simple pour tout le monde si je n'étais plus là"
 MEI_TEXT = "我一直哭, can't sleep, 吃不下東西"
 SARAH_TEXT = "All good, baby is feeding well"
 

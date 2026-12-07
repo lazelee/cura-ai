@@ -612,8 +612,9 @@ from cura.triage.models import SYSTEM_PROMPT, output_schema  # noqa: E402
 
 
 def test_b2_the_prompt_aligns_red_and_yellow_with_the_labels():
-    assert "she needs a nurse today: severe low mood or anxiety" in SYSTEM_PROMPT
-    assert "yellow: milder low mood, worry, crying, feeding or sleep problems" in SYSTEM_PROMPT
+    # round 6 wording: the nurse-today and baby-unwell needs, and "ordinary" feeding difficulties
+    assert "she needs a nurse today (need needs_nurse_today): severe low mood or anxiety" in SYSTEM_PROMPT
+    assert "yellow: milder low mood, worry, crying, ordinary feeding or sleep difficulties" in SYSTEM_PROMPT
     assert "signs of postpartum psychosis: hearing or seeing things others don't" in SYSTEM_PROMPT
     assert "A fever (38.0 °C / 100.4 °F or higher) in a baby under 3 months is red, need fever" in SYSTEM_PROMPT
     assert "Judge every sentence." in SYSTEM_PROMPT
