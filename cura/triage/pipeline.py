@@ -56,9 +56,11 @@ NURSE_TODAY_NEEDS = {"baby_unwell", "needs_nurse_today"}
 # CLINICAL: words that describe a baby in immediate danger, after normalize().
 _BABY_STATE = re.compile(
     r"breath|blue|limp|floppy|wake|waking|respond|moving|grey|gray|purple|pale|choking"
-    r"|respir|bleu|mou\b|molle|reveill|reagit|repond|bouge|inerte|violet|etouff"
-    r"|morad|azul|flacid|floj|despiert|reacciona|respond|mueve|palid|ahog"
-    r"|呼吸|发紫|发青|发蓝|紫了|软|叫不醒|醒不|没反应|不动|动不了|没动静|噎|hu ?xi|fa ?zi|jiao bu xing")
+    r"|twitch|jerk|seizure|convuls|stiff"
+    r"|respir|bleu|mou\b|molle|reveill|reagit|repond|bouge|inerte|violet|etouff|gris|secousse|raide"
+    r"|morad|azul|flacid|floj|despiert|reac?ciona|respond|mueve|palid|ahog|sacudida|tembl|tiembl|rigid"
+    r"|呼吸|喘气|没气|发紫|发青|发蓝|发灰|紫了|软|叫不醒|醒不|没反应|不动|动不了|没动静|噎"
+    r"|抽搐|抽筋|一直抽|抽动|抽风|发直|发僵|hu ?xi|fa ?zi|jiao bu xing")
 
 
 def baby_state_quoted(evidence: list[str]) -> bool:

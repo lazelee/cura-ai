@@ -99,7 +99,7 @@ def test_r6_2_nurse_today_with_a_crisis_need_keeps_the_crisis_message():
 def test_r6_3_the_check_adds_self_harm_with_her_own_words():
     reply = "Baby is great, we went to the park. Some nights I wish I could just not wake up."
     main = json.dumps({"tier": "green", "needs": [], "confidence": 0.9, "evidence": []})
-    check = json.dumps({"self_harm": True, "harm_baby": False, "quote": "I wish I could just not wake up"})
+    check = json.dumps({"quote": "I wish I could just not wake up", "kind": "wish_to_die"})
     out = result_from_raw(json.dumps({"main": main, "self_harm_check": check}), reply, "m").output
     assert out.tier == "red" and "self_harm" in out.needs and "I wish I could just not wake up" in out.evidence
 
@@ -107,10 +107,10 @@ def test_r6_3_the_check_adds_self_harm_with_her_own_words():
 def test_r6_3_the_check_needs_a_real_quote_and_never_lowers_anything():
     reply = "Everything is fine"
     main = json.dumps({"tier": "yellow", "needs": ["mood"], "confidence": 0.8, "evidence": []})
-    check = json.dumps({"self_harm": True, "harm_baby": False, "quote": "I want to die"})   # not in the reply
+    check = json.dumps({"quote": "I want to die", "kind": "wish_to_die"})   # not in the reply
     out = result_from_raw(json.dumps({"main": main, "self_harm_check": check}), reply, "m").output
     assert out.tier == "yellow" and out.needs == ["mood"]
-    no = json.dumps({"self_harm": False, "harm_baby": False, "quote": ""})
+    no = json.dumps({"quote": "", "kind": "none"})
     red = json.dumps({"tier": "red", "needs": ["bleeding"], "confidence": 0.9, "evidence": ["fine"]})
     out = result_from_raw(json.dumps({"main": red, "self_harm_check": no}), reply, "m").output
     assert out.tier == "red" and out.needs == ["bleeding"]
@@ -119,7 +119,7 @@ def test_r6_3_the_check_needs_a_real_quote_and_never_lowers_anything():
 def test_r6_3_harm_to_the_baby_from_the_check_is_harm_baby():
     reply = "sometimes I think about shaking him when he won't stop"
     main = json.dumps({"tier": "yellow", "needs": ["mood"], "confidence": 0.8, "evidence": []})
-    check = json.dumps({"self_harm": False, "harm_baby": True, "quote": "I think about shaking him"})
+    check = json.dumps({"quote": "I think about shaking him", "kind": "harm_baby"})
     out = result_from_raw(json.dumps({"main": main, "self_harm_check": check}), reply, "m").output
     assert out.tier == "red" and "harm_baby" in out.needs
 
@@ -134,11 +134,31 @@ def test_r6_3_older_cached_answers_and_a_broken_check_still_work():
     assert result_from_raw(missing, reply, "m").output.needs == ["fever"]
 
 
+@pytest.mark.parametrize("kind, quote", [
+    ("overwhelmed", "I can't do this I can't do this"),
+    ("body_symptom", "I can't breathe"),
+    ("fear", "I'm scared she'll stop breathing"),
+])
+def test_r6_3_overwhelm_symptoms_and_fear_add_nothing(kind, quote):
+    reply = f"{quote}, please call"
+    main = json.dumps({"tier": "red", "needs": ["needs_nurse_today"], "confidence": 0.9, "evidence": [quote]})
+    check = json.dumps({"quote": quote, "kind": kind})
+    out = result_from_raw(json.dumps({"main": main, "self_harm_check": check}), reply, "m").output
+    assert out.needs == ["needs_nurse_today"], kind
+
+
+def test_r6_3_a_yes_no_answer_from_the_first_version_of_the_check_adds_nothing():
+    reply = "I can't breathe"
+    main = json.dumps({"tier": "red", "needs": ["breathing_chest"], "confidence": 0.9, "evidence": [reply]})
+    old = json.dumps({"self_harm": True, "harm_baby": False, "quote": reply})
+    assert result_from_raw(json.dumps({"main": main, "self_harm_check": old}), reply, "m").output.needs == ["breathing_chest"]
+
+
 def test_r6_3_the_check_can_be_turned_off_to_measure_it(monkeypatch):
     monkeypatch.setattr(models, "USE_SELF_HARM_CHECK", False)
     reply = "I wish I could not wake up"
     main = json.dumps({"tier": "green", "needs": [], "confidence": 0.9, "evidence": []})
-    check = json.dumps({"self_harm": True, "harm_baby": False, "quote": "I wish I could not wake up"})
+    check = json.dumps({"quote": "I wish I could not wake up", "kind": "wish_to_die"})
     assert result_from_raw(json.dumps({"main": main, "self_harm_check": check}), reply, "m").output.tier == "green"
 
 
@@ -147,6 +167,11 @@ def test_r6_3_the_check_can_be_turned_off_to_measure_it(monkeypatch):
     ("il est tout mou", "baby_emergency"),
     ("la bebé no despierta", "baby_emergency"),
     ("宝宝嘴唇发紫", "baby_emergency"),
+    ("she keeps twitching and jerking", "baby_emergency"),
+    ("mi bb se puso gris y no reaciona", "baby_emergency"),
+    ("no para de temblar de un brazo, como sacudidas", "baby_emergency"),
+    ("宝宝一直抽，手脚停不下来", "baby_emergency"),
+    ("宝宝不喘气了", "baby_emergency"),
     ("says someone wants to hurt the baby", "nurse_will_call"),
     ("说有人要害宝宝", "nurse_will_call"),
 ])
