@@ -1,0 +1,61 @@
+{
+  "version": "0.1",
+  "notes": [
+    "Extra versions of a reply that the rules also read, so common typos and texting forms are not missed. The original text is always read first; a variant can only add a phrase the original did not contain, and never changes how a phrase in the original was read (a negation in the original stays a negation). Tiers only go up.",
+    "Layer 1 (code): runs of 3 or more of the same letter become 2, and also 1 ('bleeeding' -> 'bleeding', 'pleeease' -> 'please'). Letters only, never digits.",
+    "Layer 2 (this file, 'tokens' and 'phrases'): per-language token maps, applied to whole words of the normalized text (lower case, accents folded), each language as its own variant. 'phrases' are regular expressions replaced after the tokens. Only general, well-known texting forms and misspellings: nothing is copied from a test row.",
+    "Layer 3 (this file, 'fuzzy'): a single word of the reply that is one edit (an inserted, deleted, changed or swapped letter) away from a long danger keyword (7 letters or more) is read as that keyword. Never for short words, phrases, negation cues or Chinese. 'not_typos' lists real words one edit away from a keyword, which are never corrected.",
+    "Pinyin (Mandarin typed in Latin letters) is handled by a few literal patterns in emergency_phrases.json (baby_emergency and self_harm, language 'pinyin'), for the highest-risk Chinese phrases only: pinyin without tones is ambiguous."
+  ],
+  "tokens": {
+    "en": {
+      "fevr": "fever", "fevor": "fever", "feaver": "fever", "fevar": "fever",
+      "bleding": "bleeding", "bleedin": "bleeding", "bledding": "bleeding",
+      "pian": "pain",
+      "brething": "breathing", "breathin": "breathing",
+      "kil": "kill", "myslef": "myself", "myelf": "myself",
+      "cant": "can't", "wont": "won't",
+      "u": "you", "ur": "your", "rn": "right now",
+      "bby": "baby", "bb": "baby",
+      "pls": "please", "plz": "please",
+      "wanna": "want to"
+    },
+    "fr": {
+      "jveux": "je veux", "jvx": "je veux",
+      "chui": "je suis", "chuis": "je suis", "jsuis": "je suis",
+      "pu": "plus",
+      "bb": "bebe",
+      "tse": "tu sais",
+      "mourrir": "mourir",
+      "saignment": "saignement", "sagne": "saigne"
+    },
+    "es": {
+      "kiero": "quiero", "qiero": "quiero",
+      "toy": "estoy",
+      "q": "que", "k": "que", "ke": "que",
+      "pa": "para",
+      "xq": "porque", "pq": "porque", "porq": "porque",
+      "matarm": "matarme",
+      "sangr": "sangre", "sangreo": "sangre",
+      "bb": "bebe"
+    }
+  },
+  "phrases": {
+    "en": {
+      "\\bwant to dye\\b(?! (?:my|her|his|the|it|them|a|some|clothes|hair|shirt|eggs)\\b)": "want to die"
+    }
+  },
+  "fuzzy": {
+    "min_length": 7,
+    "keywords": {
+      "en": ["bleeding", "breathing", "breathe", "seizure", "swollen", "unconscious", "convulsion", "fainted",
+             "suicide", "suicidal", "headache", "incision", "stitches"],
+      "fr": ["saignement", "respirer", "respire", "convulsion", "evanouie", "evanoui", "suicider", "poitrine",
+             "hemorragie"],
+      "es": ["respirar", "sangrado", "sangrando", "convulsion", "desmaye", "suicidarme", "hinchada", "hinchado",
+             "hemorragia"]
+    },
+    "not_typos": ["breeding", "blending", "bleeping", "breaching", "wreathing", "painted", "tainted", "stollen",
+                  "snitches", "sweeten", "fainter", "respira", "respiro", "respires"]
+  }
+}

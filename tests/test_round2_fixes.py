@@ -279,8 +279,9 @@ def test_f4_a_yellow_review_model_still_confirms_but_a_safety_action_never_does(
     mid = scenarios.SARAH
     _send(demo, mid, "please stop texting me", classifier=Fake("yellow", ["other"], 0.6))
     assert _keys(demo, mid)[-1] == "stop_confirm"
+    # Round 5 (item 5): Granite's safety_at_home alone on a stop request no longer blocks the STOP text.
     other = scenarios.LUCIA
-    _send(demo, other, "please stop texting me", classifier=Fake("yellow", ["safety_at_home"], 0.9))
+    _send(demo, other, "please stop texting me", classifier=Fake("yellow", ["self_harm"], 0.9))
     assert "stop_confirm" not in _keys(demo, other)
 
 
@@ -636,7 +637,8 @@ def test_f13_docs_drift_is_fixed():
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert "within seconds" not in readme
     assert "rule-caught messages get their safety reply immediately" in readme
-    assert "Granite reads free text in about 5–15 s on a laptop" in readme
+    assert "5–15 s" not in readme                                    # round 4: the measured warm timing instead
+    assert "Granite reads free text in a measured 4.3 s to 14.7 s: the median of 10 warm" in readme
     assert "`ibm/granite4:3b` may work, but it is untested" in readme
     assert "IBM Cloud Databases" not in (root / "cura" / "schema.sql").read_text(encoding="utf-8")
     pipeline = (root / "docs" / "pipeline.md").read_text(encoding="utf-8")

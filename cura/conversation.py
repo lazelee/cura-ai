@@ -27,6 +27,7 @@ The scheduler tick sweeps 'pending' messages older than 5 minutes (steps 3-4 onl
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from datetime import timedelta
 
@@ -85,11 +86,35 @@ def _set_status(conn: sqlite3.Connection, message_id: int, status: str) -> None:
     conn.execute("UPDATE messages SET triage_status = ? WHERE id = ?", (status, message_id))
 
 
+# A temperature typed where we asked for numbers ("38.5", "101", "38°") is her own words, never the
+# numbered answers 3 and 5. CLINICAL: the ranges are body temperatures in °C and °F.
+_TEMP_DECIMAL = re.compile(r"\d{2,}[.,]\d")
+_TEMP_DEGREE = re.compile(r"[\d一二三四五六七八九十点] ?(?:[°º˚℃℉度]|deg\b|degrees?\b|degres?\b|grados?\b|celsius\b|fahrenheit\b)"
+                          r"|\d\d ?[cf](?![a-z])")
+_INTEGER = re.compile(r"(?<![\d.,])\d+(?![\d]|[.,]\d)")
+
+
+def _looks_like_temperature(body: str) -> bool:
+    """A decimal with 2 or more digits before it, a degree marker, or a whole number of 35-42 or 95-108
+    with a digit outside 1-6 ("38", "101"; not "36" or "14", which are numbered answers)."""
+    text = normalize(body)
+    if _TEMP_DECIMAL.search(text) or _TEMP_DEGREE.search(text):
+        return True
+    for m in _INTEGER.finditer(text):
+        value = int(m.group(0))
+        if (35 <= value <= 42 or 95 <= value <= 108) and set(m.group(0)) - set("123456"):
+            return True
+    return False
+
+
 def _parse(step: str | None, body: str) -> tuple[Structured | None, bool]:
     """Returns (structured answer or None, looked_like_a_number)."""
-    looks_numeric = parse_numbers(body, range(0, 100)) is not None
+    temperature = _looks_like_temperature(body)
+    looks_numeric = not temperature and parse_numbers(body, range(0, 100)) is not None
     if step is None:
         return None, False
+    if step == "danger_signs" and temperature:
+        return None, False   # read by the rules and the model as her own words
     if step == "danger_signs":
         if _whole(body) in _DANGER_NONE_WORDS:
             return Structured(danger_codes=[]), True
@@ -187,14 +212,42 @@ def _send_safety(conn, mother, outcome: TriageOutcome, checkin_id: int | None, m
                      message_id, kind=key, template=template)
 
 
+def _nurse_followup(conn, mother, outcome: TriageOutcome, checkin_id: int | None, message_id: int | None) -> None:
+    """After a rule-caught neutral safety message, once the model has answered (or failed):
+    "Thank you for telling us. Your nurse will contact you."
+
+    The neutral text went out before the model ran, in case it found abuse, so it leaves out
+    "nurse". Not sent if abuse was found (the reply closes with the neutral call message), if she
+    is in neutral mode, or if the full crisis text, which already says it, went out for this reply.
+    """
+    if message_id is None:
+        return
+    sent = [json.loads(r["details"]) for r in conn.execute(
+        "SELECT details FROM audit_log WHERE action = 'safety_reply_sent' AND ref_table = 'messages' AND ref_id = ?",
+        (str(message_id),)).fetchall()]
+    if not any(d.get("template", "").endswith("_neutral") for d in sent):
+        return
+    if any(d.get("template") == "crisis" for d in sent):
+        return
+    if conn.execute("SELECT 1 FROM audit_log WHERE action = 'nurse_followup_sent' AND ref_table = 'messages' "
+                    "AND ref_id = ?", (str(message_id),)).fetchone():
+        return   # already sent, before a crash
+    current = conn.execute("SELECT * FROM mothers WHERE id = ?", (mother["id"],)).fetchone()
+    if current["safe_to_text"] == "neutral" or _discreet(set(outcome.actions) | {outcome.safety_action}, outcome.needs):
+        return
+    gateway.send_template(conn, current, "nurse_followup", checkin_id)
+    audit.record(conn, "system", "nurse_followup_sent", mother["id"], "messages", message_id)
+
+
 def _send_rules_first(conn, mother, message_id: int, body: str, checkin_id: int | None) -> None:
     """Rule-caught emergencies and crises go out at once, before the (slow) model runs.
 
     Always the neutral variant: the model may yet find abuse in the same message, and the
     neutral text keeps every 911, 9-8-8 and 811 instruction while leaving out "nurse" and
-    "baby". The same message is not sent again after the model answers; if the model finds
-    abuse, the reply closes with the neutral call message. If the model adds a stricter or
-    extra message, that one is sent afterwards.
+    "baby". The same message is not sent again after the model answers. If the model finds
+    abuse, the reply closes with the neutral call message; otherwise "Your nurse will contact
+    you" follows (_nurse_followup). If the model adds a stricter or extra message, that one is
+    sent afterwards.
     """
     rule = apply_rules(body)
     keys = immediate_messages(rule.actions)
@@ -284,6 +337,7 @@ def _triage_step(conn, mother, message_id: int, body: str, checkin, step, struct
             _fyi_if_green(conn, mother, outcome)
         if outcome.safety_action in IMMEDIATE:
             _send_safety(conn, mother, outcome, checkin["id"] if checkin else None, message_id)
+        _nurse_followup(conn, mother, outcome, checkin["id"] if checkin else None, message_id)
         _set_status(conn, message_id, "done")
     return outcome, checkin
 
@@ -329,7 +383,12 @@ def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageO
             return
         if structured is None and step != "open_question":
             # She wrote in her own words where we asked for a number.
-            if outcome.final_tier == RED:
+            if outcome.final_tier == RED and step == "danger_signs" and outcome.danger_floor_only:
+                # The model heard a danger sign but did not call it red: her nurse will call, and the
+                # numbered list is asked again. A number then sends the full emergency message.
+                gateway.send_template(conn, mother, "nurse_will_call", current["id"])
+                send_step(conn, mother, current)
+            elif outcome.final_tier == RED:
                 _finish(conn, mother, current, ended_early=True)
             else:
                 send_step(conn, mother, current, prefix_key="reprompt_after_text")
@@ -364,6 +423,7 @@ def handle_inbound(conn: sqlite3.Connection, mother: sqlite3.Row, message_id: in
             _fyi_if_green(conn, mother, outcome)
             if outcome.safety_action in IMMEDIATE:
                 _send_safety(conn, mother, outcome, None, message_id)
+            _nurse_followup(conn, mother, outcome, None, message_id)
             _set_status(conn, message_id, "done")
         return outcome
 
@@ -452,6 +512,7 @@ def recover_pending(conn: sqlite3.Connection, message: sqlite3.Row, classifier=N
             _fyi_if_green(conn, mother, outcome)
         if outcome.safety_action in IMMEDIATE:
             _send_safety(conn, mother, outcome, checkin_id, message["id"])
+        _nurse_followup(conn, mother, outcome, checkin_id, message["id"])
         _set_status(conn, message["id"], "done")
         audit.record(conn, "system", "triage_recovered", mother["id"], "messages", message["id"],
                      final_tier=outcome.final_tier, safety_action=outcome.safety_action)

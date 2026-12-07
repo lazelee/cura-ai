@@ -114,7 +114,8 @@ def test_g4_no_abuse_means_nothing_further_for_that_action(demo, text, first):
     mid = _at_danger_signs(demo)
     before = len(_keys(demo, mid))
     _send(demo, mid, text, classifier=Fake("green"))
-    assert _out_since(demo, mid, before) == [first]
+    # The same action is not sent again; round 4 (A2) adds "your nurse will contact you".
+    assert _out_since(demo, mid, before) == [first, "nurse_followup"]
 
 
 def test_g4_the_neutral_texts_keep_the_911_and_988_instructions():

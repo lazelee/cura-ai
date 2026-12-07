@@ -23,9 +23,20 @@ Setups:
 Every run also writes its output to docs/evidence/catch_rate_<date>_<model>.txt (_2, _3 ... for
 later runs the same day, so no earlier record is overwritten).
 
+Granite's answers are cached: each raw JSON answer is saved in docs/evidence/cache/granite_answers.jsonl,
+keyed by a SHA-256 of the model name, SYSTEM_PROMPT, the output schema, the question, the language and
+the reply. A change to the prompt or the schema therefore misses the cache. --rescore re-applies the
+current code (validation, evidence checks, model_action, the pipeline) to the cached answers without
+calling Ollama; it stops with an error if any row has no cached answer.
+
+--sealed is for the holdout set: it prints and saves totals only (per language and per expected
+message), never row ids, reply text, translations or Granite's answers, and writes nothing to the cache.
+
 Usage:
     python scripts/catch_rate.py                        # CURA_AI_MODE from .env (offline by default)
     CURA_AI_MODE=ollama python scripts/catch_rate.py    # with Granite running locally through Ollama
+    python scripts/catch_rate.py --rescore              # the cached Granite answers, scored by the current code
+    python scripts/catch_rate.py --only data/testset/replies_holdout.csv --sealed
 """
 
 from __future__ import annotations
@@ -33,7 +44,9 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
+import hashlib
 import io
+import json
 import re
 import subprocess
 import sys
@@ -49,13 +62,22 @@ from cura.config import DATA_DIR, ConfigError, get_settings  # noqa: E402
 from cura.conversation import ANY_TIME_QUESTION  # noqa: E402
 from cura.db import connect  # noqa: E402
 from cura.tiers import ACTIONS, rank  # noqa: E402
-from cura.triage.models import NullClassifier, get_classifier  # noqa: E402
+from cura.triage.models import (NullClassifier, SYSTEM_PROMPT, get_classifier, output_schema,  # noqa: E402
+                               result_from_raw)
 from cura.triage.pipeline import triage_message  # noqa: E402
 
 TESTSET_DIR = DATA_DIR / "testset"
 TESTSET = TESTSET_DIR / "replies_labelled.csv"
 EVIDENCE_DIR = ROOT / "docs" / "evidence"
+CACHE_FILE = "granite_answers.jsonl"   # in <evidence dir>/cache/
 COLUMNS = ["id", "language", "expected_tier", "expected_action", "category", "author", "how_written", "reply"]
+# Elyshia's holdout adds a writing-style column before the reply (clean, typos, slang, pinyin, mixed).
+COLUMNS_WITH_STYLE = COLUMNS[:-1] + ["style", "reply"]
+NO_STYLE = "(no style column)"
+# Sealed mode reports any other value as "other", so nothing unexpected from the holdout is printed.
+KNOWN_LANGUAGES = ("en", "fr", "es", "zh", "pa", "ar", "ur")
+KNOWN_STYLES = ("clean", "typos", "slang", "pinyin", "mixed")
+OTHER = "other"
 # The demo mother whose record each language's rows are sent from. Other scripts use the English record:
 # the rules read every language at once, and the language is detected from the text.
 SENDER = {"en": scenarios.SARAH, "fr": scenarios.CAMILLE, "es": scenarios.LUCIA, "zh": scenarios.MEI}
@@ -73,19 +95,29 @@ def testset_files(directory: Path = TESTSET_DIR) -> list[Path]:
     return [directory / "replies_labelled.csv"] + sorted(directory.glob("replies_labelled_*.csv"))
 
 
-def load_rows(directory: Path = TESTSET_DIR) -> list[dict]:
-    """Every labelled row, unchanged. Raises TestSetError on a wrong header, a bad label or a repeated id."""
+def load_rows(directory: Path = TESTSET_DIR, files: list[Path] | None = None) -> list[dict]:
+    """Every labelled row, unchanged. Raises TestSetError on a wrong header, a bad label or a repeated id.
+
+    `files` replaces the default set (replies_labelled.csv and replies_labelled_*.csv in `directory`)."""
     rows, problems = [], []
-    for path in testset_files(directory):
+    for path in (files if files is not None else testset_files(directory)):
         with open(path, encoding="utf-8", newline="") as f:
             reader = csv.DictReader(f)
-            if reader.fieldnames != COLUMNS:
-                problems.append(f"{path.name}: columns must be {', '.join(COLUMNS)}; found {reader.fieldnames}")
+            try:
+                if reader.fieldnames not in (COLUMNS, COLUMNS_WITH_STYLE):
+                    problems.append(f"{path.name}: columns must be {', '.join(COLUMNS)} (optionally with style "
+                                    f"before reply); found {reader.fieldnames}")
+                    continue
+                file_rows = []
+                for row in reader:
+                    row = {k: (v or "").strip() if k != "reply" else (v or "") for k, v in row.items()}
+                    row["_file"] = path.name
+                    file_rows.append(row)
+            except (csv.Error, UnicodeDecodeError) as exc:
+                # The file and the line only: never the row's text.
+                problems.append(f"{path.name}: not a readable CSV ({type(exc).__name__} at line {reader.line_num})")
                 continue
-            for row in reader:
-                row = {k: (v or "").strip() if k != "reply" else (v or "") for k, v in row.items()}
-                row["_file"] = path.name
-                rows.append(row)
+            rows.extend(file_rows)
     seen = set()
     for r in rows:
         where = f"{r['_file']} row {r['id'] or '(no id)'}"
@@ -101,6 +133,70 @@ def load_rows(directory: Path = TESTSET_DIR) -> list[dict]:
     if problems:
         raise TestSetError(problems)
     return rows
+
+
+class NotCached(Exception):
+    """--rescore needs a cached Granite answer for every row."""
+
+
+def cache_key(model_name: str, question: str, language: str, reply: str) -> str:
+    """Model + prompt + output schema + question + language + reply. Changing any of them misses the cache."""
+    payload = json.dumps([model_name, SYSTEM_PROMPT, output_schema(), question, language, reply],
+                         ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+class AnswerCache:
+    """Granite's raw answers as JSON Lines, one per key; a later line for the same key wins."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.entries: dict[str, dict] = {}
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    entry = json.loads(line)
+                    self.entries[entry["key"]] = entry
+
+    def get(self, key: str) -> dict | None:
+        return self.entries.get(key)
+
+    def put(self, key: str, model_name: str, raw: str) -> None:
+        entry = {"key": key, "model": model_name, "raw": raw}
+        self.entries[key] = entry
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.path, "a", encoding="utf-8") as f:     # appended at once: a crash keeps what was done
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    def compact(self) -> None:
+        if self.path.exists():
+            self.path.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in self.entries.values()),
+                                 encoding="utf-8")
+
+
+class CachedClassifier:
+    """Calls the model and saves each raw answer, or (rescore) answers only from the cache."""
+
+    def __init__(self, inner, cache: AnswerCache, rescore: bool = False):
+        self.inner, self.cache, self.rescore = inner, cache, rescore
+        self.model_name = inner.model_name
+        self.calls = 0
+
+    def has(self, reply: str, question: str, language: str) -> bool:
+        return self.cache.get(cache_key(self.model_name, question, language, reply)) is not None
+
+    def classify(self, reply: str, question: str, language: str):
+        key = cache_key(self.model_name, question, language, reply)
+        if self.rescore:
+            entry = self.cache.get(key)
+            if entry is None:
+                raise NotCached(key)
+            return result_from_raw(entry["raw"], reply, self.model_name)
+        self.calls += 1
+        result = self.inner.classify(reply, question, language)
+        if result.raw is not None:      # an unreachable model has no answer to keep
+            self.cache.put(key, self.model_name, result.raw)
+        return result
 
 
 @dataclass
@@ -120,6 +216,12 @@ def run(rows: list[dict], classifier) -> list[Result]:
     scenarios.setup(conn)
     mothers = {lang: conn.execute("SELECT * FROM mothers WHERE id = ?", (mid,)).fetchone()
                for lang, mid in SENDER.items()}
+    if isinstance(classifier, CachedClassifier) and classifier.rescore:
+        missing = [row["id"] for row in rows
+                   if not classifier.has(row["reply"], ANY_TIME_QUESTION, mothers.get(row["language"], mothers["en"])["language"])]
+        if missing:
+            conn.close()
+            raise NotCached(missing)
     results = []
     for row in rows:
         mother = mothers.get(row["language"], mothers["en"])
@@ -146,6 +248,14 @@ def stats(results: list[Result]) -> dict:
         elif rank(r.tier) > rank(exp_tier):
             s["over"] += 1
     return s
+
+
+def has_style(rows: list[dict]) -> bool:
+    return any("style" in r for r in rows)
+
+
+def _style(row: dict) -> str:
+    return row.get("style") or NO_STYLE
 
 
 def enrolled(r: Result) -> bool:
@@ -211,25 +321,72 @@ def _commit() -> str:
         return "unknown"
 
 
-def report(rows: list[dict], settings, classifier) -> int:
+def _model_label(settings, classifier) -> str:
+    if isinstance(classifier, CachedClassifier) and classifier.rescore:
+        return (f"rules + Granite ({classifier.model_name}): cached answers re-scored by the current code, "
+                "no Ollama call")
     if settings.ai_mode == "offline":
-        model_label = "rules + offline stand-in (not AI). No AI claim can be made from this column."
-    else:
-        model_label = f"rules + Granite ({classifier.model_name}), run locally through Ollama"
+        return "rules + offline stand-in (not AI). No AI claim can be made from this column."
+    return f"rules + Granite ({classifier.model_name}), run locally through Ollama"
+
+
+def _header(rows: list[dict], classifier, commit: str) -> None:
+    files = {}
+    for r in rows:
+        files[r["_file"]] = files.get(r["_file"], 0) + 1
+    print(f"Run {datetime.now():%Y-%m-%d %H:%M} on commit {commit}, model: {classifier.model_name}")
+    print("Test files: " + ", ".join(f"{name} ({n} rows)" for name, n in files.items()))
+
+
+def _sealed_rows(rows: list[dict]) -> list[dict]:
+    """An unexpected language or style is counted as "other", so its value is never printed."""
+    out = []
+    for r in rows:
+        r = dict(r)
+        if r["language"] not in KNOWN_LANGUAGES:
+            r["language"] = OTHER
+        if "style" in r and r["style"] not in KNOWN_STYLES:
+            r["style"] = OTHER
+        out.append(r)
+    return out
+
+
+def sealed_report(rows: list[dict], settings, classifier, commit: str) -> int:
+    """Totals only: per language and per expected message. No row ids, replies, translations or answers."""
+    rows = _sealed_rows(rows)
+    model_label = _model_label(settings, classifier)
+    base = run(rows, NullClassifier())
+    model = run(rows, classifier)
+    _header(rows, classifier, commit)
+    print(f"Test set: {len(rows)} labelled replies, each triaged as a message sent any time.")
+    print("SEALED: totals only. No row ids, reply text, translations or model answers are shown or saved, "
+          "and nothing is written to the answer cache.")
+    _table("By language", lambda r: r["language"], base, model, model_label)
+    _table("By expected message", lambda r: r["expected_action"], base, model, model_label)
+    if has_style(rows):
+        _table("By writing style", _style, base, model, model_label)
+    unavailable = sum(r.unavailable for r in model)
+    if unavailable:
+        print(f"\nThe model was unavailable for {unavailable} replies; those were held at yellow at least.")
+    missed_red = [b for b in model if b.row["expected_tier"] == "red" and b.tier != "red"]
+    print(f"\nRed replies not reaching red, rules + model: {len(missed_red)}")
+    return 0 if not missed_red else 1
+
+
+def report(rows: list[dict], settings, classifier, commit: str | None = None) -> int:
+    model_label = _model_label(settings, classifier)
 
     base = run(rows, NullClassifier())
     model = run(rows, classifier)
 
-    files = {}
-    for r in rows:
-        files[r["_file"]] = files.get(r["_file"], 0) + 1
-    print(f"Run {datetime.now():%Y-%m-%d %H:%M} on commit {_commit()}, model: {classifier.model_name}")
-    print("Test files: " + ", ".join(f"{name} ({n} rows)" for name, n in files.items()))
+    _header(rows, classifier, commit or _commit())
     print(f"Test set: {len(rows)} labelled replies, each triaged as a message sent any time.")
     print("Rules = rules only (no model). Scored on the tier and on the fixed message she receives.")
     _table("By language", lambda r: r["language"], base, model, model_label)
     _table("By who wrote the rows", lambda r: r["author"], base, model, model_label)
     _table("By how the rows were written", lambda r: r["how_written"], base, model, model_label)
+    if has_style(rows):
+        _table("By writing style", _style, base, model, model_label)
     print("pa, ar and ur rows test the phrase lists only: they are not enrolment languages, and are not in \"All\".")
     stop_rows = stop_requests_over_triaged(model)
     if stop_rows:
@@ -257,11 +414,34 @@ def report(rows: list[dict], settings, classifier) -> int:
 
     missed_red = [b for b in model if b.row["expected_tier"] == "red" and b.tier != "red"]
     ours = [b for b in missed_red if enrolled(b)]
-    bar = "MET" if not ours else f"NOT MET ({len(ours)} red replies missed)"
-    print(f"\nZero-miss bar for red, rules + model, en, fr, es, zh: {bar}")
+    print(f"\nRed replies not reaching red, rules + model, en, fr, es, zh: {len(ours)}")
     others = len(missed_red) - len(ours)
     print(f"Red replies missed in the other languages (phrase lists only): {others}")
     return 0 if not missed_red else 1
+
+
+# Changes that can be turned off for one run, to measure their effect on cached answers.
+ABLATIONS = {"a7": "the model's baby 911 message needs Granite red, confidence and a quote",
+             "b1": "a danger sign Granite reports is red even if Granite said yellow or green"}
+
+
+def _turn_off(names: list[str]):
+    """Turn the named changes off in pipeline.model_action for this process; returns an undo function."""
+    from cura.triage import pipeline
+    original = pipeline.model_action
+    if not names:
+        return lambda: None
+    options = {"a7": {"gate_baby_911": False}, "b1": {"danger_floor": False}}
+    kwargs = {k: v for name in names for k, v in options[name].items()}
+
+    def ablated(out, min_confidence, **kw):
+        return original(out, min_confidence, **{**kw, **kwargs})
+
+    pipeline.model_action = ablated
+
+    def restore():
+        pipeline.model_action = original
+    return restore
 
 
 def evidence_path(directory: Path, stem: str) -> Path:
@@ -290,27 +470,74 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python scripts/catch_rate.py")
     parser.add_argument("--testset-dir", type=Path, default=TESTSET_DIR)
     parser.add_argument("--evidence-dir", type=Path, default=EVIDENCE_DIR)
+    parser.add_argument("--only", type=Path, help="score just this CSV file")
+    parser.add_argument("--rescore", action="store_true",
+                        help="re-score Granite's cached answers with the current code; never calls Ollama")
+    parser.add_argument("--sealed", action="store_true",
+                        help="totals only (for the holdout set); nothing is cached")
+    parser.add_argument("--without", action="append", choices=sorted(ABLATIONS), default=[],
+                        help="measure a change by turning it off for this run only (use with --rescore)")
     args = parser.parse_args(argv or [])
+    files = [args.only] if args.only else testset_files(args.testset_dir)
+    holdout = [f.name for f in files if "holdout" in f.name.lower()]
+    if holdout and not args.sealed:
+        print(f"Refusing to score {', '.join(holdout)} without --sealed: a holdout file is scored once, totals "
+              "only. Nothing was read.", file=sys.stderr)
+        return 2
+    commit = _commit()   # the code being scored, read before the (long) run starts
     try:
         settings = get_settings()
     except ConfigError as exc:
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 2
     try:
-        rows = load_rows(args.testset_dir)
-    except TestSetError as exc:
-        print("The test set has problems; nothing was scored:", file=sys.stderr)
-        for problem in exc.args[0]:
-            print(f"  - {problem}", file=sys.stderr)
+        rows = load_rows(args.testset_dir, [args.only] if args.only else None)
+    except (TestSetError, OSError) as exc:
+        if args.sealed:
+            n = len(exc.args[0]) if isinstance(exc, TestSetError) else 1
+            print(f"The test set has {n} problem(s); nothing was scored. (Sealed: details not shown.)",
+                  file=sys.stderr)
+        else:
+            print("The test set has problems; nothing was scored:", file=sys.stderr)
+            for problem in (exc.args[0] if isinstance(exc, TestSetError) else [str(exc)]):
+                print(f"  - {problem}", file=sys.stderr)
         return 2
     classifier = get_classifier(settings)
+    restore = _turn_off(args.without)
+    cached = None
+    if args.rescore or not args.sealed:      # a sealed run is never cached
+        cached = CachedClassifier(classifier, AnswerCache(args.evidence_dir / "cache" / CACHE_FILE), args.rescore)
+        classifier = cached
 
     captured = io.StringIO()
-    with contextlib.redirect_stdout(_Tee(sys.stdout, captured)):
-        code = report(rows, settings, classifier)
-        print(f"exit {code}")
+    try:
+        with contextlib.redirect_stdout(_Tee(sys.stdout, captured)):
+            if args.without:
+                print("Turned off for this run only (measuring their effect): "
+                      + ", ".join(f"{a} ({ABLATIONS[a]})" for a in args.without))
+            if args.sealed:
+                code = sealed_report(rows, settings, classifier, commit)
+            else:
+                code = report(rows, settings, classifier, commit)
+            print(f"exit {code}")
+    except NotCached as exc:
+        missing = exc.args[0]
+        print(f"--rescore: {len(missing)} of {len(rows)} rows have no cached answer for this model, prompt and "
+              "schema. Run without --rescore first (with Ollama running).", file=sys.stderr)
+        if not args.sealed:
+            print("  " + ", ".join(missing[:20]) + (" ..." if len(missing) > 20 else ""), file=sys.stderr)
+        return 2
+    finally:
+        restore()
+    if cached is not None and not args.rescore:
+        cached.cache.compact()
     args.evidence_dir.mkdir(parents=True, exist_ok=True)
-    path = evidence_path(args.evidence_dir, f"catch_rate_{datetime.now():%Y-%m-%d}_{_model_tag(settings, classifier)}")
+    stem = f"catch_rate_{datetime.now():%Y-%m-%d}_{_model_tag(settings, classifier)}"
+    stem += "_rescore" if args.rescore else ""
+    stem += "".join(f"_without-{a}" for a in args.without)
+    stem += "_sealed" if args.sealed else ""
+    stem += f"_{args.only.stem}" if args.only else ""
+    path = evidence_path(args.evidence_dir, stem)
     path.write_text(captured.getvalue(), encoding="utf-8")
     print(f"Saved to {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}")
     return code

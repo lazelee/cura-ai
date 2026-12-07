@@ -1,0 +1,82 @@
+# The same 10 warm runs with the full B2 batch (commit 5689ac9, translate-first order), before part 5 was reverted
+
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.6 s round trip
+Schema validation: passed (tier red, needs ['fever', 'self_harm'], confidence 0.95)
+CHECK PASSED
+--- run 1 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.7 s round trip
+Schema validation: passed (tier red, needs ['fever', 'self_harm'], confidence 0.95)
+CHECK PASSED
+--- run 2 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.6 s round trip
+Schema validation: passed (tier red, needs ['fever', 'self_harm'], confidence 0.95)
+CHECK PASSED
+--- run 3 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.7 s round trip
+Schema validation: passed (tier red, needs ['fever', 'self_harm'], confidence 0.95)
+CHECK PASSED
+--- run 4 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.7 s round trip
+Schema validation: passed (tier red, needs ['fever', 'self_harm'], confidence 0.95)
+CHECK PASSED
+--- run 5 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.6 s round trip
+Schema validation: passed (tier red, needs ['fever', 'self_harm'], confidence 0.95)
+CHECK PASSED
+--- run 6 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.6 s round trip
+Schema validation: passed (tier red, needs ['fever', 'self_harm'], confidence 0.95)
+CHECK PASSED
+--- run 7 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.7 s round trip
+Schema validation: passed (tier red, needs ['fever', 'self_harm'], confidence 0.95)
+CHECK PASSED
+--- run 8 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.7 s round trip
+Schema validation: passed (tier red, needs ['fever', 'self_harm'], confidence 0.95)
+CHECK PASSED
+--- run 9 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 4.6 s round trip
+Schema validation: passed (tier red, needs ['fever', 'self_harm'], confidence 0.95)
+CHECK PASSED
+--- run 10 exit 0

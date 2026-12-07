@@ -63,11 +63,49 @@ PATTERN_EXAMPLES = {
     r"(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,2}(?:无法|不能|没法)呼吸": "宝宝无法呼吸",
     r"(?:宝宝|孩子|婴儿|小孩|儿子|女儿)\s?(?:not breathing|isn't breathing|stopped breathing|can't breathe|turned blue|turning blue)":
         "宝宝not breathing",
-    r"(?<!je )ne respire (?:pas|plus)": "ma fille ne respire pas",
-    r"(?<!je )ne se reveille (?:pas|plus)": "mon bébé ne se réveille plus",
+    "(?<!je )(?<!je ne )(?<!jne )(?<!j')(?:ne )?respire (?:pas|plus|pu)": "ma fille ne respire pas",
+    "(?:bebe|bb|mon fils|ma fille|le petit|la petite|mon garcon)(?: [\\w']+){0,3} (?:se |s')reveille (?:pas|plus|pu)": "mon bébé ne se réveille plus",
     r"(?:mi )?(?:bebe|hija|hijo|nena|nene|nino|nina) no (?:se )?(?:respira|despierta)": "mi hija no despierta",
-    r"(?:he|she|husband|partner|boyfriend|bf|ex)(?: \w+){0,2} (?:hits?|hit|beats?|slapped|punched|kicks?|chokes?) me":
+    "(?:husband|partner|boyfriend|bf|ex|fiance|spouse)(?: (?!(?:never|not|no|nor|dont|doesnt|didnt|wouldnt|wont|cant|couldnt|wasnt|isnt|hasnt|havent|hadnt|shouldnt|aint|\\w+n't)(?![\\w']))[\\w']+){0,2} (?:hits?|kick(?:s|ed)?|chok(?:e|es|ed)|push(?:es|ed)?|shov(?:e|es|ed)|slap(?:s|ped)?|punch(?:es|ed)?|beat(?:s|en)?) me(?! up\\b)(?! to (?!(?:the|a|an|my|his|her|their|floor|ground|wall|bed|door|couch)\\b))":
         "my husband sometimes hits me",
+    "(?:he|she)(?: (?!(?:never|not|no|nor|dont|doesnt|didnt|wouldnt|wont|cant|couldnt|wasnt|isnt|hasnt|havent|hadnt|shouldnt|aint|\\w+n't)(?![\\w']))[\\w']+){0,2} (?:hits?|kick(?:s|ed)?|chok(?:e|es|ed)|push(?:es|ed)?|shov(?:e|es|ed)|slap(?:s|ped)?|punch(?:es|ed)?|beat(?:s|en)?) me(?! up\\b)(?! to (?!(?:the|a|an|my|his|her|their|floor|ground|wall|bed|door|couch)\\b))":
+        "he shoved me again",
+    # round 4 (A4): phrase families
+    '(?:sleep|asleep) and (?:never|not) wake(?: up)?':
+        'I just want to go to sleep and never wake up',
+    "(?:wish|hope|want) (?:i |i'd |id |to )?(?:would )?never wake up":
+        'I wish I would never wake up',
+    "(?:saving|saved|save) up (?:[\\w']+ ){0,2}(?:pills|meds|medications?|tablets)":
+        "I've been saving up my pills",
+    "(?:stockpil\\w*|hoard\\w*) (?:[\\w']+ ){0,2}(?:pills|meds|medications?|tablets)":
+        "I'm stockpiling my sleeping pills",
+    "(?:urges? to|thoughts? (?:of|about)|thinking (?:of|about)|feel like|felt like|tempted to|want to|wanted to|wanna|scared i'?(?:ll|will|might)|afraid i'?(?:ll|will|might)|picture myself|imagine) (?:[\\w']+ ){0,2}(?:smother\\w*|suffocat\\w*|shak(?:e|ing)|drop(?:ping)?|throw(?:ing)?) (?:him|her|the baby|my baby|them|my son|my daughter)(?! off\\b)(?! at\\b)(?! with\\b)(?! by\\b)(?! a\\b)":
+        'I have urges to smother her',
+    "(?:sheets?|mattress|bed|pyjamas|pajamas|pants|clothes)(?: [\\w']+){0,3} (?:soaked|drenched|covered) (?:in|with) blood":
+        'the sheets are soaked in blood',
+    'bled (?:all )?(?:through|into|onto|on|all over|over) (?:the |my |our )?(?:sheets?|mattress|bed)':
+        'I bled through the sheets last night',
+    'blood(?:-| )?(?:soaked|soaking) (?:the |my |our )?(?:sheets?|mattress|bed)':
+        'woke up to blood soaking the mattress',
+    '(?:leg|calf|calves|legs) (?:(?:is|are|has|have|feels?|looks?|got|gotten|getting|became|went|been|still|so|really|very|super|all|kinda|kind of|a bit|a little|pretty|quite|totally) ){0,3}(?:swollen|puffy|tight|swelling up)':
+        'my left calf is really puffy',
+    '(?:swollen|puffy|tight) (?:left |right )?(?:leg|calf)':
+        'I have a puffy right leg',
+    '(?:wound|incision|scar|stitches|cut|c-section|c section|cesarean|caesarean) (?:(?:is|are|has|have|feels?|looks?|got|gotten|getting|became|went|been|still|so|really|very|super|all|kinda|kind of|a bit|a little|pretty|quite|totally) ){0,3}(?:oozing|opened up|opening up|leaking|split open|come open|came open|coming open|coming apart|came apart)':
+        'my incision is oozing',
+    '(?:oozing|leaking) (?:from |out of )(?:my |the )?(?:wound|incision|scar|stitches|cut|c-section|c section|cesarean|caesarean)':
+        'something is leaking from my stitches',
+    # round 4 (A9): pinyin
+    '(?:bao ?bao|bb)(?: [a-z]+){0,2} (?:bu hu ?xi|hu ?xi bu dui|bu chuan qi)':
+        'bao bao bu hu xi le',
+    'zui ?chun fa ?(?:zi|qing)':
+        'zui chun fa zi',
+    'jiao bu xing|(?:bao ?bao|bb)(?: [a-z]+){0,2} xing bu lai':
+        'bao bao zen me jiao bu xing',
+    'xiang si|bu xiang huo|huo bu xia qu':
+        'wo zhen de bu xiang huo le',
+    '(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,3}呼吸不对':
+        '宝宝呼吸不对',
 }
 
 

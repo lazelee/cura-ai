@@ -92,16 +92,26 @@ def test_model_crisis_and_danger_sign_send_both_emergency_first(demo):
     assert _keys(demo, mid)[-2:] == ["emergency", "crisis"]
 
 
-def test_model_green_with_a_danger_sign_need_is_at_least_yellow(demo):
+def test_model_green_with_a_danger_sign_need_is_red_nurse_will_call(demo):
+    # Round 4 (B1): a danger sign the model reports is never less than red; no 911 message on its green.
     mid = scenarios.LUCIA
     _send(demo, mid, scenarios.LUCIA_TEXT, classifier=Fake("green", ["bleeding"], 0.9, ["mareada"]))
-    assert queue.open_item(demo, mid)["tier"] == "yellow"
+    assert queue.open_item(demo, mid)["tier"] == "red"
 
 
-def test_model_safety_at_home_always_proposes_the_neutral_nurse_call():
-    out = ClassifierOutput(tier="red", needs=["bleeding", "safety_at_home"], confidence=0.5, evidence=["x"])
+def test_model_safety_at_home_proposes_the_neutral_nurse_call():
+    out = ClassifierOutput(tier="yellow", needs=["safety_at_home"], confidence=0.5, evidence=["x"])
     tier, actions, _ = model_action(out, 0.7)
     assert tier == "red" and "nurse_call" in actions
+
+
+def test_model_safety_at_home_with_a_danger_sign_is_set_aside_round5():
+    # Round 5 (item 2): Granite tagged fainting and bleeding as safety at home; with a danger-sign
+    # need it is only a note for the nurse.
+    out = ClassifierOutput(tier="red", needs=["bleeding", "safety_at_home"], confidence=0.5, evidence=["x"])
+    tier, actions, notes = model_action(out, 0.7)
+    assert tier == "red" and "nurse_call" not in actions
+    assert "Granite also suggested a safety concern: ask discreetly" in notes
 
 
 # --- High 4: quotes are compared after normalization -------------------------------------------------------
@@ -236,7 +246,8 @@ def test_an_enrolled_mother_is_found_in_other_phone_formats(demo):
     phone = scenarios.phone_of(demo, scenarios.SARAH)          # +14165550100
     local = phone[2:5] + phone[5:]
     gateway.receive(demo, f"({local[:3]}) {local[3:6]}-{local[6:]}", "I have a fever")
-    assert last_out(demo, scenarios.SARAH)["template_key"] == "emergency_neutral"  # round 3 (G4): rule-caught, sent before the model, so neutral
+    # Round 3 (G4): rule-caught, sent before the model, so neutral; round 4 (A2): then "your nurse will contact you".
+    assert [m["template_key"] for m in messages(demo, scenarios.SARAH)[-2:]] == ["emergency_neutral", "nurse_followup"]
     assert demo.execute("SELECT COUNT(*) FROM unmatched_messages").fetchone()[0] == 0
 
 

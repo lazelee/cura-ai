@@ -1,0 +1,82 @@
+# cura.demo check, warm, 10 runs, round-5 prompt (commit ba342b6), on battery power (the round-4 runs were 4.3 s median). Warm-up run discarded.
+
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 16.2 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+--- run 1 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 14.5 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+--- run 2 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 13.6 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+--- run 3 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 14.7 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+--- run 4 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 14.4 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+--- run 5 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 14.7 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+--- run 6 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 14.7 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+--- run 7 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 14.8 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+--- run 8 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 14.9 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+--- run 9 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 13.7 s round trip
+Schema validation: passed (tier red, needs ['fever'], confidence 0.95)
+CHECK PASSED
+--- run 10 exit 0

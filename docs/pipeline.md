@@ -16,7 +16,7 @@ Languages: English, French, Spanish and Mandarin Chinese (Simplified and Traditi
 | She writes words where we asked for a number | "Thank you for your message. To finish this check-in, please reply with a number from the list.", then the question again (no promise that a nurse reads it) | Her words are triaged first. A red reply ends the check-in with "your nurse will call you"; a yellow one opens a queue item, so a nurse does read it. |
 | Something is wrong | **Emergency:** "go to emergency now or call 911". **Baby not breathing:** "call 911 now, phone on speaker". **Crisis:** 9-8-8 (English and French: call or text; Spanish and Mandarin: call 911 and say your language if in danger, or call 9-8-8 for an interpreter, or 811). **Otherwise:** "your nurse will call you" or "your nurse will read your message", always with "call 811 any time, or 911 in an emergency". | A red or yellow item in the nurse queue |
 | She goes quiet | One gentle reminder after a day | After two days, a nurse is asked to call. |
-| Any time | STOP, in any of the four languages | Everything stops. Her nurse can restart it, with a logged reason (`queue.reenrol`). |
+| Any time | STOP, in any of the four languages, also with a courtesy word ("STOP please", "Stop, gracias", "ARRÊT merci", "退订，谢谢") | Everything stops. Her nurse can restart it, with a logged reason (`queue.reenrol`). |
 | Neutral mode | Only "reply 1 if OK, 2 for a call", plus neutral safety messages if needed | A yellow "Phone screen due (neutral mode)" item opens at weeks 2 and 6, and the nurse screens by phone. |
 | A text from a number not in the registry | An emergency or crisis gets the neutral safety message (English, or Chinese for Chinese script). Anything else gets "This is an automated number. If someone is in danger, call 911. For health advice, call 811.", at most once a day. | Rules only, no model. Kept in `unmatched_messages` (`python -m cura.demo unmatched`), not in the queue. |
 
@@ -40,25 +40,28 @@ The strictest applicable message wins.
 
 | Signal | Tier | Reply to her |
 |---|---|---|
-| Baby emergency phrase ("my baby isn't breathing"), or Granite reports a baby emergency and quotes her words | Red | "Call 911 now" |
-| Granite reports a baby emergency without quoting her words | Red | "Your nurse will call you" |
+| Baby emergency phrase ("my baby isn't breathing"), or Granite reports a baby emergency, says red, is confident and quotes her words | Red | "Call 911 now" |
+| Granite reports a baby emergency otherwise (tier yellow or green, low confidence, or no quote) | Red | "Your nurse will call you". Never a 911 message on a Granite yellow. |
+| Granite reports a baby emergency and a danger sign for the mother (she fainted, has a fever) | Red | The mother's emergency route below, not the baby's 911 message |
 | Crisis phrase (self-harm, harming the baby) in any phrase-list language, even if negated | Red | 9-8-8 crisis message |
 | Self-harm question answered anything but "not at all" (a number 2-4, or words such as "sometimes", "yes" or "a veces") | Red | 9-8-8 crisis message |
-| Granite reports a self-harm or harm-to-baby need | Red | 9-8-8 crisis message |
-| Danger-sign number or phrase | Red | Emergency message |
+| Granite reports a self-harm or harm-to-baby need, or signs of postpartum psychosis (hearing or seeing things, confusion, strange beliefs about the baby, not sleeping for days) | Red | 9-8-8 crisis message. Psychosis ranks with self-harm in the queue. |
+| Danger-sign number or phrase, or a temperature of 38.0 °C / 100.4 °F or more ("38.5", "101F", "三十八度五"). Not weather ("38 degrees outside", "今天38度，太热了") or a price ("38,50$"). A temperature typed at the danger-signs question is read as her words, never as numbered answers ("36.9" is not 3 and 6) | Red | Emergency message |
 | Granite says red with a danger-sign need, confident and quoting her words | Red | Emergency message |
-| Granite says green but reports a danger sign | Yellow | "Your nurse will read your message" |
+| Granite reports a danger sign otherwise (tier yellow or green, low confidence, or no quote) | Red | "Your nurse will call you". At the danger-signs question, the numbered list is asked again; a number then sends the emergency message. |
 | Granite says red otherwise | Red | "Your nurse will call you" |
-| Danger-sign phrase that is negated ("no fever", "je n'ai pas de fièvre"): the negation must govern the phrase, in the same clause | Yellow | "Your nurse will read your message" |
-| Safety at home ("he hits me"), from a phrase or from Granite | Red | "Thanks. Someone will call you." Any safety message for the same reply uses its neutral wording (9-8-8 is kept), and the queue reason adds "safety at home: call with care". From then on she is in neutral mode (audited as switched_to_neutral): every later message uses neutral wording and her check-ins become neutral ones. Only a nurse switches her back, with a reason (`queue.set_safe_to_text`); a registry re-import does not. |
+| Danger-sign phrase that is negated ("no fever", "je n'ai pas de fièvre"): the negation must govern the phrase, in the same clause. A fever that has come down ("it went away", "c'est redescendu", "退烧了") counts the same way | Yellow | "Your nurse will read your message" |
+| Safety at home ("he hits me"), from a phrase or from Granite | Red | "Thanks. Someone will call you." Any safety message for the same reply uses its neutral wording (9-8-8 is kept), and the queue reason adds "safety at home: call with care". She is switched to neutral mode only by a phrase or by a nurse. A Granite-only finding gives the neutral wording for that reply, stays red, and the queue reason says "Possible safety concern (Granite only): confirm or dismiss on the call". A Granite safety finding that comes with a danger sign, psychosis or a baby emergency is set aside: the queue reason adds "Granite also suggested a safety concern: ask discreetly". From then on she is in neutral mode (audited as switched_to_neutral): every later message uses neutral wording and her check-ins become neutral ones. Only a nurse switches her back, with a reason (`queue.set_safe_to_text`); a registry re-import does not. |
 | PHQ-2 or GAD-2 score of 3 or more (placeholder) | Red | "Your nurse will call you" at the end of the check-in |
 | PHQ-2 or GAD-2 score of exactly 2 (placeholder) | Yellow | "Your nurse will read your message" |
+| Granite says red because she needs a nurse today (severe low mood or anxiety, can't care for her baby, urgently asks for help) | Red | "Your nurse will call you" (never 9-8-8 without a self-harm, harm-to-baby or psychosis need) |
 | Mood words, or Granite says yellow | Yellow | Same |
 | Bad model output, low confidence, or Ollama unreachable | At least yellow | Same |
 
 Crisis and emergency together send both: the emergency message first, then 9-8-8.
 "Quoting her words" means a quote found in her reply after normalization, at least 3 characters long (2 for Chinese); a shorter quote doesn't count.
-A rule-caught emergency or crisis is sent before Granite reads the reply, always in its neutral wording: it keeps every 911, 9-8-8 and 811 instruction but leaves out "nurse" and "baby", because Granite may yet find abuse in the same message. If Granite finds abuse, the reply closes with "Thanks. Someone will call you."; otherwise nothing more is sent for that message. Anything stricter or extra that Granite finds is sent afterwards, and no safety message is sent twice for one reply. A numbered answer is read by code at once, so it gets the full wording.
+The phrase rules also read common typos and texting forms ("fevr", "bleeeding", "jveux mourir", "toy harta", pinyin for the highest-risk Chinese phrases), listed in `data/rules/spelling_variants.json`. A typo can only add a red finding, never change how the original words were read.
+A rule-caught emergency or crisis is sent before Granite reads the reply, always in its neutral wording: it keeps every 911, 9-8-8 and 811 instruction but leaves out "nurse" and "baby", because Granite may yet find abuse in the same message. The neutral wording keeps the interpreter line ("say your language") and 811. If Granite finds abuse, the reply closes with "Thanks. Someone will call you."; otherwise it closes with "Thank you for telling us. Your nurse will contact you." (not after a full crisis message, which already says so, and not in neutral mode). Anything stricter or extra that Granite finds is sent afterwards, and no safety message is sent twice for one reply. A numbered answer is read by code at once, so it gets the full wording.
 
 All thresholds live in `cura/config.py` (`ClinicalSettings`). They are placeholders until a clinical reviewer signs off.
 
@@ -74,7 +77,7 @@ All thresholds live in `cura/config.py` (`ClinicalSettings`). They are placehold
 | Message translations | Machine-drafted. They need professional translation and back-translation. |
 | Message loss | Unknown numbers, replies stored before a crash, late answers and messages outside a check-in are all handled and tested. |
 | Nurse dashboard | Next. The command line is used for now. |
-| Labelled test set | The seed rows were written alongside the rules, so their score is not evidence. Probe rows from the language and negation audits are added. An independently written set of about 200 replies is the real test. `scripts/catch_rate.py` reports rules alone versus rules plus model, scored on the message she receives. |
+| Labelled test sets | The seed rows were written alongside the rules, so their score is not evidence. Elyshia's independently written dev set (347 rows, mostly AI-drafted, partly native-checked, not clinically validated) was used for tuning, so its numbers are tuned. Her separate holdout set is scored once, sealed (totals only), with the code frozen first. `scripts/catch_rate.py` reports rules alone versus rules plus model, scored on the message she receives; results are in the README. |
 
 ## Open questions to settle
 

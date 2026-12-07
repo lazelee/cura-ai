@@ -49,7 +49,7 @@ def test_the_action_order_is_defined_once():
 
 
 def test_romanized_self_harm_is_crisis_from_the_model_alone(run):
-    body = "wo xiang si"
+    body = "bdi mout"     # Arabizi; pinyin "wo xiang si" is read by rules since round 4 (A9)
     assert apply_rules(body).hits == []
     out = run(body, Fake("red", ["self_harm"], evidence=[body]))
     assert out.safety_action == "crisis" and out.final_tier == "red"
@@ -86,10 +86,11 @@ def test_a_red_baby_emergency_from_the_model_is_a_baby_emergency(run):
     assert out.safety_action == "baby_emergency" and out.final_tier == "red"
 
 
-def test_a_yellow_baby_emergency_with_a_quote_is_still_a_baby_emergency(run):
+def test_a_yellow_baby_emergency_with_a_quote_is_red_nurse_will_call(run):
+    # Round 4 (A7): never a 911 message on a Granite yellow. Still red: the nurse calls.
     body = "the baby looks a bit grey and floppy"
     out = run(body, Fake("yellow", ["baby_emergency"], confidence=0.6, evidence=["grey and floppy"]))
-    assert out.safety_action == "baby_emergency" and out.final_tier == "red"
+    assert out.safety_action == "nurse_will_call" and out.final_tier == "red"
 
 
 def test_a_baby_emergency_without_a_quote_is_red_nurse_will_call(run):
@@ -138,8 +139,9 @@ def test_baby_not_breathing_gets_911_at_once_and_tops_the_queue(played):
     mid = "M005"
     phone = scenarios.phone_of(played, mid)
     gateway.receive(played, phone, "My baby is not breathing")
-    out = messages(played, mid)[-1]
+    out = messages(played, mid)[-2]
     assert out["template_key"] == "baby_emergency_neutral"  # round 3 (G4): rule-caught, sent before the model, so neutral
+    assert messages(played, mid)[-1]["template_key"] == "nurse_followup"   # round 4 (A2)
     assert out["created_at"] == messages(played, mid, "in")[-1]["created_at"]   # same minute
     top = queue.ranked(played)[0]
     assert top["mother_id"] == mid and top["tier"] == "red" and top["safety_action"] == "baby_emergency"

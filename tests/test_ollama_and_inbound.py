@@ -9,7 +9,7 @@ import requests
 from cura import audit, clock, conversation, demo as demo_cli, gateway, queue, scenarios, schedule
 from cura.config import ROOT, ConfigError, Settings
 from cura.triage import models
-from cura.triage.models import ClassifierOutput, OllamaClassifier
+from cura.triage.models import ClassifierOutput, OllamaClassifier, output_schema
 from tests.conftest import last_out, messages
 
 def _at_danger_signs(conn) -> str:
@@ -80,7 +80,7 @@ def test_ollama_classifier_sends_the_right_request_and_parses_the_reply(monkeypa
     payload = sent["payload"]
     assert sent["url"] == "http://localhost:11434/api/chat"
     assert payload["stream"] is False and payload["options"]["temperature"] == 0
-    assert payload["format"] == ClassifierOutput.model_json_schema()
+    assert payload["format"] == output_schema()
     assert payload["model"] == "granite4.1:8b" and sent["timeout"] == 60
     assert result.model_name == "ollama:granite4.1:8b"
     assert isinstance(result.output, ClassifierOutput) and result.output.tier == "red"

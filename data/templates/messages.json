@@ -125,6 +125,12 @@
       "es": "Gracias. Alguien la llamará.",
       "zh": "谢谢。会有人给您打电话。"
     },
+    "nurse_followup": {
+      "en": "Thank you for telling us. Your nurse will contact you.",
+      "fr": "Merci de nous l'avoir dit. Votre infirmière communiquera avec vous.",
+      "es": "Gracias por decírnoslo. Su enfermera se comunicará con usted.",
+      "zh": "谢谢您告诉我们。您的护士会与您联系。"
+    },
     "neutral_ok": {
       "en": "Thanks, {name}.",
       "fr": "Merci, {name}.",
@@ -139,15 +145,15 @@
     },
     "baby_emergency_neutral": {
       "en": "Call 911 now and put the phone on speaker. The 911 operator will tell you what to do.",
-      "fr": "Composez le 911 maintenant et mettez le téléphone en haut-parleur. Le répartiteur du 911 vous dira quoi faire.",
-      "es": "Llame al 911 ahora y ponga el teléfono en altavoz. La operadora del 911 le dirá qué hacer.",
-      "zh": "请立即拨打 911，并打开免提。911 接线员会告诉您该怎么做。"
+      "fr": "Composez le 911 maintenant et mettez le téléphone en haut-parleur. Le répartiteur du 911 vous dira quoi faire. Dites votre langue pour avoir un interprète.",
+      "es": "Llame al 911 ahora y ponga el teléfono en altavoz. La operadora del 911 le dirá qué hacer. Diga su idioma para tener un intérprete.",
+      "zh": "请立即拨打 911，并打开免提。911 接线员会告诉您该怎么做。请说出您的语言以获得翻译。"
     },
     "crisis_neutral": {
       "en": "You are not alone. Call or text 9-8-8 any time, day or night. If you are in danger, call 911.",
       "fr": "Vous n'êtes pas seule. Appelez ou textez le 9-8-8 à toute heure, jour et nuit. Si vous êtes en danger, composez le 911.",
-      "es": "No está sola. Si está en peligro, llame al 911 y diga su idioma. Para hablar con alguien a cualquier hora, llame al 9-8-8 y pida un intérprete.",
-      "zh": "您并不孤单。如果您有危险，请拨打 911 并说出您的语言。如需随时找人倾诉，请拨打 9-8-8 并要求翻译。"
+      "es": "No está sola. Si está en peligro, llame al 911 y diga su idioma para tener un intérprete. Para hablar con alguien a cualquier hora, llame al 9-8-8 y pida un intérprete, o llame al {health_line}.",
+      "zh": "您并不孤单。如果您有危险，请拨打 911 并说出您的语言以获得翻译。如需随时找人倾诉，请拨打 9-8-8 并要求翻译，或拨打 {health_line}。"
     },
     "stopped_neutral": {
       "en": "You will not get any more texts from us. In an emergency, call 911.",
