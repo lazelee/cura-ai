@@ -638,7 +638,7 @@ def test_f13_docs_drift_is_fixed():
     assert "within seconds" not in readme
     assert "rule-caught messages get their safety reply immediately" in readme
     assert "5–15 s" not in readme                                    # round 4: the measured warm timing instead
-    assert "Granite reads free text in a measured 4.3 s (median of 10 warm" in readme
+    assert "Granite reads free text in a measured 4.3 s to 14.7 s: the median of 10 warm" in readme
     assert "`ibm/granite4:3b` may work, but it is untested" in readme
     assert "IBM Cloud Databases" not in (root / "cura" / "schema.sql").read_text(encoding="utf-8")
     pipeline = (root / "docs" / "pipeline.md").read_text(encoding="utf-8")
