@@ -138,6 +138,7 @@ def test_r6_3_older_cached_answers_and_a_broken_check_still_work():
     ("overwhelmed", "I can't do this I can't do this"),
     ("body_symptom", "I can't breathe"),
     ("fear", "I'm scared she'll stop breathing"),
+    ("someone_else", "My husband hits me when the baby cries"),
 ])
 def test_r6_3_overwhelm_symptoms_and_fear_add_nothing(kind, quote):
     reply = f"{quote}, please call"
