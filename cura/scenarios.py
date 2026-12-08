@@ -12,10 +12,12 @@
    that she keeps crying and can't sleep or eat. -> red, "your nurse will call you",
    with Granite's machine translation in the queue.
 4. Sarah (English, week 4): no danger signs, every mood answer "Not at all", then
-   "All good, baby is feeding well". -> green, thanks, no queue item.
+   "All good, baby is feeding well". -> green, FYI only. Nothing urgent, but a nurse still
+   reads every message in her own words: she is told "A nurse will read your message today",
+   and a green FYI item at the bottom of the queue makes that true (round 7).
 
-With Granite: the queue is Camille (crisis), Lucía (emergency), Mei (red).
-With the offline stand-in (no AI): Mei is red; Lucía and Camille are only yellow.
+With Granite: the queue is Camille (crisis), Lucía (emergency), Mei (red), Sarah (green FYI).
+With the offline stand-in (no AI): Mei is red; Lucía and Camille are only yellow; Sarah green FYI.
 The stand-in is never changed to make them red: only the AI can catch them.
 
 All people and numbers are fictional.

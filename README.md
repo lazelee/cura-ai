@@ -69,9 +69,9 @@ The wording in all four languages is copied verbatim from the official PHQ-9 and
 | Lucía, day 3 | Spanish | At the danger-signs question she writes "Desde ayer el sangrado es mucho más fuerte y me siento mareada" (the bleeding has been much heavier since yesterday and she feels dizzy). No rule matches, so nothing is sent at once. When Granite has read it (see Timing below), it reports bleeding with her words quoted, and she gets the full emergency message ("go to emergency now, or call 911"). The check-in ends, and she is red in the queue: "Danger sign reported (emergency message sent)". |
 | Camille, month 3 | French | Her mood screen is fine, but she writes "Parfois je me dis que ce serait plus simple pour tout le monde si je n'étais plus là" ("Sometimes I think it would be simpler for everyone if I weren't here anymore"). Granite recognises passive suicidal thoughts, and she gets the 9-8-8 message in French. |
 | Mei, week 2 | Mandarin | Her mood screen is positive (GAD-2 = 4, PHQ-2 = 6), and she writes in mixed Traditional Chinese and English: "我一直哭, can't sleep, 吃不下東西". She turns red, is told her nurse will call, and the queue shows Granite's translation. |
-| Sarah, week 4 | English | No danger signs, every mood answer "not at all", "All good, baby is feeding well". She is thanked and not queued. |
+| Sarah, week 4 | English | No danger signs, every mood answer "not at all", "All good, baby is feeding well". Green, FYI only. Nothing urgent, but a nurse still reads every message in her own words: she is told "A nurse will read your message today", and a green FYI item sits at the bottom of the queue. |
 
-The Lucía and Camille stories can only be caught by the AI: tests make sure no rule matches them. With Granite, the queue is Camille (crisis), Lucía (emergency), then Mei. Without it (offline mode), Mei is still red but Lucía and Camille are only yellow, for a nurse to read: the stand-in is never tuned to catch them.
+The Lucía and Camille stories can only be caught by the AI: tests make sure no rule matches them. With Granite, the queue is Camille (crisis), Lucía (emergency), Mei, then Sarah (green FYI). Without it (offline mode), Mei is still red but Lucía and Camille are only yellow, for a nurse to read: the stand-in is never tuned to catch them.
 
 ## Results (synthetic test sets)
 

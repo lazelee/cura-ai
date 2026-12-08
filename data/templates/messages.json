@@ -1,7 +1,7 @@
 {
   "version": "0.2-draft",
   "status": "Machine-drafted. Needs professional translation, back-translation and clinical review before any real use.",
-  "notes": "Every message to a mother comes from this file. The AI never writes messages to mothers. French and Spanish use formal address (vous, usted) and feminine forms; Chinese uses 您. Safety templates (and their neutral variants) may use up to 4 SMS segments; every other template at most 2. Never drop 911, 9-8-8 or the health line number. {health_line} is HEALTH_LINE_NUMBER (811 by default: Health811 in Ontario; 811 is not national).",
+  "notes": "Every message to a mother comes from this file. The AI never writes messages to mothers. French and Spanish use formal address (vous, usted) and feminine forms; Chinese uses 您. Templates listed in safety_templates or four_segment_templates may use up to 4 SMS segments; every other template at most 2. Never drop 911, 9-8-8 or the health line number. {health_line} is HEALTH_LINE_NUMBER (811 by default: Health811 in Ontario; 811 is not national). A key ending in _after_hours is the version sent when nurses are not reading (cura/hours.py); it is chosen at send time and the message is never delayed. {read_by}, {next_open}, {hours} and {birth_date} are filled at send time (gateway.send_template). # CLINICAL: round 7 wording (times, 'today', 'Do not drive', 'I gave birth on') is pending sign-off (round 7 audit).",
   "labels": {
     "day": {
       "en": "Day {n}",
@@ -24,10 +24,10 @@
   },
   "messages": {
     "welcome": {
-      "en": "Hi {name}, this is {program} from {unit}. Your nurse set up short text check-ins until your baby turns one. Answer in your own words, any time. Nurses read messages on weekdays. We never ask for your health card, money or a password. Reply STOP to end. In an emergency, call 911.",
-      "fr": "Bonjour {name}, ici {program} de {unit}. Votre infirmière vous enverra de courts messages de suivi jusqu'au 1er anniversaire de votre bébé. Répondez avec vos mots, quand vous voulez. Les infirmières lisent les messages en semaine. Nous ne demandons jamais votre carte santé, d'argent ni de mot de passe. Répondez STOP pour ne plus en recevoir. Urgence : composez le 911.",
-      "es": "Hola {name}, le escribe {program} de {unit}. Su enfermera le preparó mensajes cortos de seguimiento hasta que su bebé cumpla un año. Responda con sus palabras, en cualquier momento. Las enfermeras leen los mensajes de lunes a viernes. Nunca pedimos su tarjeta de salud, dinero ni contraseñas. Responda STOP para terminar. En una emergencia, llame al 911.",
-      "zh": "{name}您好，这里是{unit}的{program}。您的护士为您安排了短信问候，直到宝宝满一岁。可随时用自己的话回复。护士在工作日阅读留言。我们绝不索要健康卡、钱款或密码。回复 STOP 停止。紧急情况请拨打 911。"
+      "en": "Hi {name}, this is {program} from {unit}. Your nurse set up short text check-ins until your baby turns one. Answer in your own words. Nurses read messages {hours}. We never ask for your health card, money or a password. Reply STOP to end. In an emergency, call 911.",
+      "fr": "Bonjour {name}, ici {program} de {unit}. Votre infirmière vous enverra de courts messages de suivi jusqu'au 1er anniversaire de votre bébé. Répondez avec vos mots. Les infirmières lisent les messages {hours}. Nous ne demandons jamais votre carte santé, d'argent ni de mot de passe. Répondez STOP pour ne plus en recevoir. Urgence : composez le 911.",
+      "es": "Hola {name}, le escribe {program} de {unit}. Su enfermera le ha preparado mensajes cortos de seguimiento hasta que su bebé cumpla un año. Responda con sus palabras. Las enfermeras leen los mensajes {hours}. Nunca pedimos su tarjeta de salud, dinero ni contraseñas. Responda STOP para terminar. En una emergencia, llame al 911.",
+      "zh": "{name}您好，这里是{unit}的{program}。您的护士为您安排了短信问候，直到宝宝满一岁。请用自己的话回复。护士阅读留言的时间：{hours}。我们绝不索要健康卡、钱款或密码。回复 STOP 停止。紧急情况请拨打 911。"
     },
     "welcome_neutral": {
       "en": "Hi {name}, this is {program}. We will send you short check-in texts. Reply STOP to end. In an emergency, call 911.",
@@ -54,10 +54,10 @@
       "zh": "谢谢。还有其他让您担心的事吗？请用自己的话写下来，没有请回复 0。"
     },
     "thanks": {
-      "en": "Thank you, {name}. We'll check in again soon. You can text us any time. In an emergency, call 911.",
-      "fr": "Merci, {name}. Nous reprendrons contact bientôt. Écrivez-nous quand vous voulez. Urgence : composez le 911.",
-      "es": "Gracias, {name}. Volveremos a escribirle pronto. Puede escribirnos en cualquier momento. En una emergencia, llame al 911.",
-      "zh": "谢谢您，{name}。我们很快会再联系您。您可以随时给我们发短信。紧急情况请拨打 911。"
+      "en": "Thank you, {name}. We'll check in again soon. If you are worried, call {health_line} any time, or 911 in an emergency.",
+      "fr": "Merci, {name}. Nous reprendrons contact bientôt. Si vous êtes inquiète, appelez le {health_line} à toute heure, ou le 911 en cas d'urgence.",
+      "es": "Gracias, {name}. Volveremos a escribirle pronto. Si está preocupada, llame al {health_line} a cualquier hora, o al 911 en una emergencia.",
+      "zh": "谢谢您，{name}。我们很快会再联系您。如果您担心，可随时拨打 {health_line}，紧急情况请拨打 911。"
     },
     "reprompt": {
       "en": "Sorry, we didn't understand. Please reply with a number from the list. You can also write to us in your own words.",
@@ -78,10 +78,16 @@
       "zh": "{name}您好，问候一下。有空时请回复我们上一个问题。回复 STOP 可停止问候。"
     },
     "emergency": {
-      "en": "Please go to the nearest emergency department now, or call 911. Do not wait. Your nurse will also see this message.",
-      "fr": "Allez maintenant au service d'urgence le plus proche, ou composez le 911. N'attendez pas. Votre infirmière verra aussi ce message.",
-      "es": "Vaya ahora mismo a la sala de emergencias más cercana, o llame al 911. No espere. Su enfermera también verá este mensaje. Diga su idioma para tener un intérprete.",
-      "zh": "请立即前往最近的急诊室，或拨打 911。不要等待。您的护士也会看到这条信息。请说出您的语言以获得翻译。"
+      "en": "Please call 911 now or go to the nearest emergency department. Do not drive yourself. Tell them: \"I gave birth on {birth_date}.\" Don't wait for a reply to this text. Your nurse will also see this message.",
+      "fr": "Composez le 911 maintenant ou allez au service d'urgence le plus proche. Ne prenez pas le volant. Dites-leur : \"J'ai accouché le {birth_date}.\" N'attendez pas de réponse à ce message. Votre infirmière verra aussi ce message.",
+      "es": "Llame al 911 ahora o vaya a la sala de emergencias más cercana. No maneje usted. Dígales: \"Di a luz el {birth_date}\". Diga su idioma para tener un intérprete. No espere nuestra respuesta. Su enfermera también verá este mensaje.",
+      "zh": "请立即拨打 911，或前往最近的急诊室。不要自己开车。告诉他们：“我在{birth_date}生了孩子。”请说出您的语言以获得翻译。不要等待这条短信的回复。您的护士也会看到这条信息。"
+    },
+    "emergency_after_hours": {
+      "en": "Please call 911 now or go to the nearest emergency department. Do not drive yourself. Tell them: \"I gave birth on {birth_date}.\" Don't wait for a reply to this text. Our nurses will see this message on {next_open}.",
+      "fr": "Composez le 911 maintenant ou allez au service d'urgence le plus proche. Ne prenez pas le volant. Dites-leur : \"J'ai accouché le {birth_date}.\" N'attendez pas de réponse à ce message. Nos infirmières verront ce message {next_open}.",
+      "es": "Llame al 911 ahora o vaya a la sala de emergencias más cercana. No maneje usted. Dígales: \"Di a luz el {birth_date}\". Diga su idioma para tener un intérprete. No espere nuestra respuesta. Las enfermeras lo verán {next_open}.",
+      "zh": "请立即拨打 911，或前往最近的急诊室。不要自己开车。告诉他们：“我在{birth_date}生了孩子。”请说出您的语言以获得翻译。不要等待这条短信的回复。护士将于{next_open}看到这条信息。"
     },
     "baby_emergency": {
       "en": "Call 911 now. Put the phone on speaker next to your baby. The 911 operator will tell you what to do. Do not wait for a reply to this text.",
@@ -96,16 +102,28 @@
       "zh": "谢谢您告诉我们。您并不孤单。如果您或宝宝有危险，请拨打 911 并说出您的语言以获得翻译。如需随时找人倾诉，请拨打 9-8-8 并要求翻译，或拨打 {health_line}。您的护士会与您联系。"
     },
     "nurse_will_call": {
-      "en": "Thank you for telling us. Your nurse will call you. If you need help before then, call {health_line} any time, or 911 in an emergency.",
-      "fr": "Merci de nous l'avoir dit. Votre infirmière vous appellera. Si vous avez besoin d'aide d'ici là, appelez le {health_line} à toute heure, ou le 911 en cas d'urgence.",
-      "es": "Gracias por decírnoslo. Su enfermera la llamará. Si necesita ayuda antes, llame al {health_line} a cualquier hora, o al 911 en una emergencia.",
-      "zh": "谢谢您告诉我们。您的护士会给您打电话。在此之前如需帮助，可随时拨打 {health_line}，紧急情况请拨打 911。"
+      "en": "Thank you for telling us. Your nurse will call you today. If you need help before then, call {health_line} any time, or 911 in an emergency.",
+      "fr": "Merci de nous l'avoir dit. Votre infirmière vous appellera aujourd'hui. Si vous avez besoin d'aide d'ici là, appelez le {health_line} à toute heure, ou le 911 en cas d'urgence.",
+      "es": "Gracias por decírnoslo. Su enfermera la llamará hoy. Si necesita ayuda antes, llame al {health_line} a cualquier hora, o al 911 en una emergencia.",
+      "zh": "谢谢您告诉我们。您的护士今天会给您打电话。在此之前如需帮助，可随时拨打 {health_line}，紧急情况请拨打 911。"
+    },
+    "nurse_will_call_after_hours": {
+      "en": "Thank you for telling us. Our nurses are off until {next_open}, and your nurse will call you then. Don't wait for us. If you need help now, call {health_line} any time, or 911 in an emergency.",
+      "fr": "Merci de nous l'avoir dit. Nos infirmières sont absentes jusqu'à {next_open}; votre infirmière vous appellera alors. N'attendez pas. Si vous avez besoin d'aide maintenant, appelez le {health_line} à toute heure, ou le 911 en cas d'urgence.",
+      "es": "Gracias por decírnoslo. Nuestras enfermeras no están hasta {next_open}; su enfermera la llamará entonces. No nos espere. Si necesita ayuda ahora, llame al {health_line} a cualquier hora, o al 911 en una emergencia.",
+      "zh": "谢谢您告诉我们。护士在{next_open}之前不上班，届时您的护士会给您打电话。请不要等我们。如需立即帮助，可随时拨打 {health_line}，紧急情况请拨打 911。"
     },
     "ack_review": {
-      "en": "Thank you. Your nurse will read your message. If you need help sooner, call {health_line} any time, or 911 in an emergency.",
-      "fr": "Merci. Votre infirmière lira votre message. Si vous avez besoin d'aide avant, appelez le {health_line} à toute heure, ou le 911 en cas d'urgence.",
-      "es": "Gracias. Su enfermera leerá su mensaje. Si necesita ayuda antes, llame al {health_line} a cualquier hora, o al 911 en una emergencia.",
-      "zh": "谢谢。您的护士会阅读您的留言。如需尽快获得帮助，可随时拨打 {health_line}，紧急情况请拨打 911。"
+      "en": "Thank you, {name}. A nurse will read your message {read_by}. If you are worried now, call {health_line} any time, or 911 in an emergency.",
+      "fr": "Merci, {name}. Une infirmière lira votre message {read_by}. Si vous êtes inquiète maintenant, appelez le {health_line} à toute heure, ou le 911 en cas d'urgence.",
+      "es": "Gracias, {name}. Una enfermera leerá su mensaje {read_by}. Si está preocupada ahora, llame al {health_line} a cualquier hora, o al 911 en una emergencia.",
+      "zh": "谢谢您，{name}。护士{read_by}会阅读您的留言。如果您现在担心，可随时拨打 {health_line}，紧急情况请拨打 911。"
+    },
+    "ack_review_after_hours": {
+      "en": "Thank you, {name}. Our nurses are off now and will read this on {next_open}. Don't wait for us. If you need help now, call {health_line} any time, or 911 in an emergency.",
+      "fr": "Merci, {name}. Nos infirmières sont absentes et liront ce message {next_open}. N'attendez pas. Si vous avez besoin d'aide maintenant, appelez le {health_line} à toute heure, ou le 911 en cas d'urgence.",
+      "es": "Gracias, {name}. Nuestras enfermeras no están ahora y leerán esto {next_open}. No nos espere. Si necesita ayuda ahora, llame al {health_line} a cualquier hora, o al 911 en una emergencia.",
+      "zh": "谢谢您，{name}。护士现在下班了，将于{next_open}阅读这条留言。请不要等我们。如需立即帮助，可随时拨打 {health_line}，紧急情况请拨打 911。"
     },
     "stopped": {
       "en": "You will not get any more check-in texts. Your nurse can restart them if you ask. In an emergency, call 911.",
@@ -126,10 +144,16 @@
       "zh": "谢谢。会有人给您打电话。"
     },
     "nurse_followup": {
-      "en": "Thank you for telling us. Your nurse will contact you.",
-      "fr": "Merci de nous l'avoir dit. Votre infirmière communiquera avec vous.",
-      "es": "Gracias por decírnoslo. Su enfermera se comunicará con usted.",
-      "zh": "谢谢您告诉我们。您的护士会与您联系。"
+      "en": "Thank you for telling us. Your nurse will contact you today.",
+      "fr": "Merci de nous l'avoir dit. Votre infirmière communiquera avec vous aujourd'hui.",
+      "es": "Gracias por decírnoslo. Su enfermera se comunicará con usted hoy.",
+      "zh": "谢谢您告诉我们。您的护士今天会与您联系。"
+    },
+    "nurse_followup_after_hours": {
+      "en": "Thank you for telling us. Our nurses are off until {next_open}. If you need help now, call {health_line} or 911.",
+      "fr": "Merci de nous l'avoir dit. Nos infirmières sont absentes jusqu'à {next_open}. Si vous avez besoin d'aide maintenant, appelez le {health_line} ou le 911.",
+      "es": "Gracias por decírnoslo. Nuestras enfermeras no están hasta {next_open}. Si necesita ayuda ahora, llame al {health_line} o al 911.",
+      "zh": "谢谢您告诉我们。护士在{next_open}之前不上班。如需立即帮助，请拨打 {health_line} 或 911。"
     },
     "neutral_ok": {
       "en": "Thanks, {name}.",
@@ -181,5 +205,12 @@
     "emergency_neutral",
     "baby_emergency_neutral",
     "crisis_neutral"
+  ],
+  "four_segment_templates": [
+    "welcome",
+    "thanks",
+    "ack_review",
+    "nurse_will_call",
+    "nurse_followup"
   ]
 }

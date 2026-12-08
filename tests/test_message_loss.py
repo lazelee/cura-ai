@@ -4,7 +4,7 @@ import json
 
 from cura import audit, clock, gateway, queue, scenarios, schedule
 from cura.queue import FYI_REASON, PHONE_SCREEN_REASON
-from tests.conftest import last_out
+from tests.conftest import last_out, render
 
 STRANGER = "+14165550188"      # synthetic, not in the registry
 NEUTRAL_MOTHER = "M008"        # Chloe, neutral mode, discharged Nov 28
@@ -39,7 +39,7 @@ def test_unknown_sender_gets_the_short_reply_once_a_day(demo):
 
 def test_unknown_sender_reply_names_no_program():
     from cura import templates
-    text = templates.render("unknown_sender", "en")
+    text = render("unknown_sender", "en")
     assert text == "This is an automated number. If someone is in danger, call 911. For health advice, call 811."
 
 
@@ -153,8 +153,12 @@ def test_a_later_concern_raises_the_fyi_item(demo):
     assert queue.open_item(demo, sarah)["tier"] == "red"
 
 
-def test_green_inside_a_check_in_opens_nothing_and_escalate_never_opens_green(demo):
-    scenarios.play(demo, scenarios.SARAH)
+def test_a_numbers_only_check_in_opens_nothing_and_escalate_never_opens_green(demo):
+    # Round 7: a check-in answered only with numbers and "0" opens nothing. (Her own words at the
+    # open question open a green FYI item: tests/test_round7_hours_and_replies.py.)
+    phone = scenarios.phone_of(demo, scenarios.SARAH)
+    for text in [*scenarios.STORIES[scenarios.SARAH][:-1], "0"]:
+        gateway.receive(demo, phone, text)
     assert queue.open_item(demo, scenarios.SARAH) is None
     assert queue.escalate(demo, scenarios.SARAH, "green", "x") is None
 

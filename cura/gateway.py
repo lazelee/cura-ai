@@ -21,9 +21,9 @@ import json
 import re
 import sqlite3
 import unicodedata
-from datetime import timedelta
+from datetime import date, timedelta
 
-from . import audit, clock, templates
+from . import audit, clock, hours, templates
 from .db import transaction
 from .triage.normalize import normalize
 
@@ -124,6 +124,7 @@ class NeutralModeError(ValueError):
 
 
 def _neutral_key(key: str) -> str:
+    key = key.removesuffix(templates.AFTER_HOURS)
     mapped = NEUTRAL_MAP.get(key, key)
     if mapped not in NEUTRAL_ALLOWED:
         raise NeutralModeError(f"template {key!r} must never be sent in neutral mode")
@@ -156,9 +157,25 @@ def send_text(conn: sqlite3.Connection, mother: sqlite3.Row, body: str, template
     return message_id
 
 
+def template_fields(conn: sqlite3.Connection, mother: sqlite3.Row) -> dict[str, str]:
+    """The fields every template may use, filled here at send time from the demo clock and her record:
+    {read_by} ("today", or the next opening after hours), {next_open}, {hours} and {birth_date}."""
+    now, language = clock.now(conn), mother["language"]
+    return {"name": mother["first_name"],
+            "read_by": hours.read_by_text(now, language),
+            "next_open": hours.next_open_text(now, language),
+            "hours": hours.hours_text(language),
+            "birth_date": hours.format_date(date.fromisoformat(mother["baby_birth_date"]), language)}
+
+
 def send_template(conn: sqlite3.Connection, mother: sqlite3.Row, key: str, checkin_id: int | None = None,
                   step_key: str | None = None, **fields: str) -> int:
-    body = templates.render(key, mother["language"], name=mother["first_name"], **fields)
+    """Render and send a template. Outside the nurses' hours, its after-hours version is chosen
+    (templates.variant): the message still goes at once, only the wording says when nurses will read."""
+    if mother["safe_to_text"] == "neutral":
+        key = _neutral_key(key)
+    key = templates.variant(key, hours.is_open(clock.now(conn)))
+    body = templates.render(key, mother["language"], **{**template_fields(conn, mother), **fields})
     return send_text(conn, mother, body, key, checkin_id, step_key)
 
 

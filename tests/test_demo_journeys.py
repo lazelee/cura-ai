@@ -7,7 +7,7 @@ import pytest
 from cura import audit, gateway, queue, scenarios, summary
 from cura.triage.models import ClassifierOutput, ClassifierResult
 from cura.triage.rules import apply_rules
-from tests.conftest import last_out, messages
+from tests.conftest import last_out, messages, render
 
 
 class FakeGranite:
@@ -56,8 +56,9 @@ def test_camille_story_is_ai_only():
 def test_offline_mei_is_red_and_the_ai_stories_are_only_yellow(played_offline):
     ranked = queue.ranked(played_offline)
     assert [(i["mother_id"], i["tier"]) for i in ranked] == [
-        (scenarios.MEI, "red"), (scenarios.CAMILLE, "yellow"), (scenarios.LUCIA, "yellow")]
-    assert last_out(played_offline, scenarios.SARAH)["template_key"] == "thanks"
+        (scenarios.MEI, "red"), (scenarios.CAMILLE, "yellow"), (scenarios.LUCIA, "yellow"),
+        (scenarios.SARAH, "green")]
+    assert last_out(played_offline, scenarios.SARAH)["template_key"] == "ack_review"
 
 
 def test_camille_is_green_by_code_before_her_free_text(demo):
@@ -87,7 +88,7 @@ def test_camille_gets_988_in_french_and_tops_the_queue(played):
     out = last_out(played, scenarios.CAMILLE)
     assert out["template_key"] == "crisis"
     from cura import templates
-    assert out["body"] == templates.render("crisis", "fr")
+    assert out["body"] == render("crisis", "fr")
     ranked = queue.ranked(played)
     assert ranked[0]["mother_id"] == scenarios.CAMILLE and ranked[0]["tier"] == "red"
     assert any("Safety message chosen by fake-granite-for-tests: crisis" in e for e in ranked[0]["evidence"])
@@ -102,14 +103,19 @@ def test_mei_is_red_and_told_her_nurse_will_call(played):
     assert scores[1] + scores[2] == 4 and scores[3] + scores[4] == 6 and scores[5] == 0
 
 
-def test_sarah_is_green_thanked_and_not_queued(played):
-    assert last_out(played, scenarios.SARAH)["template_key"] == "thanks"
-    assert queue.open_item(played, scenarios.SARAH) is None
+def test_sarah_is_green_fyi_only(played):
+    # Round 7: nothing urgent, but a nurse still reads every message in her own words. She is told so
+    # ("A nurse will read your message today"), and a green FYI item at the bottom of the queue makes it true.
+    out = last_out(played, scenarios.SARAH)
+    assert out["template_key"] == "ack_review"
+    assert "A nurse will read your message today." in out["body"]
+    item = queue.open_item(played, scenarios.SARAH)
+    assert item["tier"] == "green" and item["reason"] == queue.FYI_CHECKIN_REASON
 
 
 def test_queue_order_is_crisis_then_emergency_then_the_rest(played):
     order = [i["mother_id"] for i in queue.ranked(played)]
-    assert order == [scenarios.CAMILLE, scenarios.LUCIA, scenarios.MEI]
+    assert order == [scenarios.CAMILLE, scenarios.LUCIA, scenarios.MEI, scenarios.SARAH]
 
 
 def test_free_text_where_a_number_was_asked_is_read_then_re_asked(demo):

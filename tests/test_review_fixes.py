@@ -10,7 +10,7 @@ from cura.triage.models import (ClassifierOutput, ClassifierResult, NullClassifi
 from cura.triage.normalize import parse_numbers
 from cura.triage.pipeline import model_action
 from cura.triage.rules import apply_rules
-from tests.conftest import last_out, messages
+from tests.conftest import last_out, messages, render
 
 
 class Fake:
@@ -224,7 +224,7 @@ def test_offline_stand_in_still_green_on_plain_reassurance(text):
 
 def test_the_re_ask_no_longer_promises_a_nurse_will_read_it():
     for lang in ("en", "fr", "es", "zh"):
-        text = templates.render("reprompt_after_text", lang)
+        text = render("reprompt_after_text", lang)
         assert "nurse" not in text and "infirmi" not in text and "enfermera" not in text and "护士" not in text
 
 

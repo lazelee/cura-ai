@@ -8,6 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .config import DATA_DIR, SUPPORTED_LANGUAGES, get_settings
+from .hours import hours_text
 
 TEMPLATES_PATH = DATA_DIR / "templates" / "messages.json"
 
@@ -43,14 +44,33 @@ def safety_keys() -> set[str]:
     return set(_load().get("safety_templates", []))
 
 
+AFTER_HOURS = "_after_hours"
+
+
+def max_segments(key: str) -> int:
+    """Safety templates, and templates that give the 811 and 911 numbers, may use 4 SMS segments; others 2."""
+    base = key.removesuffix(AFTER_HOURS)
+    long_ok = safety_keys() | set(_load().get("four_segment_templates", []))
+    return 4 if base in long_ok else 2
+
+
+def variant(key: str, nurses_reading: bool) -> str:
+    """The after-hours version of a template ("nurse_will_call_after_hours") when nurses are not
+    reading and one exists; otherwise the template itself. The message is sent at once either way."""
+    after = key + AFTER_HOURS
+    return after if not nurses_reading and after in _load()["messages"] else key
+
+
 def render(key: str, language: str, **fields: str) -> str:
+    """Fill a template. {read_by}, {next_open} and {birth_date} must be given (gateway.send_template
+    fills them from the demo clock and the registry); {hours} defaults to the nurses' hours."""
     settings = get_settings()
     messages = _load()["messages"]
     if key not in messages:
         raise KeyError(f"no template {key!r}")
     text = messages[key].get(language) or messages[key]["en"]
     values = {"program": settings.program_name, "unit": settings.health_unit, "name": "", "label": "",
-              "health_line": settings.health_line}
+              "health_line": settings.health_line, "hours": hours_text(language)}
     values.update(fields)
     if values.get("label"):
         values["label"] = localize_label(values["label"], language)

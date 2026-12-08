@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from datetime import date, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -68,6 +69,18 @@ class ConfigError(ValueError):
     """A setting is missing or wrong. Raised at startup, with a message a person can act on."""
 
 
+def _holidays() -> tuple[date, ...]:
+    """CURA_HOLIDAYS: ISO dates, comma-separated (e.g. 2026-12-25,2026-12-28). Days the nurses don't read."""
+    days = []
+    for part in _env("CURA_HOLIDAYS").split(","):
+        if part.strip():
+            try:
+                days.append(date.fromisoformat(part.strip()))
+            except ValueError:
+                raise ConfigError(f"CURA_HOLIDAYS has {part.strip()!r}, which is not a date like 2026-12-25") from None
+    return tuple(sorted(days))
+
+
 @dataclass(frozen=True)
 class Settings:
     db_path: Path = field(default_factory=lambda: ROOT / _env("CURA_DB_PATH", "var/cura.db"))
@@ -84,6 +97,12 @@ class Settings:
     ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL").strip())
     # Telehealth line named in messages. 811 is Health811 in Ontario; 811 is not available in every province.
     health_line: str = field(default_factory=lambda: _env("HEALTH_LINE_NUMBER", "811").strip() or "811")
+    # CLINICAL/OPERATIONAL: confirm with the health unit. When nurses read messages (local time).
+    # Messages to mothers say "today" inside these hours and name the next opening outside them.
+    nurse_days: tuple[int, ...] = (0, 1, 2, 3, 4)    # Monday to Friday (Monday = 0)
+    nurse_open: time = time(8, 30)
+    nurse_close: time = time(16, 30)
+    holidays: tuple[date, ...] = field(default_factory=_holidays)
     clinical: ClinicalSettings = field(default_factory=ClinicalSettings)
 
     def __post_init__(self) -> None:

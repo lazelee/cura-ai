@@ -3,7 +3,7 @@
 import pytest
 
 from cura import audit, clock, queue, scenarios, schedule
-from tests.conftest import messages
+from tests.conftest import messages, render
 from tests.test_round2_fixes import Fake, _at_danger_signs, _keys, _send
 
 
@@ -121,12 +121,12 @@ def test_g4_no_abuse_means_nothing_further_for_that_action(demo, text, first):
 def test_g4_the_neutral_texts_keep_the_911_and_988_instructions():
     from cura import templates
     for lang in ("en", "fr", "es", "zh"):
-        assert "911" in templates.render("emergency_neutral", lang)
-        assert "911" in templates.render("baby_emergency_neutral", lang)
-        crisis = templates.render("crisis_neutral", lang)
+        assert "911" in render("emergency_neutral", lang)
+        assert "911" in render("baby_emergency_neutral", lang)
+        crisis = render("crisis_neutral", lang)
         assert "9-8-8" in crisis and "911" in crisis
     for key in ("emergency_neutral", "baby_emergency_neutral", "crisis_neutral"):
-        text = templates.render(key, "en").lower()
+        text = render(key, "en").lower()
         assert "nurse" not in text and "baby" not in text
 
 

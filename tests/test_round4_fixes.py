@@ -143,7 +143,7 @@ def test_a2_rule_crisis_gets_the_neutral_message_then_nurse_followup(demo, mid, 
     assert _keys(demo, mid)[before:] == ["crisis_neutral", "nurse_followup"]
     last = demo.execute("SELECT body, language FROM messages WHERE mother_id = ? AND direction = 'out' "
                         "ORDER BY id DESC", (mid,)).fetchone()
-    assert last["body"] == templates.render("nurse_followup", last["language"])
+    assert last["body"] == render("nurse_followup", last["language"])
 
 
 def test_a2_followup_also_when_the_model_fails(demo):
@@ -190,16 +190,17 @@ def test_a2_no_followup_in_neutral_mode(demo):
 
 def test_a2_nurse_followup_is_one_sms_in_every_language():
     for lang in ("en", "fr", "es", "zh"):
-        text = templates.render("nurse_followup", lang)
+        text = render("nurse_followup", lang)
         assert templates.sms_segments(text) == 1
-    assert templates.render("nurse_followup", "en") == "Thank you for telling us. Your nurse will contact you."
+    # Round 7: it names a time (today, in business hours; the after-hours version names the next opening).
+    assert render("nurse_followup", "en") == "Thank you for telling us. Your nurse will contact you today."
 
 
 @pytest.mark.parametrize("key", ["emergency", "baby_emergency", "crisis"])
 @pytest.mark.parametrize("lang", ["en", "fr", "es", "zh"])
 def test_a2_neutral_texts_keep_the_interpreter_line_and_811(key, lang):
-    full, neutral = templates.render(key, lang), templates.render(f"{key}_neutral", lang)
-    health_line = templates.render("ack_review", "en").split("call ")[1].split(" ")[0]   # 811 by default
+    full, neutral = render(key, lang), render(f"{key}_neutral", lang)
+    health_line = render("ack_review", "en").split("call ")[1].split(" ")[0]   # 811 by default
     for marker in ("interpret", "interpre", "翻译", health_line):
         if marker in normalize(full):
             assert marker in normalize(neutral), (key, lang, marker)
@@ -752,6 +753,7 @@ def test_r5_2_a_model_only_finding_is_neutral_for_this_reply_only(demo):
 # --- Round 5, item 3: temperatures typed at the danger-signs question -------------------------------------
 
 from cura.conversation import _parse  # noqa: E402
+from tests.conftest import render
 
 
 @pytest.mark.parametrize("text", ["36.9", "37.8", "38.5", "101", "38°", "38,5", "100.4F", "38 degrees", "三十八度五"])

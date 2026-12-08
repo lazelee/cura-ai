@@ -1,6 +1,7 @@
 """The nurse queue: one open item per mother, ranked red, then yellow, then green FYI items, then by waiting time.
 
-Green items are opened only by open_fyi, for a green message sent outside a check-in.
+Green items are opened only by open_fyi, for a green message in her own words (sent outside a
+check-in, or written during one), because she is told a nurse will read it.
 
 Tiers only go up automatically. Only a nurse can lower one, with a reason,
 and every view, override, outcome and closure is in the audit log.
@@ -141,11 +142,12 @@ def neutral_by_safety_finding(conn: sqlite3.Connection, mother_id: str) -> bool:
 
 
 FYI_REASON = "FYI: message sent outside a check-in"
+FYI_CHECKIN_REASON = "FYI: her own words in a check-in"
 PHONE_SCREEN_REASON = "Phone screen due (neutral mode)"
 
 
-def open_fyi(conn: sqlite3.Connection, mother_id: str) -> int | None:
-    """A green message sent outside a check-in: open a green FYI item so a nurse reads it.
+def open_fyi(conn: sqlite3.Connection, mother_id: str, reason: str = FYI_REASON) -> int | None:
+    """A green message in her own words: open a green FYI item so a nurse reads it.
 
     The only way a green item is ever opened. If she already has an open item, it shows there.
     """
@@ -155,7 +157,7 @@ def open_fyi(conn: sqlite3.Connection, mother_id: str) -> int | None:
             return None
         cur = conn.execute(
             "INSERT INTO queue_items (mother_id, tier, reason, opened_at, escalated_at) VALUES (?, ?, ?, ?, ?)",
-            (mother_id, GREEN, FYI_REASON, now, now))
+            (mother_id, GREEN, reason, now, now))
         audit.record(conn, "system", "queue_opened", mother_id, "queue_items", cur.lastrowid, tier=GREEN)
         return int(cur.lastrowid)
 

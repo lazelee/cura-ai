@@ -6,8 +6,10 @@ The aim is a calm, short conversation:
   and only then gently re-ask the question;
 - danger signs or self-harm get the fixed emergency or 9-8-8 message within
   seconds, and we stop asking questions;
-- every check-in ends with a clear next step: thanks, "your nurse will read
-  this", or "your nurse will call you".
+- every check-in ends with a clear next step: thanks (numbers only), "a nurse will
+  read your message today" (anything in her own words: a green one opens an FYI item),
+  or "your nurse will call you". Outside the nurses' hours the wording names when
+  they will read it (hours.py); nothing is ever held back.
 
 How one inbound message is handled (so that nothing is lost if we crash):
 1. gateway.receive stores it as 'pending', with the active check-in and step, and commits.
@@ -163,13 +165,18 @@ def _close_any_time(conn, mother, outcome: TriageOutcome, checkin_id: int | None
         gateway.send_template(conn, mother, "neutral_call", checkin_id)
 
 
-def _checkin_summary(conn: sqlite3.Connection, checkin_id: int) -> tuple[str, set[str], set[str]]:
+def _checkin_summary(conn: sqlite3.Connection, checkin_id: int) -> tuple[str, set[str], set[str], bool]:
+    """(highest tier, safety actions, needs, whether any reply was in her own words).
+
+    Her own words are replies read by the classifier: free text at the open question, or words
+    where a number was asked. Numbered answers and "0" are parsed by code (no model_name)."""
     rows = conn.execute(
-        "SELECT t.final_tier, t.safety_action, t.needs FROM triage_results t JOIN messages m ON m.id = t.message_id "
-        "WHERE m.checkin_id = ?", (checkin_id,)).fetchall()
+        "SELECT t.final_tier, t.safety_action, t.needs, t.model_name FROM triage_results t "
+        "JOIN messages m ON m.id = t.message_id WHERE m.checkin_id = ?", (checkin_id,)).fetchall()
     needs = {n for r in rows for n in json.loads(r["needs"] or "[]")}
+    own_words = any(r["model_name"] is not None for r in rows)
     return (highest(*[r["final_tier"] for r in rows]), {r["safety_action"] for r in rows if r["safety_action"]},
-            needs)
+            needs, own_words)
 
 
 def _complete(conn, mother, checkin, ended_early: bool) -> None:
@@ -179,9 +186,16 @@ def _complete(conn, mother, checkin, ended_early: bool) -> None:
 
 
 def _finish(conn, mother, checkin, ended_early: bool) -> None:
+    """Close the check-in. Round 7: if she wrote anything in her own words, a green check-in never
+    ends with a bare "Thanks": she is told a nurse will read it, and a green FYI item makes that true."""
     _complete(conn, mother, checkin, ended_early)
-    tier, actions, needs = _checkin_summary(conn, checkin["id"])
-    gateway.send_template(conn, mother, _closing_key(mother, tier, actions, needs), checkin["id"])
+    tier, actions, needs, own_words = _checkin_summary(conn, checkin["id"])
+    key = _closing_key(mother, tier, actions, needs)
+    if own_words and tier == GREEN:
+        queue.open_fyi(conn, mother["id"], queue.FYI_CHECKIN_REASON)
+        if key == "thanks":
+            key = "ack_review"
+    gateway.send_template(conn, mother, key, checkin["id"])
 
 
 def _already_sent(conn, message_id: int | None, key: str) -> bool:
@@ -391,6 +405,13 @@ def _conversation_step(conn, mother, checkin, step, structured, outcome: TriageO
             elif outcome.final_tier == RED:
                 _finish(conn, mother, current, ended_early=True)
             else:
+                # Round 7: her words get the same reply as words sent any time ("A nurse will read your
+                # message today", with 811 and 911), and a green FYI item makes it true; then the
+                # question is asked again. Neutral mode has no such promise to keep.
+                if mother["safe_to_text"] != "neutral":
+                    if outcome.final_tier == GREEN:
+                        queue.open_fyi(conn, mother["id"], queue.FYI_CHECKIN_REASON)
+                    gateway.send_template(conn, mother, "ack_review", current["id"])
                 send_step(conn, mother, current, prefix_key="reprompt_after_text")
             return
         # An answer to this question: move to the next one, or finish.

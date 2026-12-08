@@ -7,6 +7,7 @@ import pytest
 from cura import clock, gateway, schedule, templates
 from cura.config import SUPPORTED_LANGUAGES
 from cura.gateway import NEUTRAL_ALLOWED, NeutralModeError
+from tests.conftest import render
 
 FORBIDDEN = {
     "en": ["nurse", "baby", "health", "mood", "depress"],
@@ -25,7 +26,7 @@ def _clean(text: str) -> bool:
 @pytest.mark.parametrize("key", sorted(NEUTRAL_ALLOWED))
 @pytest.mark.parametrize("lang", SUPPORTED_LANGUAGES)
 def test_neutral_templates_never_name_health_topics(key, lang):
-    text = templates.render(key, lang, name="Alex", label="Week 2")
+    text = render(key, lang, name="Alex", label="Week 2")
     assert _clean(text), f"{key}/{lang}: {text}"
 
 
@@ -33,14 +34,14 @@ def test_neutral_templates_never_name_health_topics(key, lang):
 
 @pytest.mark.parametrize("lang", ["en", "fr"])
 def test_crisis_offers_988_texting_only_in_english_and_french(lang):
-    text = templates.render("crisis", lang)
+    text = render("crisis", lang)
     assert "9-8-8" in text and "911" in text
     assert re.search(r"text|textez", text, re.I)
 
 
 @pytest.mark.parametrize("lang", ["es", "zh"])
 def test_crisis_in_spanish_and_chinese_never_promises_988_texting(lang):
-    text = templates.render("crisis", lang)
+    text = render("crisis", lang)
     assert "9-8-8" in text and "911" in text and "811" in text
     assert not re.search(r"texto|mensaje al 9-8-8|短信", text, re.I)
     assert ("intérprete" in text) if lang == "es" else ("翻译" in text)
@@ -49,30 +50,31 @@ def test_crisis_in_spanish_and_chinese_never_promises_988_texting(lang):
 @pytest.mark.parametrize("key", templates.keys())
 @pytest.mark.parametrize("lang", SUPPORTED_LANGUAGES)
 def test_no_template_tells_anyone_to_text_911(key, lang):
-    text = templates.render(key, lang, name="Alex", label="Week 2").casefold()
+    text = render(key, lang, name="Alex", label="Week 2").casefold()
     assert not re.search(r"(text|textez|texto|短信)[^.。]{0,15}911", text)
 
 
 @pytest.mark.parametrize("lang", SUPPORTED_LANGUAGES)
 def test_nurse_will_call_is_time_neutral_and_names_811_and_911(lang):
-    text = templates.render("nurse_will_call", lang)
+    text = render("nurse_will_call", lang)
     assert "811" in text and "911" in text
     assert not re.search(r"soon|bientôt|pronto|很快", text)
 
 
 @pytest.mark.parametrize("lang", SUPPORTED_LANGUAGES)
 def test_emergency_no_longer_claims_the_nurse_was_alerted(lang):
-    text = templates.render("emergency", lang)
+    text = render("emergency", lang)
     assert not re.search(r"alerted|prévenu|avisamos|已通知", text)
 
 
-def test_welcome_says_nurses_read_on_weekdays():
-    assert "Nurses read messages on weekdays." in templates.render("welcome", "en", name="A")
+def test_welcome_names_the_nurses_hours():
+    # Round 7: the welcome says when nurses read, not just "on weekdays".
+    assert "Nurses read messages Monday to Friday, 8:30 a.m. to 4:30 p.m." in render("welcome", "en", name="A")
 
 
 def test_health_line_number_is_a_setting(monkeypatch):
     monkeypatch.setenv("HEALTH_LINE_NUMBER", "1-866-797-0000")
-    text = templates.render("ack_review", "en")
+    text = render("ack_review", "en")
     assert "1-866-797-0000" in text and "811" not in text
 
 
@@ -129,7 +131,7 @@ def test_reprompt_after_text_becomes_the_plain_reprompt_in_neutral_mode(demo):
     gateway.receive(demo, mother["phone"], "hmm not sure")
     last = _outbound(demo, mother["id"])[-1]
     assert last["template_key"] == "neutral_checkin"
-    assert last["body"].startswith(templates.render("reprompt", mother["language"]))
+    assert last["body"].startswith(render("reprompt", mother["language"]))
 
 
 # --- SMS length -----------------------------------------------------------------------------------
@@ -138,14 +140,15 @@ def test_reprompt_after_text_becomes_the_plain_reprompt_in_neutral_mode(demo):
 # GSM-7, so they go as UCS-2 (67 characters per part), and these can't fit in 2 parts without dropping
 # required content or misspelling words (the brief also requires the "Día" label). Any accented name,
 # such as Lucía, puts every message to her in UCS-2 too. Needs Caleb's decision.
-KNOWN_OVER_LIMIT = {("welcome", "fr"), ("welcome", "es"), ("danger_signs", "fr"), ("danger_signs", "es")}
+# Round 7: the welcome may use 4 segments (it names the nurses' hours), and fits.
+KNOWN_OVER_LIMIT = {("danger_signs", "fr"), ("danger_signs", "es")}
 
 
 @pytest.mark.parametrize("key", templates.keys())
 @pytest.mark.parametrize("lang", SUPPORTED_LANGUAGES)
 def test_segment_counts(key, lang):
-    text = templates.render(key, lang, name="Alexandra", label="Month 12")
-    limit = 4 if key in templates.safety_keys() else 2
+    text = render(key, lang, name="Alexandra", label="Month 12")
+    limit = templates.max_segments(key)
     segments = templates.sms_segments(text)
     if (key, lang) in KNOWN_OVER_LIMIT:
         assert segments > limit, f"{key}/{lang} now fits: remove it from KNOWN_OVER_LIMIT"
@@ -165,7 +168,7 @@ def test_segment_counter():
                                  "baby_emergency_neutral", "crisis_neutral"])
 @pytest.mark.parametrize("lang", SUPPORTED_LANGUAGES)
 def test_safety_templates_keep_their_numbers(key, lang):
-    text = templates.render(key, lang)
+    text = render(key, lang)
     assert "911" in text
     if key.startswith("crisis"):
         assert "9-8-8" in text

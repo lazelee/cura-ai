@@ -6,7 +6,7 @@ import pytest
 
 from cura import clock, gateway, queue, scenarios
 from cura.triage.models import ClassifierOutput, ClassifierResult, OfflineClassifier
-from tests.conftest import last_out, messages
+from tests.conftest import last_out, messages, render
 
 
 class Fake:
@@ -447,7 +447,7 @@ def test_f9_every_chat_call_asks_ollama_to_keep_the_model_loaded(monkeypatch, st
                                         ("zh", "请说出您的语言以获得翻译。")])
 def test_f10_spanish_and_chinese_emergencies_say_how_to_get_an_interpreter(key, lang, line):
     from cura import templates
-    text = templates.render(key, lang)
+    text = render(key, lang)
     assert line in text and "911" in text
     assert templates.sms_segments(text) <= 4                    # the safety limit
 
