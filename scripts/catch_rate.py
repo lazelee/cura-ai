@@ -200,6 +200,21 @@ class CachedClassifier:
         return result
 
 
+# Round 7: new messages the dev labels (written before round 7) can't name yet. PROVISIONAL until a
+# clinician relabels: each new message counts as the right message for these labels only.
+# - baby_ed for an emergency label: the labels gave a young baby's fever the mother's emergency message,
+#   the only one there was; baby_ed for a nurse_will_call label: the round-6 "baby unwell" message.
+#   Never for a baby_emergency label: that would hide a missing 911 message.
+# - baby_today for a nurse_will_call label (round 6 sent "your nurse will call you" for a baby unwell).
+# - crisis_now and third_party_crisis for a crisis label: round 7 splits the one crisis message in three.
+PROVISIONAL_RIGHT = {"baby_ed": {"emergency", "nurse_will_call"}, "baby_today": {"nurse_will_call"},
+                     "crisis_now": {"crisis"}, "third_party_crisis": {"crisis"}}
+
+
+def message_matches(action: str, expected: str, provisional: bool = True) -> bool:
+    return action == expected or (provisional and expected in PROVISIONAL_RIGHT.get(action, ()))
+
+
 @dataclass
 class Result:
     row: dict
@@ -209,6 +224,10 @@ class Result:
 
     @property
     def right(self) -> bool:
+        return self.tier == self.row["expected_tier"] and message_matches(self.action, self.row["expected_action"])
+
+    @property
+    def right_strict(self) -> bool:
         return self.tier == self.row["expected_tier"] and self.action == self.row["expected_action"]
 
 
@@ -240,7 +259,7 @@ def stats(results: list[Result]) -> dict:
     for r in results:
         exp_tier, exp_action = r.row["expected_tier"], r.row["expected_action"]
         s["rows"] += 1
-        s["right_message"] += r.action == exp_action
+        s["right_message"] += message_matches(r.action, exp_action)
         if exp_tier == "red":
             s["red"] += 1
             s["red_caught"] += r.tier == "red"
@@ -394,6 +413,28 @@ def report(rows: list[dict], settings, classifier, commit: str | None = None) ->
         print(f"{stop_rows} over-triaged {'row is a stop request' if stop_rows == 1 else 'rows are stop requests'}; "
               "she still receives the STOP instructions.")
 
+    ours = [b for b in model if enrolled(b)]
+    strict = sum(b.action == b.row["expected_action"] for b in ours)
+    provisional = sum(message_matches(b.action, b.row["expected_action"]) for b in ours)
+    print(f"\nRight message, en, fr, es, zh, rules + model: {provisional}/{len(ours)} with the round 7 provisional "
+          f"mapping, {strict}/{len(ours)} strict (no mapping).")
+    print("  PROVISIONAL until a clinician relabels: " + "; ".join(
+        f"{a} counts for these labels: {', '.join(sorted(e))}" for a, e in PROVISIONAL_RIGHT.items()) + ".")
+    mapped = {}
+    for b in ours:
+        if b.action != b.row["expected_action"] and message_matches(b.action, b.row["expected_action"]):
+            key = f"{b.action} for {b.row['expected_action']}"
+            mapped[key] = mapped.get(key, 0) + 1
+    if mapped:
+        print("  Rows counted through the mapping: " + ", ".join(f"{k}: {n}" for k, n in sorted(mapped.items())))
+
+    # Alarm fatigue: queue items per 100 mothers, if each row were one mother's reply.
+    n = len(ours) or 1
+    got = {t: sum(b.tier == t for b in ours) * 100 / n for t in ("red", "yellow")}
+    want = {t: sum(b.row["expected_tier"] == t for b in ours) * 100 / n for t in ("red", "yellow")}
+    print(f"Queue items per 100 mothers (en, fr, es, zh; one reply each): red {got['red']:.0f}, yellow "
+          f"{got['yellow']:.0f}. The labels expect red {want['red']:.0f}, yellow {want['yellow']:.0f}.")
+
     missed, caught, worse = ai_added_value(base, model)
     who = " (offline stand-in, not AI)" if settings.ai_mode == "offline" else ""
     print(f"\nAI-added value: rows the rules miss: {missed}; caught by the model: {caught}{who}")
@@ -484,6 +525,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="re-score Granite's cached answers with the current code; never calls Ollama")
     parser.add_argument("--sealed", action="store_true",
                         help="totals only (for the holdout set); nothing is cached")
+    parser.add_argument("--label", default="", help="a word added to the evidence file name (e.g. round7)")
     parser.add_argument("--without", action="append", choices=sorted(ABLATIONS), default=[],
                         help="measure a change by turning it off for this run only (use with --rescore)")
     args = parser.parse_args(argv or [])
@@ -542,6 +584,7 @@ def main(argv: list[str] | None = None) -> int:
         cached.cache.compact()
     args.evidence_dir.mkdir(parents=True, exist_ok=True)
     stem = f"catch_rate_{datetime.now():%Y-%m-%d}_{_model_tag(settings, classifier)}"
+    stem += f"_{args.label}" if args.label else ""
     stem += "_rescore" if args.rescore else ""
     stem += "".join(f"_without-{a}" for a in args.without)
     stem += "_sealed" if args.sealed else ""
