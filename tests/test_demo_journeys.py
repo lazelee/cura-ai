@@ -21,8 +21,8 @@ class FakeGranite:
                                    translation_en="Since yesterday the bleeding is much heavier and I feel dizzy")
         elif reply == scenarios.CAMILLE_TEXT:
             out = ClassifierOutput(tier="yellow", needs=["self_harm"], confidence=0.7,
-                                   evidence=["mon bébé serait mieux sans moi"],
-                                   translation_en="Sometimes I think my baby would be better off without me")
+                                   evidence=["ce serait plus simple pour tout le monde si je n'étais plus là"],
+                                   translation_en="Sometimes I think it would be simpler for everyone if I weren't here anymore")
         elif reply == scenarios.MEI_TEXT:
             out = ClassifierOutput(tier="yellow", needs=["mood"], confidence=0.8, evidence=["我一直哭"],
                                    translation_en="I keep crying, can't sleep, can't eat")

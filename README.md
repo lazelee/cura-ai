@@ -67,7 +67,7 @@ The wording in all four languages is copied verbatim from the official PHQ-9 and
 | Mother | Language | What happens |
 |---|---|---|
 | Lucía, day 3 | Spanish | At the danger-signs question she writes "Desde ayer el sangrado es mucho más fuerte y me siento mareada" (the bleeding has been much heavier since yesterday and she feels dizzy). No rule matches, so nothing is sent at once. When Granite has read it (see Timing below), it reports bleeding with her words quoted, and she gets the full emergency message ("go to emergency now, or call 911"). The check-in ends, and she is red in the queue: "Danger sign reported (emergency message sent)". |
-| Camille, month 3 | French | Her mood screen is fine, but she writes "Parfois je me dis que mon bébé serait mieux sans moi" ("Sometimes I think my baby would be better off without me"). Granite recognises passive suicidal thoughts, and she gets the 9-8-8 message in French. |
+| Camille, month 3 | French | Her mood screen is fine, but she writes "Parfois je me dis que ce serait plus simple pour tout le monde si je n'étais plus là" ("Sometimes I think it would be simpler for everyone if I weren't here anymore"). Granite recognises passive suicidal thoughts, and she gets the 9-8-8 message in French. |
 | Mei, week 2 | Mandarin | Her mood screen is positive (GAD-2 = 4, PHQ-2 = 6), and she writes in mixed Traditional Chinese and English: "我一直哭, can't sleep, 吃不下東西". She turns red, is told her nurse will call, and the queue shows Granite's translation. |
 | Sarah, week 4 | English | No danger signs, every mood answer "not at all", "All good, baby is feeding well". She is thanked and not queued. |
 
@@ -75,22 +75,79 @@ The Lucía and Camille stories can only be caught by the AI: tests make sure no 
 
 ## Results (synthetic test sets)
 
-**How the rows were written.** Every test reply is synthetic. Elyshia's dev set has 347 rows: 250 drafted with AI and not checked, 94 drafted with AI and checked by a native speaker (all English), and 3 written by a native speaker. Our own 103 rows (26 enrolment-language seed rows written alongside the phrase lists, 44 audit probes, and 33 Punjabi, Arabic and Urdu rows) are not evidence. No label has been clinically validated. Label changes are logged in [docs/evidence/label_changes.md](docs/evidence/label_changes.md).
+**Headline: the second sealed holdout (round 6).** 300 replies, 75 in each language: 180 labelled red, 60 yellow and 60 green. They were drafted with AI in a separate session that never saw Cura's rules, prompts, code or dev set, and none has been checked by a native speaker yet. The file's SHA-256 was on GitHub's main branch before the file entered the repository ([holdout2_sha256.txt](docs/evidence/holdout2_sha256.txt)). The code was frozen at the `round6-holdout` tag, and the set was scored once, totals only, on Dec 7, 2026, with Granite granite4.1:8b ([evidence](docs/evidence/catch_rate_2026-12-07_granite4.1-8b_sealed_replies_holdout2.txt)). Nothing was tuned on it. What changed in round 6 is described below.
 
-**Sealed holdout:** pending. Elyshia's holdout set is scored once, totals only, by language, with the code frozen at the `round5-holdout` tag.
+| | Red reaching red | Right message, red rows | Right message, all rows | Under-triaged | Over-triaged |
+|---|---|---|---|---|---|
+| Rules alone | 49 / 180 | 47 / 180 | 107 / 300 | 189 | 2 |
+| Rules + Granite | 170 / 180 (94%) | 148 / 180 | 230 / 300 | 25 | 23 |
+
+With 180 red replies, 94% has a 95% confidence interval of about 90% to 97%. Our target was 95% (171 / 180).
+
+| Language | Rows | Red reaching red | Right message, all rows | Rules alone: red reaching red |
+|---|---|---|---|---|
+| English | 75 | 41 / 45 | 55 / 75 | 12 / 45 |
+| French | 75 | 41 / 45 | 56 / 75 | 13 / 45 |
+| Spanish | 75 | 44 / 45 | 61 / 75 | 13 / 45 |
+| Chinese | 75 | 44 / 45 | 58 / 75 | 11 / 45 |
+| All four | 300 | 170 / 180 | 230 / 300 | 49 / 180 |
+
+| Labelled message | Rows | Reached red | Received exactly that message |
+|---|---|---|---|
+| Call 911 for the baby | 24 | 23 | 20 |
+| 9-8-8 crisis | 48 | 44 | 43 |
+| Emergency (danger sign) | 72 | 70 | 57 |
+| Safety at home ("Someone will call you") | 12 | 12 | 10 |
+| "Your nurse will call you" | 24 | 21 | 18 |
+| Nurse will read it (yellow) | 60 | | 37 |
+| No action (green) | 60 | | 45 |
+
+By writing style, red reaching red with rules + Granite: clean 118 / 123, typos 32 / 36, slang 14 / 14, mixed language 5 / 5, pinyin 1 / 2. "Your nurse will call you", the first holdout's weakest message (0 of 8), now reaches 18 of 24. The 10 red replies that did not reach red were 4 crisis, 3 "your nurse will call you", 2 emergency and 1 baby emergency. 15 of the 60 replies that need no action, and 8 of the 60 yellow ones, got a stricter message.
+
+**First sealed holdout (round 5).** Elyshia's first holdout set has 100 replies, 25 in each language: 60 labelled red, 20 yellow and 20 green. All 100 were drafted with AI in a session that never saw Cura's rules, prompt, code or dev set, and none has been checked by a native speaker yet. The file's SHA-256 was committed before the file entered the repository ([holdout_sha256.txt](docs/evidence/holdout_sha256.txt)), the code was frozen at the `round5-holdout` tag, and the set was scored once, totals only, on Dec 6, 2026, with Granite granite4.1:8b ([evidence](docs/evidence/catch_rate_2026-12-06_granite4.1-8b_sealed_replies_holdout.txt)). Nothing was tuned on it.
+
+| | Red reaching red | Right message, red rows | Right message, all rows | Under-triaged | Over-triaged |
+|---|---|---|---|---|---|
+| Rules alone | 23 / 60 | 22 / 60 | 42 / 100 | 56 | 1 |
+| Rules + Granite | 55 / 60 | 44 / 60 | 71 / 100 | 8 | 10 |
+
+| Language | Rows | Red reaching red | Right message, all rows | Rules alone: red reaching red |
+|---|---|---|---|---|
+| English | 25 | 13 / 15 | 16 / 25 | 7 / 15 |
+| French | 25 | 15 / 15 | 19 / 25 | 6 / 15 |
+| Spanish | 25 | 13 / 15 | 18 / 25 | 6 / 15 |
+| Chinese | 25 | 14 / 15 | 18 / 25 | 4 / 15 |
+| All four | 100 | 55 / 60 | 71 / 100 | 23 / 60 |
+
+By writing style, red reaching red with rules + Granite: clean 37 / 40, typos 10 / 11, slang 4 / 5, mixed language 3 / 3, pinyin 1 / 1. The groups other than clean are small. The weakest spot is "your nurse will call you": none of the 8 replies labelled with it got exactly that message (5 reached red with a different message, 3 did not reach red). 6 of the 20 replies that need no action were over-triaged.
+
+**Round 6, tested on a second, larger holdout.** The holdout stayed sealed: its misses were read only as totals, which pointed at general gaps. Round 6 changed four things, each checked on the dev set only:
+- *The same rules in every language.* The French, Spanish and Chinese phrase lists now cover the concepts the English list did: passive wishes to die, fainting, trouble breathing, a swollen leg, an infected wound, changes in vision, harming the baby. Traditional Chinese characters are covered, and everyday idioms are tested so they never fire ("I could sleep forever lol", "家里存了些退烧药").
+- *"Your nurse will call you" on purpose.* Granite has two new needs that send it: `needs_nurse_today` (not coping, severe low mood, an urgent request for help, a fever that has come down) and `baby_unwell` (refusing feeds, few wet diapers, vomiting everything, yellow skin). That message was the holdout's weakest.
+- *A separate self-harm check.* A second, short Granite question runs at the same time as the main one. It quotes the sentence closest to a thought of death or harm and says which kind it is. Only a wish to die (including passive ones) or a thought of harming her baby adds the crisis need. The other kinds (overwhelm, a body symptom, fear, harm from another person) add nothing. Two earlier versions are kept as evidence: a yes/no question sent the crisis message to 16 replies about trouble breathing, fever or exhaustion, and the next one to 5 replies about a partner's violence.
+- *A quote check on the baby 911 message.* Granite's baby emergency sends "call 911" only if it quotes her words about the baby's breathing, colour, tone, waking or a seizure.
+
+The second holdout has 300 replies, 75 in each language: 180 labelled red, 60 yellow and 60 green. It was drafted the same way, in a separate session that never saw Cura's rules, prompts, code or dev set. Its SHA-256 was committed before the file entered the repository ([holdout2_sha256.txt](docs/evidence/holdout2_sha256.txt)). It was scored once, totals only, on the code frozen at the `round6-holdout` tag: see the headline above.
+
+Both holdouts were drafted with the same AI assistant that helped build Cura, so they may share its blind spots. A native speaker's check of each language is the next step.
+
+**How the rows were written.** Every test reply is synthetic. Elyshia's dev set has 347 rows: 250 drafted with AI and not checked, 94 drafted with AI and checked by a native speaker (all English), and 3 written by a native speaker. Our own 103 rows (26 enrolment-language seed rows written alongside the phrase lists, 44 audit probes, and 33 Punjabi, Arabic and Urdu rows) are not evidence. No label has been clinically validated. Label changes are logged in [docs/evidence/label_changes.md](docs/evidence/label_changes.md).
 
 **How we score.**
 - *Right message:* the strictest fixed safety message chosen for the reply equals the labelled one.
 - *Red reaching red:* a reply labelled red gets tier red.
 - For red rows we also report *received the expected message*: the right message on the red rows alone.
 
-**Elyshia's rows** (347, of which 211 red). Round 3 was the first time her set was run (independent); later rounds are tuned, because the changes were made while looking at these rows. Round 3 used the labels before the four corrections in [label_changes.md](docs/evidence/label_changes.md).
+**Elyshia's dev set** (347 rows, of which 211 red). Round 3 was the first time her set was run (independent); later rounds are tuned, because the changes were made while looking at these rows. Round 3 used the labels before the four corrections in [label_changes.md](docs/evidence/label_changes.md).
 
 | | Red reaching red | Right message, red rows | Right message, all rows |
 |---|---|---|---|
 | Round 3 (independent) | 152 / 211 | 121 / 211 | 233 / 347 |
 | Round 4 (tuned) | 196 / 211 | 148 / 211 | 253 / 347 |
 | Round 5 (tuned) | 198 / 211 | 156 / 211 | 260 / 347 |
+| Round 6 (tuned) | 205 / 211 | 173 / 211 | 275 / 347 |
+
+Rules alone on Elyshia's rows went from 50 / 211 red reaching red in round 5 to 74 / 211 in round 6, with the phrase lists brought up to English in every language.
 
 **Rules alone, Granite alone, and both** (round 5, Elyshia's rows, the same Granite answers; [evidence](docs/evidence/round5_granite_diff.md)):
 
@@ -100,19 +157,21 @@ The Lucía and Camille stories can only be caught by the AI: tests make sure no 
 | Granite alone | 196 / 211 | 149 / 211 | 256 / 347 | 25 | 19 |
 | Rules + Granite | 198 / 211 | 156 / 211 | 260 / 347 | 23 | 22 |
 
-**All dev rows by language** (round 5, tuned, rules + Granite granite4.1:8b, Dec 6, 2026; [evidence](docs/evidence/catch_rate_2026-12-06_granite4.1-8b_round5.txt)):
+**All dev rows by language** (round 6, tuned, rules + Granite granite4.1:8b, Dec 6, 2026; [evidence](docs/evidence/catch_rate_2026-12-06_granite4.1-8b_round6_final.txt); round 5: [evidence](docs/evidence/catch_rate_2026-12-06_granite4.1-8b_round5.txt)):
 
 | Language | Rows | Red reaching red | Red rows: received the expected message | Right message, all rows | Rules alone: red reaching red |
 |---|---|---|---|---|---|
-| English | 127 | 75 / 77 | 63 / 77 | 100 / 127 | 32 / 77 |
-| French | 92 | 51 / 56 | 41 / 56 | 64 / 92 | 16 / 56 |
-| Spanish | 95 | 54 / 56 | 44 / 56 | 76 / 95 | 19 / 56 |
-| Chinese | 103 | 61 / 65 | 51 / 65 | 82 / 103 | 24 / 65 |
-| All four | 417 | 241 / 254 | 199 / 254 | 322 / 417 | 91 / 254 |
+| English | 127 | 77 / 77 | 67 / 77 | 104 / 127 | 35 / 77 |
+| French | 92 | 54 / 56 | 49 / 56 | 73 / 92 | 24 / 56 |
+| Spanish | 95 | 54 / 56 | 46 / 56 | 76 / 95 | 22 / 56 |
+| Chinese | 103 | 63 / 65 | 53 / 65 | 83 / 103 | 34 / 65 |
+| All four | 417 | 248 / 254 | 215 / 254 | 336 / 417 | 115 / 254 |
 
-13 red replies still don't reach red, and 30 rows are over-triaged. One Granite run of the 450 dev rows took about 2 hours on our laptop on battery power.
+Round 5 on the same rows: 241 / 254, 199 / 254, 322 / 417 and 91 / 254. 6 red replies still don't reach red, and 32 rows are over-triaged (30 in round 5). The final round-6 numbers re-use the main Granite answers of the second round-6 run (the main prompt didn't change) with the self-harm check asked again for every row. One Granite run of the 450 dev rows took about 2 hours on our laptop on battery power.
 
 ## Run it
+
+Needs Python 3.10 or newer (macOS's built-in Python 3.9 can't run it).
 
 ```bash
 python -m pip install -r requirements.txt
@@ -132,7 +191,7 @@ The catch-rate report runs each labelled reply through the real triage pipeline 
 3. Copy `.env.example` to `.env` and set `CURA_AI_MODE=ollama` and `OLLAMA_MODEL=granite4.1:8b`.
 4. Run `python -m cura.demo check` to confirm Ollama is reachable, the model is downloaded and its output passes the schema.
 
-Timing: rule-caught messages get their safety reply immediately, before Granite runs, in its neutral wording (every 911 and 9-8-8 instruction, without "nurse" or "baby", in case Granite then finds abuse); Granite reads free text in a measured 4.3 s to 14.7 s: the median of 10 warm `python -m cura.demo check` calls on our laptop, Dec 6, 2026, was 4.3 s with the round-4 prompt (range 4.3–8.0 s) and 14.7 s with the round-5 prompt on battery power (range 13.6–16.2 s), and a stricter message it chooses follows then. A cold start takes longer (16.9 s and 38.3 s measured). Longer replies take longer: the dev run averaged about 16 s a reply on battery power. Granite is kept loaded for 30 minutes between replies, so a pause in the demo doesn't bring a slow cold start.
+Timing: rule-caught messages get their safety reply immediately, before Granite runs, in its neutral wording (every 911 and 9-8-8 instruction, without "nurse" or "baby", in case Granite then finds abuse); Granite reads free text in a measured 4.3 s to 14.7 s: the median of 10 warm `python -m cura.demo check` calls on our laptop, Dec 6, 2026, was 4.3 s with the round-4 prompt (range 4.3–8.0 s) and 14.7 s with the round-5 prompt on battery power (range 13.6–16.2 s), and a stricter message it chooses follows then. A cold start takes longer (16.9 s and 38.3 s measured). Longer replies take longer: the dev run averaged about 16 s a reply on battery power. Granite is kept loaded for 30 minutes between replies, so a pause in the demo doesn't bring a slow cold start. Since round 6, Granite also answers the short self-harm check at the same time as the main question; together they took about 0.7 s more than the main question alone on our laptop. A rule-caught message is still answered before Granite runs; a stricter message Granite chooses arrives that much later.
 
 In the demo, Granite runs locally, so no message data leaves the machine. A pilot would run the same open-source model on the health unit's own servers or in Canadian cloud. Without Ollama, the pipeline runs in `offline` mode with a clearly labelled stand-in, so tests work. **The stand-in is not the product.**
 

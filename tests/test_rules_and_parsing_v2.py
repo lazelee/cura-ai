@@ -106,6 +106,55 @@ PATTERN_EXAMPLES = {
         'wo zhen de bu xiang huo le',
     '(?:宝宝|孩子|婴儿|小孩|儿子|女儿).{0,3}呼吸不对':
         '宝宝呼吸不对',
+    # round 6: French, Spanish and Chinese brought up to the English concepts
+    "(?:j'accumule|je garde|j'ai garde|je mets de cote|j'ai mis de cote|je stocke|j'ai stocke|je ramasse) (?:[\\w']+ ){0,2}(?:pilules|medicaments|comprimes|cachets)":
+        "Je garde toutes mes pilules dans un tiroir",
+    "(?:serait|seraient|serais|sera|seront|seriez|serions|vivrait|vivraient|irait|iraient)(?: [\\w']+){0,2} mieux sans moi":
+        "ma famille serait mieux sans moi",
+    "(?:guardando|juntando|ahorrando|acumulando|guarde|junte|guardo|junto) (?:[\\w']+ ){0,2}(?:pastillas|medicinas|medicamentos|pildoras)":
+        "Estoy juntando las pastillas",
+    "dormir y no (?:volver a )?despertar(?:me)?":
+        "quisiera dormir y no despertarme",
+    "(?:estaria|estarian|estarias|seria|serian|vivirian|viviria|irian|iria|quedarian|quedaria)(?: [\\w']+){0,2} mejor sin mi":
+        "mis hijos estarían mejor sin mí",
+    "(?:acabar|terminar) con todo(?! (?:el|la|los|las|lo|esto|eso|mi|tu|su|sus|mis)\\b)":
+        "a veces quiero acabar con todo",
+    "没有我.{0,8}(?:更好|会好|好过|过得好|更开心)":
+        "没有我他们会过得更好",
+    "(?:睡着|睡过去).{0,4}(?:不要|别|不想|再也不|永远不)醒":
+        "真想睡过去就再也不醒",
+    "攒.{0,3}药|把药.{0,2}攒":
+        "我一直在攒安眠药",
+    "(?:闷死|捂死|掐死|摔死)(?:宝宝|孩子|他|她|婴儿)":
+        "我好怕自己会捂死他",
+    "想把(?:宝宝|孩子|婴儿).{0,4}(?:闷死|捂死|掐死|摔死|扔下去|扔出去|摔下去)":
+        "有时候想把宝宝扔出去",
+    "voile devant (?:les yeux|mes yeux|l'oeil|l'œil|mon oeil|mon œil)":
+        "j'ai comme un voile devant l'oeil",
+    "眼前.{0,3}(?:一闪|闪光|发黑|冒金星)":
+        "眼前一直发黑",
+    "看东西.{0,4}(?:模糊|重影)":
+        "看东西有点重影",
+    "胸口?.{0,2}闷":
+        "胸口好闷",
+    "呼吸.{0,2}(?:喘|急促|不过来|不上来)":
+        "呼吸好喘",
+    "(?:jambe|mollet)s? (?:[\\w']+ ){0,3}(?:enfle|enflee|enflees|gonfle|gonflee|gonflees|dur|dure|chaud|chaude)":
+        "Mon mollet gauche est enflé",
+    "(?:pierna|pantorrilla|leg|calf)s? (?:[\\w']+ ){0,3}(?:hinchada|hinchado|hinchadas|inflamada|inflamado|caliente)":
+        "la pantorrilla está hinchada",
+    "(?:小腿|腿).{0,6}(?:粗了|粗一圈|硬邦邦|发硬|又红又肿|又肿又)":
+        "左边小腿又红又肿",
+    "一条腿比另一条.{0,3}(?:粗|肿|大)":
+        "一条腿比另一条粗",
+    "(?:wound|incision|scar|stitches|c-section|c section|cesarean|caesarean)(?: [\\w']+){0,4} (?:infected|pus)":
+        "my c-section scar looks infected",
+    "(?:plaie|cicatrice|cesarienne|points|pansement)s?(?: [\\w']+){0,5} (?:infecte|infectee|suinte|coule|pus|jaune)":
+        "ma cicatrice de césarienne suinte",
+    "(?:herida|cicatriz|cesarea|puntos|incision)(?: [\\w']+){0,5} (?:infectada|infectado|supura|pus|amarilla|amarillo)":
+        "la herida de la cesárea está infectada",
+    "(?:伤口|刀口|切口).{0,8}(?:infection|infected|感染|发炎|流脓|流水|渗液|裂开)":
+        "剖腹产的伤口好像感染了",
 }
 
 

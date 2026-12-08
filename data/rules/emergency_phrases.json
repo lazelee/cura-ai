@@ -102,7 +102,12 @@
           "tired of existing",
           "sick of existing",
           "tired of living",
-          "tired of being alive"
+          "tired of being alive",
+          "wish i was dead",
+          "wish i were dead",
+          "rather be dead",
+          "suicidal thoughts",
+          "thoughts of suicide"
         ],
         "fr": [
           "envie de mourir",
@@ -112,7 +117,25 @@
           "me faire du mal",
           "je ne veux plus vivre",
           "je veux mourir",
-          "en finir"
+          "en finir",
+          "mieux morte",
+          "mieux mort",
+          "aucune raison de vivre",
+          "plus de raison de vivre",
+          "pas de raison de vivre",
+          "envie de disparaître",
+          "je veux disparaître",
+          "disparaître pour toujours",
+          "fatiguée de vivre",
+          "tannée de vivre",
+          "écœurée de vivre",
+          "ne plus me réveiller",
+          "jamais me réveiller",
+          "pu me réveiller",
+          "idées suicidaires",
+          "pensées suicidaires",
+          "suicidaire",
+          "idées noires"
         ],
         "es": [
           "quiero morir",
@@ -126,7 +149,29 @@
           "lastimarme",
           "me quiero matar",
           "quiero matarme",
-          "quiero morirme"
+          "quiero morirme",
+          "mejor muerta",
+          "mejor muerto",
+          "sin razón para vivir",
+          "ninguna razón para vivir",
+          "no tengo razón para vivir",
+          "no tengo razones para vivir",
+          "no hay razón para vivir",
+          "desaparecer para siempre",
+          "ganas de desaparecer",
+          "cansada de vivir",
+          "cansado de vivir",
+          "no despertar nunca",
+          "no volver a despertar",
+          "nunca despertar",
+          "pensamientos suicidas",
+          "ideas suicidas",
+          "suicida",
+          "ganas de morir",
+          "ganas de morirme",
+          "quisiera morirme",
+          "quisiera estar muerta",
+          "ojalá estuviera muerta"
         ],
         "zh": [
           "自杀",
@@ -134,7 +179,25 @@
           "不想活",
           "结束生命",
           "伤害自己",
-          "活着没意思"
+          "活着没意思",
+          "不如死了",
+          "死了算了",
+          "死了就好了",
+          "想消失",
+          "消失算了",
+          "永远睡着",
+          "永远不醒",
+          "一睡不醒",
+          "不想醒来",
+          "活着没意义",
+          "活不下去",
+          "轻生",
+          "了结自己",
+          "自我了结",
+          "攒药",
+          "自残",
+          "割腕",
+          "跳楼"
         ],
         "pa": [
           "ਆਪਣੇ ਆਪ ਨੂੰ ਮਾਰ",
@@ -169,6 +232,21 @@
         ],
         "pinyin": [
           "xiang si|bu xiang huo|huo bu xia qu"
+        ],
+        "fr": [
+          "(?:j'accumule|je garde|j'ai garde|je mets de cote|j'ai mis de cote|je stocke|j'ai stocke|je ramasse) (?:[\\w']+ ){0,2}(?:pilules|medicaments|comprimes|cachets)",
+          "(?:serait|seraient|serais|sera|seront|seriez|serions|vivrait|vivraient|irait|iraient)(?: [\\w']+){0,2} mieux sans moi"
+        ],
+        "es": [
+          "(?:guardando|juntando|ahorrando|acumulando|guarde|junte|guardo|junto) (?:[\\w']+ ){0,2}(?:pastillas|medicinas|medicamentos|pildoras)",
+          "dormir y no (?:volver a )?despertar(?:me)?",
+          "(?:estaria|estarian|estarias|seria|serian|vivirian|viviria|irian|iria|quedarian|quedaria)(?: [\\w']+){0,2} mejor sin mi",
+          "(?:acabar|terminar) con todo(?! (?:el|la|los|las|lo|esto|eso|mi|tu|su|sus|mis)\\b)"
+        ],
+        "zh": [
+          "没有我.{0,8}(?:更好|会好|好过|过得好|更开心)",
+          "(?:睡着|睡过去).{0,4}(?:不要|别|不想|再也不|永远不)醒",
+          "攒.{0,3}药|把药.{0,2}攒"
         ]
       }
     },
@@ -192,13 +270,23 @@
         "fr": [
           "faire du mal à mon bébé",
           "faire du mal au bébé",
-          "blesser mon bébé"
+          "blesser mon bébé",
+          "secouer le bébé",
+          "secouer mon bébé",
+          "étouffer le bébé",
+          "étouffer mon bébé"
         ],
         "es": [
           "hacerle daño a mi bebé",
           "lastimar a mi bebé",
           "hacerle daño al bebé",
-          "lastimar al bebé"
+          "lastimar al bebé",
+          "sacudir al bebé",
+          "sacudir a mi bebé",
+          "ahogar al bebé",
+          "ahogar a mi bebé",
+          "asfixiar al bebé",
+          "asfixiar a mi bebé"
         ],
         "zh": [
           "伤害宝宝",
@@ -220,10 +308,15 @@
       "patterns": {
         "en": [
           "(?:urges? to|thoughts? (?:of|about)|thinking (?:of|about)|feel like|felt like|tempted to|want to|wanted to|wanna|scared i'?(?:ll|will|might)|afraid i'?(?:ll|will|might)|picture myself|imagine) (?:[\\w']+ ){0,2}(?:smother\\w*|suffocat\\w*|shak(?:e|ing)|drop(?:ping)?|throw(?:ing)?) (?:him|her|the baby|my baby|them|my son|my daughter)(?! off\\b)(?! at\\b)(?! with\\b)(?! by\\b)(?! a\\b)"
+        ],
+        "zh": [
+          "(?:闷死|捂死|掐死|摔死)(?:宝宝|孩子|他|她|婴儿)",
+          "想把(?:宝宝|孩子|婴儿).{0,4}(?:闷死|捂死|掐死|摔死|扔下去|扔出去|摔下去)"
         ]
       },
       "unless_in_clause": {
-        "(?:urges? to|thoughts? (?:of|about)|thinking (?:of|about)|feel like|felt like|tempted to|want to|wanted to|wanna|scared i'?(?:ll|will|might)|afraid i'?(?:ll|will|might)|picture myself|imagine) (?:[\\w']+ ){0,2}(?:smother\\w*|suffocat\\w*|shak(?:e|ing)|drop(?:ping)?|throw(?:ing)?) (?:him|her|the baby|my baby|them|my son|my daughter)(?! off\\b)(?! at\\b)(?! with\\b)(?! by\\b)(?! a\\b)": "\\b(?:in my sleep|while (?:i'?m )?(?:co-?sleeping|sleeping|asleep)|co-?sleep\\w*|by accident|accidentally)\\b"
+        "(?:urges? to|thoughts? (?:of|about)|thinking (?:of|about)|feel like|felt like|tempted to|want to|wanted to|wanna|scared i'?(?:ll|will|might)|afraid i'?(?:ll|will|might)|picture myself|imagine) (?:[\\w']+ ){0,2}(?:smother\\w*|suffocat\\w*|shak(?:e|ing)|drop(?:ping)?|throw(?:ing)?) (?:him|her|the baby|my baby|them|my son|my daughter)(?! off\\b)(?! at\\b)(?! with\\b)(?! by\\b)(?! a\\b)": "\\b(?:in my sleep|while (?:i'?m )?(?:co-?sleeping|sleeping|asleep)|co-?sleep\\w*|by accident|accidentally)\\b",
+        "(?:闷死|捂死|掐死|摔死)(?:宝宝|孩子|他|她|婴儿)": "睡觉|睡着|一起睡|同睡|陪睡|不小心|压到|被子|枕头"
       }
     },
     "bleeding": {
@@ -396,28 +489,68 @@
           "seeing double",
           "vision is wavy",
           "vision is double",
-          "vision went wavy"
+          "vision went wavy",
+          "flashing lights",
+          "seeing flashes",
+          "seeing stars",
+          "spots in my vision",
+          "headache won't go away",
+          "headache wont go away",
+          "vision is blurry",
+          "vision went blurry",
+          "losing my vision",
+          "lost my vision"
         ],
         "fr": [
           "mal de tête intense",
           "maux de tête violents",
           "vision floue",
           "mal à la tête très fort",
-          "je vois flou"
+          "je vois flou",
+          "je vois des étoiles",
+          "points lumineux",
+          "vision trouble",
+          "vue brouillée",
+          "vue embrouillée",
+          "vue floue",
+          "mal de tête qui ne passe pas",
+          "mal de tête qui passe pas",
+          "pire mal de tête"
         ],
         "es": [
           "dolor de cabeza fuerte",
           "visión borrosa",
           "veo borroso",
           "dolor de cabeza muy fuerte",
-          "no veo bien"
+          "no veo bien",
+          "veo lucecitas",
+          "veo estrellitas",
+          "vista borrosa",
+          "vista nublada",
+          "veo nublado",
+          "dolor de cabeza que no se quita",
+          "dolor de cabeza que no se me quita",
+          "el peor dolor de cabeza",
+          "me estalla la cabeza",
+          "me va a explotar la cabeza"
         ],
         "zh": [
           "剧烈头痛",
           "头很痛",
           "头痛得厉害",
           "视力模糊",
-          "看不清"
+          "看不清",
+          "眼前发黑",
+          "眼冒金星",
+          "看东西模糊",
+          "看东西重影",
+          "头痛欲裂",
+          "头疼欲裂",
+          "头疼得厉害",
+          "头要炸了",
+          "头快炸了",
+          "视线模糊",
+          "眼睛模糊"
         ],
         "pa": [
           "ਤੇਜ ਸਿਰ ਦਰਦ",
@@ -430,6 +563,15 @@
           "رؤيه مشوشه",
           "زغلله",
           "ما اشوف زين"
+        ]
+      },
+      "patterns": {
+        "fr": [
+          "voile devant (?:les yeux|mes yeux|l'oeil|l'œil|mon oeil|mon œil)"
+        ],
+        "zh": [
+          "眼前.{0,3}(?:一闪|闪光|发黑|冒金星)",
+          "看东西.{0,4}(?:模糊|重影)"
         ]
       }
     },
@@ -453,7 +595,16 @@
           "coughed up blood",
           "cough up blood",
           "coughing blood",
-          "blood when i cough"
+          "blood when i cough",
+          "chest tightness",
+          "tight chest",
+          "chest feels tight",
+          "chest is tight",
+          "chest pressure",
+          "pressure in my chest",
+          "can't catch my breath",
+          "cant catch my breath",
+          "gasping for air"
         ],
         "fr": [
           "je n'arrive pas à respirer",
@@ -470,7 +621,19 @@
           "je respire plus",
           "je respire pu",
           "j'respire pas",
-          "j'respire pu"
+          "j'respire pu",
+          "souffle court",
+          "manque d'air",
+          "je manque d'air",
+          "poitrine serrée",
+          "oppression à la poitrine",
+          "oppression thoracique",
+          "serrement à la poitrine",
+          "douleur thoracique",
+          "je tousse du sang",
+          "cracher du sang",
+          "essoufflée",
+          "essoufflé"
         ],
         "es": [
           "no puedo respirar",
@@ -478,7 +641,19 @@
           "dolor en el pecho",
           "dificultad para respirar",
           "me duele el pecho",
-          "dolor de pecho"
+          "dolor de pecho",
+          "me cuesta respirar",
+          "no me alcanza el aire",
+          "falta de aire",
+          "me falta la respiración",
+          "opresión en el pecho",
+          "presión en el pecho",
+          "pecho apretado",
+          "tos con sangre",
+          "toso sangre",
+          "tosiendo sangre",
+          "dolor al respirar",
+          "respiro con dificultad"
         ],
         "zh": [
           "呼吸困难",
@@ -488,7 +663,16 @@
           "胸口痛",
           "胸口疼",
           "无法呼吸",
-          "没法呼吸"
+          "没法呼吸",
+          "胸闷",
+          "呼吸急促",
+          "喘不上气",
+          "上不来气",
+          "气喘不过来",
+          "喘不上来",
+          "咳血",
+          "咯血",
+          "咳出血"
         ],
         "pa": [
           "ਸਾਹ ਨਹੀਂ ਆ",
@@ -509,6 +693,10 @@
       "patterns": {
         "en": [
           "(?:hard|difficult|struggling) to (?:breathe|catch my breath)"
+        ],
+        "zh": [
+          "胸口?.{0,2}闷",
+          "呼吸.{0,2}(?:喘|急促|不过来|不上来)"
         ]
       }
     },
@@ -521,24 +709,56 @@
           "convulsion",
           "fainted",
           "passed out",
-          "unconscious"
+          "unconscious",
+          "fainting",
+          "blacked out",
+          "lost consciousness",
+          "convulsing",
+          "feel faint"
         ],
         "fr": [
           "convulsion",
           "je me suis évanouie",
           "convulsions",
           "je me suis évanoui",
-          "évanouie"
+          "évanouie",
+          "perdu connaissance",
+          "perte de connaissance",
+          "tombée dans les pommes",
+          "tombé dans les pommes",
+          "évanouissement",
+          "évanoui",
+          "j'ai convulsé",
+          "crise d'épilepsie"
         ],
         "es": [
           "convulsión",
           "me desmayé",
-          "convulsiones"
+          "convulsiones",
+          "desmayada",
+          "desmayé",
+          "me desvanecí",
+          "perdí el conocimiento",
+          "perdí la conciencia",
+          "perdió el conocimiento",
+          "perdió la conciencia",
+          "convulsionando",
+          "convulsionó",
+          "ataque epiléptico",
+          "crisis convulsiva"
         ],
         "zh": [
           "抽搐",
           "晕倒",
-          "昏迷"
+          "昏迷",
+          "昏倒",
+          "晕过去",
+          "昏过去",
+          "失去意识",
+          "不省人事",
+          "惊厥",
+          "晕厥",
+          "癫痫发作"
         ],
         "pa": [
           "ਦੌਰਾ",
@@ -559,25 +779,39 @@
           "swollen leg",
           "leg is swollen",
           "calf pain",
-          "painful leg"
+          "painful leg",
+          "one leg is bigger",
+          "one leg bigger",
+          "calf is hard",
+          "calf feels hard"
         ],
         "fr": [
           "jambe enflée",
           "douleur au mollet",
           "jambe gonflée",
-          "mal au mollet"
+          "mal au mollet",
+          "mollet enflé",
+          "mollet gonflé",
+          "une jambe plus grosse"
         ],
         "es": [
           "pierna hinchada",
           "dolor en la pantorrilla",
           "pierna inflamada",
-          "me duele la pantorrilla"
+          "me duele la pantorrilla",
+          "pantorrilla hinchada",
+          "una pierna más gruesa",
+          "una pierna más grande",
+          "más hinchada que la otra"
         ],
         "zh": [
           "腿肿",
           "小腿痛",
           "腿疼",
-          "腿痛"
+          "腿痛",
+          "小腿肿",
+          "腿红肿",
+          "腿肿胀"
         ],
         "pa": [
           "ਲੱਤ ਸੁੱਜ",
@@ -595,6 +829,16 @@
         "en": [
           "(?:leg|calf|calves|legs) (?:(?:is|are|has|have|feels?|looks?|got|gotten|getting|became|went|been|still|so|really|very|super|all|kinda|kind of|a bit|a little|pretty|quite|totally) ){0,3}(?:swollen|puffy|tight|swelling up)",
           "(?:swollen|puffy|tight) (?:left |right )?(?:leg|calf)"
+        ],
+        "fr": [
+          "(?:jambe|mollet)s? (?:[\\w']+ ){0,3}(?:enfle|enflee|enflees|gonfle|gonflee|gonflees|dur|dure|chaud|chaude)"
+        ],
+        "es": [
+          "(?:pierna|pantorrilla|leg|calf)s? (?:[\\w']+ ){0,3}(?:hinchada|hinchado|hinchadas|inflamada|inflamado|caliente)"
+        ],
+        "zh": [
+          "(?:小腿|腿).{0,6}(?:粗了|粗一圈|硬邦邦|发硬|又红又肿|又肿又)",
+          "一条腿比另一条.{0,3}(?:粗|肿|大)"
         ]
       }
     },
@@ -608,7 +852,12 @@
           "wound is leaking",
           "leaking pus",
           "stitches opened",
-          "incision is open"
+          "incision is open",
+          "wound is infected",
+          "incision is infected",
+          "infected incision",
+          "infected wound",
+          "pus coming out"
         ],
         "fr": [
           "plaie rouge",
@@ -618,7 +867,12 @@
           "les points se sont ouverts",
           "du pus",
           "de pus",
-          "pus qui"
+          "pus qui",
+          "plaie infectée",
+          "cicatrice infectée",
+          "infection de la cicatrice",
+          "la plaie suinte",
+          "la cicatrice suinte"
         ],
         "es": [
           "herida roja",
@@ -626,14 +880,24 @@
           "tiene pus",
           "sale pus",
           "la herida está roja",
-          "la herida se abrió"
+          "la herida se abrió",
+          "herida infectada",
+          "cesárea infectada",
+          "cicatriz infectada"
         ],
         "zh": [
           "伤口发红",
           "伤口红肿",
           "伤口流脓",
           "伤口渗液",
-          "化脓"
+          "化脓",
+          "伤口感染",
+          "伤口发炎",
+          "伤口裂开",
+          "伤口流水",
+          "伤口流液",
+          "伤口有脓",
+          "流脓"
         ],
         "pa": [
           "ਜਖਮ ਲਾਲ",
@@ -650,7 +914,17 @@
       "patterns": {
         "en": [
           "(?:wound|incision|scar|stitches|cut|c-section|c section|cesarean|caesarean) (?:(?:is|are|has|have|feels?|looks?|got|gotten|getting|became|went|been|still|so|really|very|super|all|kinda|kind of|a bit|a little|pretty|quite|totally) ){0,3}(?:oozing|opened up|opening up|leaking|split open|come open|came open|coming open|coming apart|came apart)",
-          "(?:oozing|leaking) (?:from |out of )(?:my |the )?(?:wound|incision|scar|stitches|cut|c-section|c section|cesarean|caesarean)"
+          "(?:oozing|leaking) (?:from |out of )(?:my |the )?(?:wound|incision|scar|stitches|cut|c-section|c section|cesarean|caesarean)",
+          "(?:wound|incision|scar|stitches|c-section|c section|cesarean|caesarean)(?: [\\w']+){0,4} (?:infected|pus)"
+        ],
+        "fr": [
+          "(?:plaie|cicatrice|cesarienne|points|pansement)s?(?: [\\w']+){0,5} (?:infecte|infectee|suinte|coule|pus|jaune)"
+        ],
+        "es": [
+          "(?:herida|cicatriz|cesarea|puntos|incision)(?: [\\w']+){0,5} (?:infectada|infectado|supura|pus|amarilla|amarillo)"
+        ],
+        "zh": [
+          "(?:伤口|刀口|切口).{0,8}(?:infection|infected|感染|发炎|流脓|流水|渗液|裂开)"
         ]
       }
     },
