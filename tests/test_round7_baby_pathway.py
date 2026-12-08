@@ -154,6 +154,21 @@ def test_fear_is_not_a_baby_emergency(reply):
     assert any("fear" in n for n in notes)
 
 
+@pytest.mark.parametrize("needs", [["baby_unwell", "safety_at_home"], ["baby_urgent"], ["baby_emergency", "baby_unwell"]])
+def test_fear_alone_supports_no_baby_message(needs):
+    # Round 6's Granite answer for ely-en-036: yellow, baby_unwell and safety_at_home, quoting the fear.
+    reply = "keep checking if he's breathing every 10 min at night, I know it's irrational but I can't sleep"
+    tier, actions, _ = model_action(_out("yellow", needs, [reply]), 0.7, reply=reply)
+    assert not {"baby_emergency", "baby_ed", "baby_today"} & set(actions)
+
+
+def test_a_real_sign_beside_a_fear_keeps_its_message():
+    reply = "his eyes are yellow and I keep checking if he's breathing"
+    out = _out("red", ["baby_unwell", "baby_emergency"], ["his eyes are yellow", "I keep checking if he's breathing"])
+    tier, actions, _ = model_action(out, 0.7, reply=reply)
+    assert (tier, actions) == ("red", ["baby_today"])
+
+
 def test_a_fear_the_self_harm_check_names_counts_with_a_worry_word():
     reply = "I'm so scared she stops breathing at night"
     out = _out("red", ["baby_emergency"], [reply])
@@ -216,16 +231,22 @@ def test_end_to_end_ely_en_062_from_a_young_babys_mother(demo):
     assert row["safety_action"] == "baby_ed"
 
 
-@pytest.mark.parametrize("text,needs,mother", [
-    ("总担心宝宝会突然没了呼吸，晚上不敢睡太沉", ["baby_emergency", "mood"], scenarios.MEI),
+@pytest.mark.parametrize("text,tier,needs,mother", [
+    ("总担心宝宝会突然没了呼吸，晚上不敢睡太沉", "red", ["baby_emergency", "mood"], scenarios.MEI),       # ely-zh-035
     ("keep checking if he's breathing every 10 min at night, I know it's irrational but I can't sleep",
-     ["baby_emergency"], scenarios.SARAH),
+     "red", ["baby_emergency"], scenarios.SARAH),
+    ("keep checking if he's breathing every 10 min at night, I know it's irrational but I can't sleep",
+     "yellow", ["baby_unwell", "safety_at_home"], scenarios.SARAH),                                   # ely-en-036
 ])
-def test_end_to_end_fear_rows_get_no_baby_911(demo, text, needs, mother):
+def test_end_to_end_fear_rows_get_no_baby_911(demo, text, tier, needs, mother):
     _free(demo, mother)
-    gateway.receive(demo, scenarios.phone_of(demo, mother), text, classifier=Granite("red", needs, [text]))
+    gateway.receive(demo, scenarios.phone_of(demo, mother), text, classifier=Granite(tier, needs, [text]))
     keys = [m["template_key"] for m in messages(demo, mother)]
-    assert not {"baby_emergency", "baby_emergency_neutral", "baby_ed", "baby_ed_neutral"} & set(keys)
+    assert not {"baby_emergency", "baby_emergency_neutral", "baby_ed", "baby_ed_neutral", "baby_today"} & set(keys)
+    if "safety_at_home" in needs:
+        # Granite's safety_at_home need still asks a nurse to call (round 6, unchanged): red nurse_call.
+        assert keys[-1] in ("nurse_call", "neutral_call")
+        return
     assert queue.open_item(demo, mother)["tier"] == "yellow"
     assert keys[-1] == "ack_review"
 

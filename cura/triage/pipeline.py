@@ -45,6 +45,9 @@ class Structured:
 DANGER_SIGN_NEEDS = {"bleeding", "fever", "headache_vision", "breathing_chest", "seizure", "leg", "wound"}
 # Round 7: the baby's own needs. Code picks the message from the baby's age (baby_message).
 BABY_NEEDS = {"baby_fever", "baby_urgent"}
+# Round 7: needs a fear alone can't support ("I keep checking if he's breathing"). Not baby_fever: a
+# temperature is a reading, not a fear.
+FEARABLE_BABY_NEEDS = {"baby_emergency", "baby_urgent", "baby_unwell"}
 # CLINICAL: needs that send the crisis message (9-8-8, and 911 if she or her baby is in danger).
 CRISIS_NEEDS = {"self_harm", "harm_baby", "psychosis"}
 # A model safety_at_home that comes with one of these is set aside (round 5): Granite tagged fainting,
@@ -246,15 +249,19 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
         tier = RED
         actions.append("crisis")
     states = None
-    if "baby_emergency" in needs and gate_baby_911 and baby_quote_check:
+    if needs & FEARABLE_BABY_NEEDS and gate_baby_911 and baby_quote_check:
         reported, feared = _arrest_quotes(out.evidence, reply, out._check)
         states = _arrest_quotes(out.evidence, reply, out._check, _BABY_STATE)
         if (feared or states[1]) and not reported and not states[0]:
-            # A fear that it might happen, not a report: not a need (round 7).
-            feared_only = True
-            needs.discard("baby_emergency")
-            notes.append("Model reported a baby emergency, but her words are a fear that it might happen: "
-                         "no 911 message; nurse to read")
+            # A fear that it might happen, not a report: not a need (round 7). baby_urgent and
+            # baby_unwell are dropped only when every quote is that fear ("green vomit" stays).
+            every_quote = set(out.evidence) <= set(feared) | set(states[1])
+            dropped = {"baby_emergency"} | ({"baby_urgent", "baby_unwell"} if every_quote else set())
+            if needs & dropped:
+                feared_only = True
+                notes.append("Model reported " + ", ".join(sorted(needs & dropped)) + ", but her words are a fear "
+                             "that something might happen: no baby message; nurse to read")
+                needs -= dropped
     if "baby_emergency" in needs:
         tier = RED
         if not gate_baby_911:
