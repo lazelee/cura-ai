@@ -62,7 +62,7 @@ _DIRECT_NEGATION = set(_NEGATION_FILLERS)
 # How a hit's action becomes a tier. Negation never lowers the first set (their phrases contain
 # negations); a negated hit in the second set is yellow for a nurse to check.
 RED_ALWAYS = ("baby_emergency", "crisis_now", "crisis", "nurse_call")
-RED_UNLESS_NEGATED = ("emergency", "nurse_will_call")
+RED_UNLESS_NEGATED = ("emergency", "nurse_will_call", "baby_today")   # baby_today: a dry diaper (round 7)
 # The category of each kind of temperature reading (task 3, round 7). "fever" is the fever category;
 # the other two are defined under numeric_fever.categories in emergency_phrases.json.
 TEMPERATURE_CATEGORY = {"fever": "fever", "low": "low_temperature", "low_grade": "low_grade_temperature"}
@@ -524,12 +524,28 @@ def _rx(pattern: str) -> re.Pattern:
     return re.compile(pattern)
 
 
+_SENTENCE_BREAK = re.compile(r"[.!?;\n。！？；]")
+
+
+def _sentence_of(text: str, start: int, end: int) -> str:
+    """The sentence around a match: wider than a clause ("my stitches are red and smell bad" is one sentence)."""
+    before = [m.end() for m in _SENTENCE_BREAK.finditer(text, 0, start)]
+    after = _SENTENCE_BREAK.search(text, end)
+    return text[before[-1] if before else 0:after.start() if after else len(text)]
+
+
 def _false_alarm(text: str, start: int, end: int, matched: str, alarms: list[dict] | None) -> str | None:
     """Round 7: "drop" (not this sign), another action ("review"), or None. A false alarm applies only to the
     phrases its applies_to names, and only in the same clause (or covering the phrase, with overlap): "night
-    sweats" stops "soaking", never "heavy bleeding". CLINICAL: pending sign-off (round 7 audit)."""
+    sweats" stops "soaking", never "heavy bleeding". An alarm with "require" works the other way round: the
+    phrase is dropped unless its sentence has those words ("smells bad" only with discharge, a wound, ...).
+    CLINICAL: pending sign-off (round 7 audit)."""
     for alarm in alarms or ():
         if not _rx(alarm["applies_to"]).search(matched):
+            continue
+        if alarm.get("require"):
+            if not _rx(alarm["require"]).search(_sentence_of(text, start, end)):
+                return "drop"
             continue
         if alarm.get("overlap"):
             found = any(m.start() <= start and m.end() >= end for m in _rx(alarm["pattern"]).finditer(text))
@@ -739,6 +755,27 @@ def apply_rules(reply: str, baby_age_days: int | None = None) -> RuleResult:
         apply_writer(result, writer, text)
     result.actions.sort(key=action_rank, reverse=True)      # strictest first (tiers.ACTIONS)
     return result
+
+
+# --- Sleep loss alone (round 7 review) --------------------------------------------------------------------
+_LEFTOVER_WORD = re.compile(r"[a-z\u00e0-\u00ff']+")
+_FILLER = {"lol", "lmao", "haha", "hahaha", "omg", "ugh", "just", "so", "and", "i", "i'm", "im", "like", "literally",
+           "honestly", "now", "yet", "pis", "et", "je", "j'ai", "mdr", "ok", "okay", "really", "basically"}
+
+
+def only_sleep_loss(quote: str) -> bool:
+    """True when a quote says nothing beyond not sleeping for days ("haven't slept in days lol").
+    The model's psychosis need on such a quote never sends the 911-now message.
+    CLINICAL: pending sign-off (round 7 audit)."""
+    _, patterns = load_rules()
+    text = normalize(quote)
+    found = False
+    for p in patterns:
+        if p.category == "sleep_loss":
+            text, n = p.regex.subn(" ", text)
+            found = found or n > 0
+    leftover = [w for w in _LEFTOVER_WORD.findall(text) if w not in _FILLER]
+    return found and len(leftover) <= 2
 
 
 # --- Who wrote the text (round 7) -----------------------------------------------------------------------

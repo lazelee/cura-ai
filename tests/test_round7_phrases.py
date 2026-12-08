@@ -14,16 +14,16 @@ NEW_PHRASES = [
     ('hearing voices', 'psychosis'),
     ('hear voices', 'psychosis'),
     ('heard voices', 'psychosis'),
-    ("haven't slept in days", 'psychosis'),
-    ('havent slept in days', 'psychosis'),
-    ('not slept in days', 'psychosis'),
-    ('no sleep in days', 'psychosis'),
+    ("haven't slept in days", 'sleep_loss'),
+    ('havent slept in days', 'sleep_loss'),
+    ('not slept in days', 'sleep_loss'),
+    ('no sleep in days', 'sleep_loss'),
     ("j'entends des voix", 'psychosis'),
     ('entend des voix', 'psychosis'),
     ('entendre des voix', 'psychosis'),
-    ('pas dormi depuis des jours', 'psychosis'),
-    ("j'ai pas dormi depuis des jours", 'psychosis'),
-    ('ça fait des jours que je dors pas', 'psychosis'),
+    ('pas dormi depuis des jours', 'sleep_loss'),
+    ("j'ai pas dormi depuis des jours", 'sleep_loss'),
+    ('ça fait des jours que je dors pas', 'sleep_loss'),
     ('gushing', 'bleeding'),
     ('flooding', 'bleeding'),
     ('filling a pad every hour', 'bleeding'),
@@ -175,6 +175,11 @@ NEW_PHRASES = [
 
 @pytest.mark.parametrize("phrase,category", NEW_PHRASES)
 def test_every_new_phrase_fires_its_message(phrase, category):
+    # Round 7 review: a bad smell counts only with her own body in the sentence (test_round7_review_fixes.py).
+    if category == "infection" and any(w in phrase for w in ("odeur", "sent ")):
+        phrase += " (mes pertes)"
+    elif category == "infection" and "smell" in phrase:
+        phrase += " from my discharge"
     result = apply_rules(phrase)
     assert category in [h.category for h in result.hits]
     expected = ACTION[category]
@@ -198,7 +203,7 @@ def test_every_new_phrase_fires_its_message(phrase, category):
     ("he choked me last night", ["nurse_call"]),
     ("I keep hearing voices", ["crisis_now"]),
     ("j'entends des voix", ["crisis_now"]),
-    ("I haven't slept in 4 days", ["crisis_now"]),
+    ("I haven't slept in 4 days", ["nurse_will_call"]),      # round 7 review: sleep loss alone, never 911
 ])
 def test_examples_reach_the_briefs_message(text, actions):
     assert apply_rules(text).actions == actions

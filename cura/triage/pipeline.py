@@ -29,7 +29,7 @@ from ..tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages, st
 from . import phq
 from .models import Classifier, ClassifierOutput, get_classifier
 from .normalize import detect_language, normalize
-from .rules import RuleResult, apply_rules, call_instruction, danger_sign_needs, load_rules
+from .rules import RuleResult, apply_rules, call_instruction, danger_sign_needs, load_rules, only_sleep_loss
 
 
 @dataclass
@@ -253,7 +253,14 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
     feared_only = False
     if needs & CRISIS_NEEDS:
         tier = RED
-        if needs & CRISIS_NOW_NEEDS and sure:
+        sleep_only = (needs & CRISIS_NOW_NEEDS == {"psychosis"} and has_quote
+                      and all(only_sleep_loss(e) for e in out.evidence))
+        if sleep_only:
+            # Round 7 review: not sleeping for days is not psychosis on its own; never the 911-now message.
+            # The 9-8-8 message stays (round 6 sent it for any model psychosis). CLINICAL: pending sign-off.
+            notes.append("Model reported psychosis, but its only quote is not sleeping for days: "
+                         "9-8-8 message, no 911-now message")
+        elif needs & CRISIS_NOW_NEEDS and sure:
             actions.append("crisis_now")
         elif needs & CRISIS_NOW_NEEDS:
             why = ("tier " + out.tier) if out.tier != RED else ("low confidence" if not confident else "no quote")

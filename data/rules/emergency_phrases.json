@@ -74,6 +74,30 @@
         ]
       }
     },
+    "baby_dry_diaper": {
+      "action": "baby_today",
+      "need": "baby_unwell",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). A baby with no pee or no wet diaper for hours: red, the baby needs to be checked today. Third person only ('he hasn't peed'), never the mother's own 'I haven't peed'. English and French only.",
+      "phrases": {
+        "en": [],
+        "fr": []
+      },
+      "patterns": {
+        "en": [
+          "(?:hasn'?t|hasnt|has not) (?:peed|pee'?d|weed|wee'?d)(?! (?:on|in (?:the|my|his|her|a|your)|all over|yet on))",
+          "(?:hasn'?t|hasnt|has not|haven'?t|havent|have not|didn'?t|did not) (?:had|have|made|done) (?:a |any |one )?(?:wet|pee|peed) (?:diaper|diapers|nappy|nappies)",
+          "(?:no|zero|not (?:a|one|any|a single)) (?:wet|pee|peed) (?:diaper|diapers|nappy|nappies)(?! rash)",
+          "(?:only )?dry (?:diaper|diapers|nappy|nappies) (?:since|all|for|today|this|every)",
+          "(?:diaper|diapers|nappy|nappies) (?:is|are|has been|have been|still|stayed|stay) (?:still )?dry"
+        ],
+        "fr": [
+          "(?<!j'ai )(?<!jai )(?<!n'ai )(?<!j'ai encore )(?:pas|pu|plus|jamais) (?:encore |re)?fait (?:de |son |ses )?pipis?(?! (?:sur|dans|partout))",
+          "(?:pas|aucune|pas une|pas une seule|zero) (?:de |seule )?couches? (?:de )?(?:mouillee|mouillees|pipi)",
+          "couches? (?:est |sont |reste |restent )?(?:toujours |encore )?seches? (?:depuis|toute|tout|aujourd'?hui|ce matin|a matin)",
+          "(?:pas|pu|plus) mouille (?:sa|une|ses|de) couches?"
+        ]
+      }
+    },
     "self_harm": {
       "action": "crisis",
       "need": "self_harm",
@@ -385,21 +409,40 @@
     "psychosis": {
       "action": "crisis_now",
       "need": "psychosis",
-      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round. Signs of postpartum psychosis: crisis_now (911 now). Negated ('I'm not hearing voices'): yellow review, not the crisis message.",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round. Signs of postpartum psychosis: crisis_now (911 now). Negated ('I'm not hearing voices'): yellow review, not the crisis message. Round 7 review: not sleeping for days is no longer a psychosis phrase on its own (see sleep_loss); with another sign here, that sign sends crisis_now.",
       "phrases": {
         "en": [
           "hearing voices",
           "hear voices",
-          "heard voices",
+          "heard voices"
+        ],
+        "fr": [
+          "j'entends des voix",
+          "entend des voix",
+          "entendre des voix"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "seeing things(?! (?:differently|clearly|more|better|in|from|the|as|through|with|for|that are|i (?:need|want)))"
+        ],
+        "fr": [
+          "(?<![\\w'])je vois des choses(?! (?:differemment|autrement|plus))"
+        ]
+      }
+    },
+    "sleep_loss": {
+      "action": "nurse_will_call",
+      "need": "sleep_loss",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). Not sleeping for days: red, your nurse will call you. Never the 911 message on its own; it reaches crisis_now only alongside another psychosis sign (that sign's own phrase, or the model quoting more than the sleep loss). English and French only.",
+      "phrases": {
+        "en": [
           "haven't slept in days",
           "havent slept in days",
           "not slept in days",
           "no sleep in days"
         ],
         "fr": [
-          "j'entends des voix",
-          "entend des voix",
-          "entendre des voix",
           "pas dormi depuis des jours",
           "j'ai pas dormi depuis des jours",
           "ça fait des jours que je dors pas"
@@ -407,11 +450,7 @@
       },
       "patterns": {
         "en": [
-          "seeing things(?! (?:differently|clearly|more|better|in|from|the|as|through|with|for|that are|i (?:need|want)))",
           "(?:haven'?t|have not|not|didn'?t) slept (?:in|for) (?:\\d+|two|three|four|five|several|many|a few) days"
-        ],
-        "fr": [
-          "(?<![\\w'])je vois des choses(?! (?:differemment|autrement|plus))"
         ]
       }
     },
@@ -1208,7 +1247,7 @@
     "infection": {
       "action": "nurse_will_call",
       "need": "infection",
-      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round.",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round. Round 7 review: a bad smell counts only for her own body (discharge, blood, bleeding, down there, a wound or stitches, in the same sentence), never a diaper, poop or the baby.",
       "phrases": {
         "en": [
           "foul smell",
@@ -1243,7 +1282,17 @@
           "ça chauffe quand j'pisse",
           "ventre sensible au toucher"
         ]
-      }
+      },
+      "false_alarms": [
+        {
+          "applies_to": "smell|odeur|\\bsent\\b",
+          "pattern": "\\b(?:diapers?|nappy|nappies|poop\\w*|poo|stool|spit ?up|vomit\\w*|couches?|caca|selles|crottes?|regurg\\w*|cord|belly button|stump|nombril|cordon)\\b|\\b(?:baby|babe|newborn|infant|daughter|little one|bebe|nourrisson)(?:'s)?(?: [\\w']+)? (?:smell\\w*|sent)\\b|\\b(?:baby|newborn|infant|daughter)'s\\b|\\bof (?:the|my) baby\\b|\\b(?:du|de mon|de ma|de la) (?:bebe|fille|nourrisson)\\b"
+        },
+        {
+          "applies_to": "smell|odeur|\\bsent\\b",
+          "require": "\\b(?:discharge|blood|bleed\\w*|down there|vagina\\w*|lochia|wound|incision|stitch\\w*|scar|c-?section|tear|pads?|my (?:pee|urine)|privates|pertes|sang|saign\\w*|en bas|vagin\\w*|lochies|plaie|incision|cicatrice|points de suture|mes points|les points|sutures?|cesarienne|dechirure|serviettes?|mon pipi|mon urine)\\b"
+        }
+      ]
     },
     "breast": {
       "action": "review",
@@ -1404,6 +1453,29 @@
           "حزينه جدا",
           "مكتئبه",
           "منهاره"
+        ]
+      }
+    },
+    "nurse_request": {
+      "action": "nurse_will_call",
+      "need": "needs_nurse_today",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). She asks for a nurse urgently: red, your nurse will call you. 'I need a nurse' counts on its own; 'I'd like to talk to a nurse' needs a word of urgency (now, today, asap). Negated ('I don't need a nurse'): yellow review. English and French only.",
+      "phrases": {
+        "en": [],
+        "fr": []
+      },
+      "patterns": {
+        "en": [
+          "(?:need|needs|needed|gotta|have to|must) (?:to )?(?:talk|speak) (?:to|with) (?:a|the|my|your|an|someone like a) nurse(?!'s)",
+          "(?:need|needs|needed) (?:a|the|my|your) nurse(?!'s| (?:visit|appointment))",
+          "(?:want|wanna|would like|'d like|like) to (?:talk|speak) (?:to|with) (?:a|the|my|your) nurse (?:[\\w']+ ){0,2}(?:now|today|asap|a\\.s\\.a\\.p|right away|right now|urgently|as soon as possible|tonight|please|pls|plz)",
+          "(?:can|could|please have|have|get) (?:a|the|my) nurse (?:to )?(?:call|phone|ring|contact|text) me(?: back)? (?:[\\w']+ ){0,2}(?:now|today|asap|a\\.s\\.a\\.p|right away|right now|urgently|as soon as possible|tonight|please|pls|plz)",
+          "nurse (?:asap|a\\.s\\.a\\.p|urgently|right now|right away)"
+        ],
+        "fr": [
+          "(?:parler|jaser|placoter) (?:a |avec )(?:une |un |l'|mon |ma |votre |vot' )infirmiere?s? (?:[\\w']+ ){0,2}(?:vite|aujourd'?hui|maintenant|rapidement|au plus vite|tout de suite|asap|svp|s'il vous plait|s'il-vous-plait|urgent|ce soir)",
+          "besoin (?:de |d')?(?:parler (?:a|avec) |voir |jaser avec )?(?:une |un |l'|mon |ma )infirmiere?",
+          "(?:qu'une|qu'un|que l'|que mon|que ma) infirmiere? (?:m'appelle|me rappelle|me telephone|me contacte|m'appelle pas) (?:[\\w']+ ){0,2}(?:vite|aujourd'?hui|maintenant|rapidement|au plus vite|tout de suite|asap|svp|s'il vous plait|s'il-vous-plait|urgent|ce soir)"
         ]
       }
     }

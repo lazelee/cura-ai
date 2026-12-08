@@ -203,6 +203,41 @@ PATTERN_EXAMPLES = {
         "la herida de la cesárea está infectada",
     "(?:伤口|刀口|切口).{0,8}(?:infection|infected|感染|发炎|流脓|流水|渗液|裂开)":
         "剖腹产的伤口好像感染了",
+    # Round 7 review: a baby with a dry diaper, and an urgent request for a nurse.
+    r"(?:hasn'?t|hasnt|has not) (?:peed|pee'?d|weed|wee'?d)(?! (?:on|in (?:the|my|his|her|a|your)|all over|yet on))":
+        "he hasn't peed since this morning",
+    r"(?:hasn'?t|hasnt|has not|haven'?t|havent|have not|didn'?t|did not) (?:had|have|made|done) (?:a |any |one )?(?:wet|pee|peed) (?:diaper|diapers|nappy|nappies)":
+        "we haven't had a wet diaper all day",
+    r"(?:no|zero|not (?:a|one|any|a single)) (?:wet|pee|peed) (?:diaper|diapers|nappy|nappies)(?! rash)":
+        "no wet diaper since 6 am, is that ok?",
+    r"(?:only )?dry (?:diaper|diapers|nappy|nappies) (?:since|all|for|today|this|every)":
+        "only dry diapers since lunch",
+    r"(?:diaper|diapers|nappy|nappies) (?:is|are|has been|have been|still|stayed|stay) (?:still )?dry":
+        "her diaper is still dry after 8 hours",
+    r"(?<!j'ai )(?<!jai )(?<!n'ai )(?<!j'ai encore )(?:pas|pu|plus|jamais) (?:encore |re)?fait (?:de |son |ses )?pipis?(?! (?:sur|dans|partout))":
+        "Y'a pas encore fait pipi depuis à matin",
+    r"(?:pas|aucune|pas une|pas une seule|zero) (?:de |seule )?couches? (?:de )?(?:mouillee|mouillees|pipi)":
+        "Pas de couche mouillée depuis hier soir",
+    r"couches? (?:est |sont |reste |restent )?(?:toujours |encore )?seches? (?:depuis|toute|tout|aujourd'?hui|ce matin|a matin)":
+        "sa couche est toujours sèche depuis ce matin",
+    r"(?:pas|pu|plus) mouille (?:sa|une|ses|de) couches?":
+        "il a pas mouillé sa couche de la journée",
+    r"(?:need|needs|needed|gotta|have to|must) (?:to )?(?:talk|speak) (?:to|with) (?:a|the|my|your|an|someone like a) nurse(?!'s)":
+        "I need to talk to a nurse now",
+    r"(?:need|needs|needed) (?:a|the|my|your) nurse(?!'s| (?:visit|appointment))":
+        "I need a nurse today",
+    r"(?:want|wanna|would like|'d like|like) to (?:talk|speak) (?:to|with) (?:a|the|my|your) nurse (?:[\w']+ ){0,2}(?:now|today|asap|a\.s\.a\.p|right away|right now|urgently|as soon as possible|tonight|please|pls|plz)":
+        "I'd like to speak with a nurse asap please",
+    r"(?:can|could|please have|have|get) (?:a|the|my) nurse (?:to )?(?:call|phone|ring|contact|text) me(?: back)? (?:[\w']+ ){0,2}(?:now|today|asap|a\.s\.a\.p|right away|right now|urgently|as soon as possible|tonight|please|pls|plz)":
+        "can a nurse call me back today?",
+    r"nurse (?:asap|a\.s\.a\.p|urgently|right now|right away)":
+        "nurse asap pls",
+    r"(?:parler|jaser|placoter) (?:a |avec )(?:une |un |l'|mon |ma |votre |vot' )infirmiere?s? (?:[\w']+ ){0,2}(?:vite|aujourd'?hui|maintenant|rapidement|au plus vite|tout de suite|asap|svp|s'il vous plait|s'il-vous-plait|urgent|ce soir)":
+        "J'aimerais parler à une infirmière vite",
+    r"besoin (?:de |d')?(?:parler (?:a|avec) |voir |jaser avec )?(?:une |un |l'|mon |ma )infirmiere?":
+        "J'ai besoin d'une infirmière",
+    r"(?:qu'une|qu'un|que l'|que mon|que ma) infirmiere? (?:m'appelle|me rappelle|me telephone|me contacte|m'appelle pas) (?:[\w']+ ){0,2}(?:vite|aujourd'?hui|maintenant|rapidement|au plus vite|tout de suite|asap|svp|s'il vous plait|s'il-vous-plait|urgent|ce soir)":
+        "j'aimerais qu'une infirmière m'appelle aujourd'hui",
 }
 
 
