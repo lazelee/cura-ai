@@ -14,7 +14,7 @@
   &nbsp;&middot;&nbsp;
   <a href="{{ url_for('web.mother_profile', mother_id=mother.id) }}">View full profile</a>
   &nbsp;&middot;&nbsp;
-  Opened {{ item.opened_at[:16] | replace("T"," ") }}
+  Opened {{ item.opened_at | local_time }}
   {% if mother.safe_to_text == "neutral" %}
     &nbsp;<span class="tag tag-discreet">DISCREET MODE</span>
   {% endif %}
@@ -45,7 +45,7 @@
     {% for m in msgs %}
     <li class="{{ 'inbound' if m.direction == 'in' else 'outbound' }}">
       <div class="msg-meta">
-        {{ m.created_at[:16] | replace("T"," ") }}
+        {{ m.created_at | local_time }}
         &nbsp;·&nbsp;
         {% if m.direction == "in" %}
           <strong>Her</strong>
@@ -203,7 +203,7 @@
 {% else %}
   <div class="card">
     <p>This case is <strong>{{ item.status }}</strong>
-    {% if item.closed_at %}(closed {{ item.closed_at[:10] }}){% endif %}.</p>
+    {% if item.closed_at %}(closed {{ item.closed_at | local_time }}){% endif %}.</p>
   </div>
 {% endif %}
 

@@ -69,7 +69,10 @@
           </div>
         {% endif %}
       </td>
-      <td class="waiting">{{ i.waiting_since[:16] | replace("T"," ") }}</td>
+      <td class="waiting waiting-for">
+        {{ i.waiting_since | waited(now_local) }}
+        <div class="waiting-since">{{ i.waiting_since | since(now_local) }}</div>
+      </td>
       <td>
         {% if i.reason and "safety at home" in i.reason.lower() %}
           <span class="tag tag-discreet">DISCREET MODE</span>

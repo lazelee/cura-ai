@@ -22,7 +22,7 @@
     {% for m in msgs %}
     <li class="{{ 'inbound' if m.direction == 'in' else 'outbound' }}">
       <div class="msg-meta">
-        {{ m.created_at[:16] | replace("T"," ") }}
+        {{ m.created_at | local_time }}
         &nbsp;·&nbsp;
         {% if m.direction == "in" %}
           <strong>Her</strong>
@@ -68,7 +68,7 @@
       <tr class="plan-row-{{ c.status }}">
         <td>{{ c.label or "—" }}</td>
         <td>{{ c.kind }}</td>
-        <td>{{ c.due_at[:10] if c.due_at else "—" }}</td>
+        <td>{{ c.due_at | local_time("date") }}</td>
         <td>{{ c.status }}</td>
         <td>{{ c.current_step or "—" }}</td>
       </tr>
@@ -92,7 +92,7 @@
     <tbody>
     {% for row in audit_rows %}
       <tr>
-        <td class="waiting">{{ row.created_at[:16] | replace("T"," ") }}</td>
+        <td class="waiting">{{ row.created_at | local_time }}</td>
         <td>{{ row.actor or "—" }}</td>
         <td>{{ row.action }}</td>
         <td style="font-size:0.75rem;color:#6f6f6f">{{ row.details or "" }}</td>

@@ -21,7 +21,7 @@
     <tbody>
     {% for row in rows %}
       <tr>
-        <td class="waiting">{{ row.received_at[:16] | replace("T"," ") }}</td>
+        <td class="waiting">{{ row.received_at | local_time }}</td>
         <td>{{ row.phone }}</td>
         <td>
           {% if row.rule_tier == "red" %}<span class="tag tag-red">RED</span>
