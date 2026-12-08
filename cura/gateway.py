@@ -110,10 +110,12 @@ def _store(conn: sqlite3.Connection, mother_id: str, direction: str, body: str, 
 NEUTRAL_ALLOWED = frozenset({
     "welcome_neutral", "neutral_checkin", "neutral_ok", "neutral_call", "reminder", "reprompt", "stop_confirm",
     "stopped_neutral", "emergency_neutral", "crisis_neutral", "baby_emergency_neutral",
+    "baby_ed_neutral", "baby_today_neutral",
 })
 NEUTRAL_MAP = {
     "welcome": "welcome_neutral", "stopped": "stopped_neutral",
     "emergency": "emergency_neutral", "crisis": "crisis_neutral", "baby_emergency": "baby_emergency_neutral",
+    "baby_ed": "baby_ed_neutral", "baby_today": "baby_today_neutral",
     "nurse_will_call": "neutral_call", "ack_review": "neutral_ok", "thanks": "neutral_ok",
     "reprompt_after_text": "reprompt",
 }
@@ -245,7 +247,8 @@ def _sent_to_unknown(conn: sqlite3.Connection, phone: str, key: str, since) -> b
 def receive_unknown(conn: sqlite3.Connection, phone: str, body: str) -> int:
     """A text from a number that is not enrolled. Rules only, no model, and no queue item.
 
-    A rule for baby_emergency, emergency or crisis always gets the neutral safety message
+    A rule for baby_emergency, emergency, baby_ed, baby_today or crisis always gets the neutral safety message
+    (the baby's age is unknown here, so a baby's temperature gets the young-baby message, baby_ed)
     (at most once per message per number per hour). Anything else gets one short reply
     that names no program, at most once per number per day. STOP gets no reply.
     Returns the unmatched_messages row id.

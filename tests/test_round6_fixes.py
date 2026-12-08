@@ -85,10 +85,11 @@ def _out(tier, needs=(), confidence=0.9, evidence=()):
     return ClassifierOutput(tier=tier, needs=list(needs), confidence=confidence, evidence=list(evidence))
 
 
-@pytest.mark.parametrize("need", ["baby_unwell", "needs_nurse_today"])
-def test_r6_2_nurse_today_needs_are_red_nurse_will_call(need):
+@pytest.mark.parametrize("need,action", [("baby_unwell", "baby_today"), ("needs_nurse_today", "nurse_will_call")])
+def test_r6_2_nurse_today_needs_are_red(need, action):
+    # Round 7: baby_unwell sends "your baby needs to be checked today" instead of "your nurse will call".
     tier, actions, _ = model_action(_out("yellow", [need]), 0.6)
-    assert tier == "red" and actions == ["nurse_will_call"]
+    assert tier == "red" and actions == [action]
 
 
 def test_r6_2_nurse_today_with_a_crisis_need_keeps_the_crisis_message():

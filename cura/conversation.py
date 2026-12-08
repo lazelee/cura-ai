@@ -36,16 +36,16 @@ from datetime import timedelta
 from . import audit, clock, gateway, queue
 from .db import transaction
 from .schedule import STEPS, send_step, step_prompt
-from .tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages
+from .tiers import ACTIONS, GREEN, IMMEDIATE_ORDER, RED, YELLOW, highest, immediate_messages
 from .triage import phq
 from .triage.normalize import normalize, parse_numbers, parse_single_option
-from .triage.pipeline import ModelVerdict, Structured, TriageOutcome, run_models, triage_message
+from .triage.pipeline import ModelVerdict, Structured, TriageOutcome, baby_age_days, run_models, triage_message
 from .triage.rules import apply_rules
 
-# Fixed messages sent at once, never waiting for a nurse (the first three of tiers.ACTIONS).
+# Fixed messages sent at once, never waiting for a nurse (tiers.IMMEDIATE_ORDER).
 # A rule-caught one goes before the model runs, in its neutral wording; one the model adds follows
 # when it has read the reply.
-IMMEDIATE = {a: a for a in ACTIONS if a in ("baby_emergency", "crisis", "emergency")}
+IMMEDIATE = {a: a for a in ACTIONS if a in IMMEDIATE_ORDER}
 
 ANY_TIME_QUESTION = "(message sent any time)"
 AFTER_STOP_QUESTION = "(message after STOP)"
@@ -263,7 +263,7 @@ def _send_rules_first(conn, mother, message_id: int, body: str, checkin_id: int 
     you" follows (_nurse_followup). If the model adds a stricter or extra message, that one is
     sent afterwards.
     """
-    rule = apply_rules(body)
+    rule = apply_rules(body, baby_age_days(conn, mother))
     keys = immediate_messages(rule.actions)
     if keys:
         with transaction(conn):

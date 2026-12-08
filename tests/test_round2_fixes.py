@@ -296,8 +296,10 @@ def test_f4_cant_stop_bleeding_is_still_an_emergency(demo):
 
 def test_f5_system_prompt_keeps_baby_emergency_for_the_baby():
     from cura.triage.models import SYSTEM_PROMPT
-    assert ("baby_emergency is only about the baby (not breathing, blue, limp, unresponsive). The mother fainting "
-            "or feeling faint is a danger sign for the mother, not baby_emergency.") in SYSTEM_PROMPT
+    # Round 7: arrest-type signs only (blue or grey, limp or floppy, a seizure).
+    assert ("baby_emergency is only about the baby (not breathing, blue or grey, limp or floppy, unresponsive, "
+            "a seizure). The mother fainting or feeling faint is a danger sign for the mother, not baby_emergency."
+            ) in SYSTEM_PROMPT
 
 
 def test_f5_a_model_that_says_baby_emergency_for_her_fainting_still_sends_her_emergency_first(demo):

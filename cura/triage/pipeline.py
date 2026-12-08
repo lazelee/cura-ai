@@ -18,6 +18,7 @@ import json
 import re
 import sqlite3
 from dataclasses import dataclass, field
+from datetime import date
 
 from .. import audit, clock
 from ..config import get_settings
@@ -28,7 +29,7 @@ from ..tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages, st
 from . import phq
 from .models import Classifier, ClassifierOutput, get_classifier
 from .normalize import detect_language, normalize
-from .rules import RuleResult, apply_rules, danger_sign_needs
+from .rules import RuleResult, apply_rules, danger_sign_needs, load_rules
 
 
 @dataclass
@@ -42,30 +43,125 @@ class Structured:
 
 
 DANGER_SIGN_NEEDS = {"bleeding", "fever", "headache_vision", "breathing_chest", "seizure", "leg", "wound"}
+# Round 7: the baby's own needs. Code picks the message from the baby's age (baby_message).
+BABY_NEEDS = {"baby_fever", "baby_urgent"}
 # CLINICAL: needs that send the crisis message (9-8-8, and 911 if she or her baby is in danger).
 CRISIS_NEEDS = {"self_harm", "harm_baby", "psychosis"}
 # A model safety_at_home that comes with one of these is set aside (round 5): Granite tagged fainting,
 # bleeding, fever and psychosis described by a partner as "safety at home". The nurse is told to ask.
-SAFETY_ASIDE_NEEDS = DANGER_SIGN_NEEDS | {"psychosis", "baby_emergency"}
+SAFETY_ASIDE_NEEDS = DANGER_SIGN_NEEDS | BABY_NEEDS | {"psychosis", "baby_emergency"}
 SAFETY_ASIDE_NOTE = "Granite also suggested a safety concern: ask discreetly"
 SAFETY_MODEL_ONLY = "Possible safety concern (Granite only): confirm or dismiss on the call"
 # Round 6: needs that mean "a nurse should call today", chosen on purpose rather than as a fallback.
+# Round 7: baby_unwell sends baby_today ("your baby needs to be checked today") instead.
 NURSE_TODAY_NEEDS = {"baby_unwell", "needs_nurse_today"}
-# Round 6: the baby 911 message needs a quote that describes the baby's breathing, colour, tone or
-# waking. Granite tagged a partner's account of psychosis that mentions the baby as a baby emergency.
-# CLINICAL: words that describe a baby in immediate danger, after normalize().
+# Round 6: the baby 911 message needs a quote that describes the baby in immediate danger. Granite tagged
+# a partner's account of psychosis that mentions the baby as a baby emergency.
+# Round 7: arrest-type words only (not breathing, blue or grey, limp or floppy, won't wake or
+# unresponsive, a seizure or words that describe one; and choking). "Breathing fast" or "very sleepy" is baby_ed, not 911.
+# CLINICAL: pending sign-off (round 7 audit). Words after normalize().
+_BABY_ARREST = re.compile(
+    r"(?:not|isn'?t|isnt|stopped|stops|stop|no longer|never|can'?t|cant|cannot|won'?t|wont|doesn'?t|didn'?t)"
+    r" (?:\w+ )?breath(?:e|es|ing)?|no breath|blue|grey|gray|limp|floppy"
+    r"|(?:won'?t|wont|can'?t|cant|cannot|not|doesn'?t|didn'?t|couldn'?t|hard to) (?:\w+ )?wak(?:e|ing)|unresponsive"
+    r"|not respond|no response|not moving|isn'?t moving|stopped moving|seizur|seizing|convuls|choking"
+    r"|twitch|jerk|stiff"                                            # a seizure, described
+    r"|lips? (?:\w+ ){0,3}(?:purple|dusky)|(?:long )?pauses? (?:in|between)"   # cyanosis, apnea
+    r"|levres? (?:\w+ ){0,3}(?:mauves?|violett?e?s?)|labios (?:\w+ ){0,4}morad"
+    r"|ne respire (?:pas|plus|pu)|respire (?:pas|plus|pu)|arrete de respirer|bleue?s?|grise?s?|\bmou\b|molle|inerte"
+    r"|(?:ne )?se reveille (?:pas|plus|pu)|reveiller|ne reagit|reagit (?:pas|plus|pu)|repond (?:pas|plus|pu)"
+    r"|bouge (?:pas|plus|pu)|convuls|etouff|secousse|raide"
+    r"|no respira|dej[oae] de respirar|azul|morad[oa]|gris|flacid|floj|no (?:se )?despierta|no reac?ciona"
+    r"|no responde|no se mueve|convuls|ahog|sacudida|tembl|tiembl|rigid"
+    r"|不呼吸|没有呼吸|没呼吸|停止呼吸|没了呼吸|呼吸停|没气|不喘气|发紫|发青|发蓝|发灰|紫了|青了|软"
+    r"|叫不醒|醒不过来|醒不来|没反应|不动了|没动静|抽搐|抽筋|一直抽|抽动|抽风|发直|发僵|噎"
+    r"|bu hu ?xi|mei hu ?xi|fa ?zi|jiao bu xing")
+# The round-6 words, broader: the baby's breathing, colour, tone or waking. A Granite baby emergency
+# whose quote has these but no arrest word ("breathing fast", "very sleepy") gets baby_ed.
 _BABY_STATE = re.compile(
     r"breath|blue|limp|floppy|wake|waking|respond|moving|grey|gray|purple|pale|choking"
-    r"|twitch|jerk|seizure|convuls|stiff"
+    r"|twitch|jerk|seizure|convuls|stiff|sleepy"
     r"|respir|bleu|mou\b|molle|reveill|reagit|repond|bouge|inerte|violet|etouff|gris|secousse|raide"
     r"|morad|azul|flacid|floj|despiert|reac?ciona|respond|mueve|palid|ahog|sacudida|tembl|tiembl|rigid"
     r"|呼吸|喘气|没气|发紫|发青|发蓝|发灰|紫了|软|叫不醒|醒不|没反应|不动|动不了|没动静|噎"
     r"|抽搐|抽筋|一直抽|抽动|抽风|发直|发僵|hu ?xi|fa ?zi|jiao bu xing")
+# A fear that something might happen, not something happening (round 7): "I keep checking if he's
+# breathing", "总担心宝宝会突然没了呼吸", "j'ai peur qu'il arrête de respirer", "me da miedo que deje de
+# respirar". A worry word counts only with a "might happen" word in the same clause, so "I'm scared,
+# she's blue" and "help I'm scared she's not breathing" still get the 911 message.
+_WORRY = re.compile(
+    r"(?<![\w'])(?:worr(?:y|ied|ies|ying)|afraid|scared|scare|fear(?:ful)?|frightened|terrified|anxious|nervous"
+    r"|peur|inquiet(?:e|ude)?|angoiss\w*|crains?|miedo|preocup\w*|asustad[oa]|temo)(?![\w'])"
+    r"|担心|害怕|怕|恐惧|焦虑|不放心")
+_MIGHT = re.compile(
+    r"\w'll(?![\w'])|(?<![\w'])(?:will|might|may|could|would|going to|gonna|if|suddenly|someday|one day|ever"
+    r"|qu'il|qu'elle|que (?:deje|se|pare|no|vaya)|de que|pourrait|puisse)(?![\w'])"
+    r"|会|突然|万一|要是|如果|哪天|随时")
+_ANTICIPATION = re.compile(
+    r"keep(?:s)? checking|kept checking|what if|check(?:ing)? (?:if|that|whether|on) (?:he|she|him|her|the baby|baby)"
+    r"|(?<![\w'])et si(?![\w'])|(?<![\w'])y si(?![\w'])|万一|总担心|一直担心|老是担心|总是担心|总怕")
 
 
-def baby_state_quoted(evidence: list[str]) -> bool:
-    """Does any quote describe the baby's breathing, colour, tone or waking?"""
-    return any(_BABY_STATE.search(normalize(e)) for e in evidence)
+def _clause_around(text: str, start: int, end: int) -> str:
+    from .rules import _clause_after, _clause_before
+    return _clause_before(text, start) + text[start:end] + _clause_after(text, end)
+
+
+def _fear_only(text: str, start: int, end: int, check_fear: bool) -> bool:
+    """Is this arrest word a fear that it might happen (in her clause), rather than a report?"""
+    clause = _clause_around(text, start, end)
+    before = _clause_around(text, start, start)
+    if _ANTICIPATION.search(clause):
+        return True
+    return bool(_WORRY.search(before)) and (bool(_MIGHT.search(clause)) or check_fear)
+
+
+def baby_state_quoted(evidence: list[str], reply: str = "", check: tuple[str, str] | None = None) -> bool:
+    """Does any quote describe the baby in immediate danger (arrest-type words), and not only a fear
+    that it might happen? Each quote is read in the reply around it."""
+    return bool(_arrest_quotes(evidence, reply, check)[0])
+
+
+def _arrest_quotes(evidence: list[str], reply: str, check: tuple[str, str] | None,
+                   words: re.Pattern = _BABY_ARREST) -> tuple[list[str], list[str]]:
+    """(quotes reporting the baby in danger, quotes where it is only a fear), for arrest-type words
+    (or, with words=_BABY_STATE, any words about the baby's breathing, colour, tone or waking)."""
+    text = normalize(reply)
+    check_quote = normalize(check[1]) if check and check[0] == "fear" and check[1] else ""
+    reported, feared = [], []
+    for e in evidence:
+        quote = normalize(e)
+        at = text.find(quote) if text and quote else -1
+        base, scope = (at, text) if at >= 0 else (0, quote)
+        check_fear = bool(check_quote) and (quote in check_quote or check_quote in quote)
+        found = False
+        for m in words.finditer(quote):
+            found = True
+            if not _fear_only(scope, base + m.start(), base + m.end(), check_fear):
+                reported.append(e)
+                break
+        else:
+            if found:
+                feared.append(e)
+    return reported, feared
+
+
+def baby_age_days(conn: sqlite3.Connection, mother: sqlite3.Row) -> int | None:
+    """The baby's age in days today (local time, demo clock), from the registry's birth date."""
+    try:
+        birth = date.fromisoformat(mother["baby_birth_date"])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+    return (clock.to_local(clock.now(conn)).date() - birth).days
+
+
+def baby_message(baby_age_days: int | None, urgent: bool) -> str:
+    """CLINICAL: pending sign-off (round 7 audit). Urgent signs, or a fever under 90 days (or age
+    unknown): baby_ed. A fever at 90 days or more: baby_today."""
+    young_days = load_rules()[0]["numeric_fever"]["baby_young_days"]
+    if urgent or baby_age_days is None or baby_age_days < young_days:
+        return "baby_ed"
+    return "baby_today"
 
 
 def safety_set_aside(out: ClassifierOutput) -> bool:
@@ -106,7 +202,8 @@ def red_only_from_the_danger_floor(out: ClassifierOutput) -> bool:
 
 def model_action(out: ClassifierOutput, min_confidence: float, *,
                  gate_baby_911: bool = True, danger_floor: bool = True, nurse_today: bool = True,
-                 baby_quote_check: bool = True) -> tuple[str, list[str], list[str]]:
+                 baby_quote_check: bool = True, reply: str = "",
+                 baby_age_days: int | None = None) -> tuple[str, list[str], list[str]]:
     """Turn validated model output into (model tier, fixed messages, evidence notes).
 
     The model chooses among fixed messages only. Each need is read on its own, so
@@ -125,6 +222,15 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
     - any other red: "your nurse will call you".
     Round 6: the baby 911 message also needs a quote that describes the baby's breathing, colour,
     tone or waking (baby_quote_check); otherwise "your nurse will call you".
+    Round 7 (pending clinical sign-off):
+    - the baby 911 quote must have arrest-type words (not breathing, blue or grey, limp or floppy,
+      won't wake, a seizure). A quote about the baby's breathing or waking without them ("breathing
+      fast") gets baby_ed. A fear that it might happen ("I'm afraid he'll stop breathing") is not a
+      need at all: no 911, no baby_ed, and yellow for a nurse to read if nothing else is red;
+    - baby_fever and baby_urgent: red. baby_urgent, or a fever under 90 days: baby_ed (emergency
+      department now), which needs the model's red, confidence and a quote like the mother's emergency
+      message (otherwise baby_today). A fever at 90 days or more: baby_today;
+    - baby_unwell: baby_today ("your baby needs to be checked today") instead of "your nurse will call".
 
     gate_baby_911=False restores the round-3 behaviour (a quote alone sends the baby 911
     message), and danger_floor=False the round-3 danger-sign rule (red only if the model said
@@ -134,9 +240,21 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
     has_quote = bool(out.evidence)
     confident = out.confidence >= min_confidence
     tier, actions, notes = out.tier, [], []
+    sure = out.tier == RED and confident and has_quote
+    feared_only = False
     if needs & CRISIS_NEEDS:
         tier = RED
         actions.append("crisis")
+    states = None
+    if "baby_emergency" in needs and gate_baby_911 and baby_quote_check:
+        reported, feared = _arrest_quotes(out.evidence, reply, out._check)
+        states = _arrest_quotes(out.evidence, reply, out._check, _BABY_STATE)
+        if (feared or states[1]) and not reported and not states[0]:
+            # A fear that it might happen, not a report: not a need (round 7).
+            feared_only = True
+            needs.discard("baby_emergency")
+            notes.append("Model reported a baby emergency, but her words are a fear that it might happen: "
+                         "no 911 message; nurse to read")
     if "baby_emergency" in needs:
         tier = RED
         if not gate_baby_911:
@@ -148,13 +266,27 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
         elif needs & DANGER_SIGN_NEEDS:
             notes.append("Model reported a baby emergency and a danger sign for the mother: "
                          "the mother's emergency message instead of the baby's")
-        elif out.tier == RED and confident and has_quote and (not baby_quote_check or baby_state_quoted(out.evidence)):
+        elif sure and (not baby_quote_check or baby_state_quoted(out.evidence, reply, out._check)):
             actions.append("baby_emergency")
+        elif sure and (states[0] if states is not None else any(_BABY_STATE.search(normalize(e)) for e in out.evidence)):
+            # Round 7: about the baby's breathing or waking, without an arrest word ("breathing fast").
+            actions.append("baby_ed")
+            notes.append("Model reported a baby emergency; her words describe the baby's breathing or waking "
+                         "but not an arrest: emergency department message, not 911")
         else:
             actions.append("nurse_will_call")
             why = (("tier " + out.tier) if out.tier != RED else "low confidence" if not confident
                    else "no quote" if not has_quote else "no quote describing the baby's breathing, colour or waking")
             notes.append(f"Model reported a baby emergency ({why}); nurse to call, no 911 message on a guess")
+    if needs & BABY_NEEDS:
+        tier = RED
+        wanted = baby_message(baby_age_days, urgent="baby_urgent" in needs)
+        if wanted == "baby_ed" and not sure:
+            wanted = "baby_today"
+            why = ("tier " + out.tier) if out.tier != RED else ("low confidence" if not confident else "no quote")
+            notes.append(f"Model reported a baby who needs care now ({why}): checked today, "
+                         "no emergency department message on a guess")
+        actions.append(wanted)
     danger = needs & DANGER_SIGN_NEEDS
     if danger and (danger_floor or out.tier == RED):
         tier = RED                                   # a danger sign is never less than red
@@ -174,9 +306,14 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
         # questions on a phone someone else may read. (Neutral mode needs a rule hit or a nurse.)
         tier = RED
         actions.append("nurse_call")
-    if nurse_today and needs & NURSE_TODAY_NEEDS:
+    if nurse_today and "baby_unwell" in needs:
+        tier = RED
+        actions.append("baby_today")
+    if nurse_today and "needs_nurse_today" in needs:
         tier = RED
         actions.append("nurse_will_call")
+    if feared_only and not actions and tier == RED:
+        tier = YELLOW     # the model's red came from the fear alone
     if tier == RED and not actions:
         actions.append("nurse_will_call")
     return tier, actions, list(dict.fromkeys(notes))
@@ -238,12 +375,17 @@ def triage_message(
     structured: Structured | None = None,
     classifier: Classifier | None = None,
     verdict: ModelVerdict | None = None,
+    baby_age: int | None = None,
 ) -> TriageOutcome:
+    """`baby_age`: the baby's age in days when the message arrived (default: from her record and the clock).
+    It decides the message for the baby's fever (rules and model alike)."""
     clinical = get_settings().clinical
     language = detect_language(reply, mother["language"])
+    if baby_age is None:
+        baby_age = baby_age_days(conn, mother)
 
     # Rules (or parsed answers)
-    rule = _structured_rules(structured) if structured else apply_rules(reply)
+    rule = _structured_rules(structured) if structured else apply_rules(reply, baby_age)
 
     # The mood screen, scored by code
     screen_tier, screen, screen_evidence, screen_actions = GREEN, None, [], []
@@ -284,7 +426,8 @@ def triage_message(
             out = verdict.output
             model_output = out.model_dump_json()
             translation = out.translation_en
-            model_tier, ai_actions, notes = model_action(out, clinical.min_model_confidence)
+            model_tier, ai_actions, notes = model_action(out, clinical.min_model_confidence, reply=reply,
+                                                         baby_age_days=baby_age)
             floor_only = model_tier == RED and red_only_from_the_danger_floor(out)
             if out.confidence < clinical.min_model_confidence:
                 model_tier = highest(model_tier, YELLOW)
@@ -372,8 +515,10 @@ def _reason(actions: list[str], sent: set[str], needs: list[str], screen_evidenc
                   else "Self-harm or harm-to-baby concern; possible postpartum psychosis (9-8-8 sent)")
     labels = {"baby_emergency": "Baby emergency reported (911 message sent)",
               "crisis": crisis,
-              "emergency": "Danger sign reported (emergency message sent)"}
-    named = [labels[a] for a in ("baby_emergency", "crisis", "emergency") if a in sent]
+              "emergency": "Danger sign reported (emergency message sent)",
+              "baby_ed": "Baby needs emergency care (emergency department message sent)",
+              "baby_today": "Baby needs a check today (message sent)"}
+    named = [labels[a] for a in ("baby_emergency", "crisis", "emergency", "baby_ed", "baby_today") if a in sent]
     at_home = ""
     if "nurse_call" in actions and not named:
         named.append(at_home_label)

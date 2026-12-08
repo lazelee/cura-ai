@@ -23,9 +23,11 @@ def highest(*tiers: str | None) -> str:
 
 
 # Fixed messages, strictest first. Defined once; rules, pipeline, conversation and queue import it.
-ACTIONS = ("baby_emergency", "crisis", "emergency", "nurse_call", "neutral_call", "nurse_will_call", "review")
-# Sent at once, in this order, when they apply: the 911 message first, then the 9-8-8 message.
-IMMEDIATE_ORDER = ("baby_emergency", "emergency", "crisis")
+# Round 7: baby_ed (the baby to the emergency department now) and baby_today (the baby checked today).
+ACTIONS = ("baby_emergency", "crisis", "emergency", "baby_ed", "baby_today", "nurse_call", "neutral_call",
+           "nurse_will_call", "review")
+# Sent at once, in this order, when they apply: the 911 message first, then the baby's message, then 9-8-8.
+IMMEDIATE_ORDER = ("baby_emergency", "emergency", "baby_ed", "baby_today", "crisis")
 
 
 def action_rank(action: str | None) -> int:
@@ -44,9 +46,15 @@ def strictest(*actions: str | None) -> str | None:
 
 
 def immediate_messages(actions) -> list[str]:
-    """The safety templates to send at once: at most one 911 message, then 9-8-8 if it applies."""
+    """The safety templates to send at once, never two 911 texts for one reply:
+    - at most one 911 message: the baby's (baby_emergency) or the mother's (emergency);
+    - then the baby's own message (baby_ed, else baby_today), unless the baby 911 message went: the
+      mother's emergency message is about her, so a sick baby still gets its own (both have a fever);
+    - then 9-8-8 if crisis applies."""
     actions = set(actions)
     out = [a for a in ("baby_emergency", "emergency") if a in actions][:1]
+    if "baby_emergency" not in out:
+        out += [a for a in ("baby_ed", "baby_today") if a in actions][:1]
     if "crisis" in actions:
         out.append("crisis")
     return out

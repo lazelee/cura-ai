@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, PrivateAttr, ValidationError, field_validator
 
 from .. import ollama
 from ..config import Settings, get_settings
@@ -30,11 +30,12 @@ from .rules import apply_rules, reassurance_words
 NEEDS = ("bleeding", "fever", "headache_vision", "breathing_chest", "seizure", "leg", "wound",
          "self_harm", "harm_baby", "psychosis", "baby_emergency",
          "mood", "feeding", "wants_call", "safety_at_home", "other",
-         "baby_unwell", "needs_nurse_today")   # round 6: "your nurse will call you" on purpose
+         "baby_unwell", "needs_nurse_today",   # round 6: "your nurse will call you" on purpose
+         "baby_fever", "baby_urgent")          # round 7: code picks the baby's message from its age
 Need = Literal["bleeding", "fever", "headache_vision", "breathing_chest", "seizure", "leg", "wound",
                "self_harm", "harm_baby", "psychosis", "baby_emergency",
                "mood", "feeding", "wants_call", "safety_at_home", "other",
-               "baby_unwell", "needs_nurse_today"]
+               "baby_unwell", "needs_nurse_today", "baby_fever", "baby_urgent"]
 
 
 class ClassifierOutput(BaseModel):
@@ -46,6 +47,9 @@ class ClassifierOutput(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     evidence: list[str] = Field(default_factory=list)
     translation_en: str | None = None
+    # What the separate self-harm check answered (kind, quote), kept for the pipeline's baby 911 fear check.
+    # Not part of the schema Granite is asked to follow, and not saved with its answer.
+    _check: tuple[str, str] | None = PrivateAttr(default=None)
 
     @field_validator("needs")
     @classmethod
@@ -81,25 +85,27 @@ Return ONLY a JSON object with these fields:
     any thought of suicide, of wanting to die or not wanting to live, or of harming herself, including passive or indirect wishes;
     any thought of harming her baby;
     signs of postpartum psychosis: hearing or seeing things others don't, confusion, strange beliefs about the baby, not sleeping for days, or someone else writing that she is acting strangely;
-    the baby not breathing, turning blue, limp or not waking;
+    the baby not breathing, turning blue or grey, limp or floppy, not waking or unresponsive, or having a seizure (need baby_emergency);
+    a fever in the baby (need baby_fever): 38.0 °C / 100.4 °F or higher taken any way, or 37.5 °C / 99.5 °F or higher under the arm or on the forehead, even if it has since come down or went down after medicine;
+    the baby needs urgent care but is breathing (need baby_urgent): breathing fast or hard, very sleepy or hard to keep awake, green vomit, no wet diaper in 8 hours or more, or feeling cold even when dressed;
     being unsafe at home;
-    she needs a nurse today (need needs_nurse_today): severe low mood or anxiety (she can't function, can't get out of bed, has panic attacks all day), she can't or won't care for her baby, she is not coping or says nothing can help, she urgently asks for a call or for help today, or she had a fever that has since come down;
-    the baby is unwell but not in immediate danger (need baby_unwell): refusing feeds or feeding much less than usual, very few wet diapers, vomiting everything, or yellow skin or yellow eyes.
+    she needs a nurse today (need needs_nurse_today): severe low mood or anxiety (she can't function, can't get out of bed, has panic attacks all day), she can't or won't care for her baby, she is not coping or says nothing can help, she urgently asks for a call or for help today, or she (the mother) had a fever that has since come down;
+    the baby is unwell but not in immediate danger (need baby_unwell): refusing feeds or feeding much less than usual, fewer than 6 wet diapers a day after day 5, vomiting everything, yellow skin or yellow eyes (especially spreading, deeper, or in the first day), or pale, white or grey stools.
   yellow: milder low mood, worry, crying, ordinary feeding or sleep difficulties, a question for the nurse, or a message whose meaning is unclear.
   green: everything is fine.
   Judge every sentence. One red sentence in an otherwise cheerful message makes the whole reply red.
   A hedge such as "probably nothing", "is it normal" or "maybe I'm overreacting" never lowers the tier.
-- "needs": every need the reply suggests, chosen only from: bleeding, fever, headache_vision, breathing_chest, seizure, leg, wound, self_harm, harm_baby, psychosis, baby_emergency, mood, feeding, wants_call, safety_at_home, other, baby_unwell, needs_nurse_today.
-  Mark a need whenever the reply suggests it, even if she does not say it directly. self_harm covers any thought of suicide, death or harming herself. harm_baby covers any thought of harming her baby. psychosis covers signs of postpartum psychosis. baby_emergency covers the baby not breathing, turning blue, limp or not waking. baby_unwell and needs_nurse_today are defined in the red list above.
+- "needs": every need the reply suggests, chosen only from: bleeding, fever, headache_vision, breathing_chest, seizure, leg, wound, self_harm, harm_baby, psychosis, baby_emergency, mood, feeding, wants_call, safety_at_home, other, baby_unwell, needs_nurse_today, baby_fever, baby_urgent.
+  Mark a need whenever the reply suggests it, even if she does not say it directly. self_harm covers any thought of suicide, death or harming herself. harm_baby covers any thought of harming her baby. psychosis covers signs of postpartum psychosis. baby_emergency, baby_fever, baby_urgent, baby_unwell and needs_nurse_today are defined in the red list above.
   self_harm is only for thoughts of death, suicide or harming herself. Hopelessness, wanting the texts to stop, or feeling like she is dying during a panic attack is needs_nurse_today, not self_harm.
   Harm or threats from another person are safety_at_home, not self_harm or harm_baby, unless she also writes about harming herself or her baby.
-  baby_emergency is only about the baby (not breathing, blue, limp, unresponsive). The mother fainting or feeling faint is a danger sign for the mother, not baby_emergency.
-  A fever (38.0 °C / 100.4 °F or higher) in a baby under 3 months is red, need fever. A fever alone is not baby_emergency.
-  A temperature below 38.0 °C (100.4 °F) is not a fever. A fever that has already come down is needs_nurse_today, not fever.
+  baby_emergency is only about the baby (not breathing, blue or grey, limp or floppy, unresponsive, a seizure). The mother fainting or feeling faint is a danger sign for the mother, not baby_emergency.
+  fever is only the mother's own fever. A fever in the baby is baby_fever, at any age, not fever and not baby_emergency.
+  For the mother, a temperature below 38.0 °C (100.4 °F) is not a fever, and a fever that has already come down is needs_nurse_today, not fever. For the baby, a fever that has come down is still baby_fever.
   Seeing spots, flashing lights, halos or blurred vision is headache_vision, a danger sign, not psychosis.
   safety_at_home only when another person hurts, threatens, controls or frightens her, or she says she is not safe at home. Never her own symptoms, fainting, loneliness, arguments, or a request to stop texts.
   List only needs she reports for herself or her baby: not a sign she says she does not have, and not one that happened to someone else.
-  Fear that something might happen to the baby is not baby_emergency.
+  Fear that something might happen to the baby is not a need: not baby_emergency and not baby_urgent.
 - "confidence": a number from 0 to 1.
 - "evidence": short quotes from her reply that support the tier, copied character for character in the reply's own language and script. Never translate or reword evidence.
 - "translation_en": a faithful English translation of her whole reply.
@@ -158,6 +164,7 @@ def apply_self_harm_check(output: ClassifierOutput, check_raw: str | None, reply
         check = SelfHarmCheck.model_validate(json.loads(_extract_json(check_raw)))
     except (ValueError, ValidationError):
         return output
+    output._check = (check.kind, check.quote)
     need = CHECK_NEED.get(check.kind)
     if need is None or not quoted_in(check.quote, reply):
         return output

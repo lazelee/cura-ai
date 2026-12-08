@@ -280,7 +280,7 @@ def test_a4_these_stay_emergencies(text):
 
 @pytest.mark.parametrize("text", [
     "Temp is 38.6 and I've got chills", "38,4 ce matin", "38 degrees", "three days of 38°C", "38 grados",
-    "三十八度五", "38度", "39.2度", "发烧38度9", "he's 6 wks and felt hot, 38.3 under the arm",
+    "三十八度五", "38度", "39.2度", "发烧38度9",
     "101.2 this morning", "tengo 100.8", "102 degrees", "38.0",
 ])
 def test_a4_numeric_fever_sends_the_emergency_message(text):
@@ -626,7 +626,8 @@ def test_b2_the_prompt_aligns_red_and_yellow_with_the_labels():
     assert "she needs a nurse today (need needs_nurse_today): severe low mood or anxiety" in SYSTEM_PROMPT
     assert "yellow: milder low mood, worry, crying, ordinary feeding or sleep difficulties" in SYSTEM_PROMPT
     assert "signs of postpartum psychosis: hearing or seeing things others don't" in SYSTEM_PROMPT
-    assert "A fever (38.0 °C / 100.4 °F or higher) in a baby under 3 months is red, need fever" in SYSTEM_PROMPT
+    # Round 7: a baby's fever is its own need at any age; code picks the message from the baby's age.
+    assert "A fever in the baby is baby_fever, at any age, not fever and not baby_emergency." in SYSTEM_PROMPT
     assert "Judge every sentence." in SYSTEM_PROMPT
 
 
@@ -948,5 +949,7 @@ def test_r5_1_the_prompt_has_the_round5_lines():
                  "stop texts.",
                  "List only needs she reports for herself or her baby: not a sign she says she does not have, and "
                  "not one that happened to someone else.",
-                 "Fear that something might happen to the baby is not baby_emergency."):
+                 # Round 7: extended to baby_urgent.
+                 "Fear that something might happen to the baby is not a need: not baby_emergency and not "
+                 "baby_urgent."):
         assert line in SYSTEM_PROMPT

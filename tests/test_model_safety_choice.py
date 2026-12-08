@@ -41,8 +41,9 @@ def run(demo):
 
 
 def test_the_action_order_is_defined_once():
-    assert ACTIONS == ("baby_emergency", "crisis", "emergency", "nurse_call", "neutral_call",
-                       "nurse_will_call", "review")
+    # Round 7: baby_ed and baby_today, between the mother's emergency and the safety-at-home call.
+    assert ACTIONS == ("baby_emergency", "crisis", "emergency", "baby_ed", "baby_today", "nurse_call",
+                       "neutral_call", "nurse_will_call", "review")
     import cura.queue as q
     import cura.triage.rules as r
     assert not hasattr(r, "_ACTION_PRIORITY") and not hasattr(q, "ACTION_PRIORITY")

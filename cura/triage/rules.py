@@ -66,6 +66,9 @@ RED_UNLESS_NEGATED = ("emergency", "nurse_will_call")
 # The category of each kind of temperature reading (task 3, round 7). "fever" is the fever category;
 # the other two are defined under numeric_fever.categories in emergency_phrases.json.
 TEMPERATURE_CATEGORY = {"fever": "fever", "low": "low_temperature", "low_grade": "low_grade_temperature"}
+# Categories whose hits can belong to the baby instead (task 2, round 7), and the baby's need for each.
+BABY_CAN_HAVE = {"fever", "low_temperature", "low_grade_temperature"}
+BABY_NEED = {"fever": "baby_fever", "low_grade": "baby_fever", "low": "baby_low_temperature"}
 
 
 @dataclass(frozen=True)
@@ -80,6 +83,7 @@ class Hit:
     from_variant: bool = False   # found only in a typo-corrected version of the reply
     celsius: float | None = None   # a temperature: its value in °C
     site: str | None = None        # a temperature: where it was taken, if she said
+    reading: str | None = None     # a temperature: "fever", "low_grade" or "low" (None for a fever word)
 
 
 @dataclass
@@ -366,6 +370,73 @@ def numeric_fevers(text: str, spec: dict) -> list[tuple[int, int, str]]:
     return [(r.start, r.end, r.matched) for r in body_temperatures(text, spec) if r.kind == "fever"]
 
 
+# --- whose temperature: the mother's or the baby's (round 7, task 2) -----------------------------------
+# A temperature or fever word belongs to the baby if its clause names the baby (baby, bebe, 宝宝, he,
+# she, il, elle, ella, 他, 她, or an age: "6 wks", "6 semaines", "六周", "2个月"), and to the mother if
+# it names her (I, my, me, je, j', yo, tengo, 我). With neither, the clause before (up to two back,
+# because "and" and commas split clauses: "he's 6 wks and felt hot so I checked, 38.3 under the arm"),
+# then the one after, are read. With no subject at all it stays the mother's: the emergency message, as
+# before round 7. Both in one clause: both messages. "My baby", "I checked", "I think" and "il y a" are
+# set aside first, so the mother measuring her baby's temperature is not read as her own fever.
+_BABY_WORDS = re.compile(
+    r"(?<![\w'])(?:(?:bab(?:y|ies)|bb|newborn|infant|son|daughter|little one|lo)(?:'s)?|he|she|him|her|his"
+    r"|he'?s|she'?s|bebes?|nourrisson|fils|fille|il|elle|lui|p'?tite?|petite?"
+    r"|nene|nena|nino|nina|hij[oa]|ella|bebit[oa])(?![\w'])"
+    r"|宝宝|宝贝|孩子|儿子|女儿|婴儿|小孩|娃|他|她")
+_AGE_WORDS = re.compile(
+    r"(?<![\w.,])\d{1,2} ?(?:wks?|weeks?|semaines?|semanas?|mois|meses|months?|mos?|days? old|jours de vie"
+    r"|dias de nacid[oa])(?![\w'])"
+    r"|(?:\d{1,2}|[一二三四五六七八九十两半]+)(?:周|週|个月|天大|个礼拜)")
+_MOTHER_WORDS = re.compile(
+    r"(?<![\w'])(?:i|i'?m|i'?ve|i'?d|me|my|mine|myself|je|moi|ma|mon|mes|yo|mi|mis|tengo|tuve|estoy)(?![\w'])"
+    r"|(?<![\w'])[jm]'|我")
+_SET_ASIDE = re.compile(
+    r"(?<![\w'])(?:my|our) (?:little )?(?:baby|son|daughter|newborn|lo|bb|kid|boy|girl|little one)(?![\w'])"
+    r"|(?<![\w'])(?:mon|ma|notre) (?:bebe|bb|fils|fille|petit|petite|garcon)(?![\w'])"
+    r"|(?<![\w'])(?:mi|nuestr[oa]) (?:bebe|hij[oa]|nen[ea]|nin[oa])(?![\w'])"
+    r"|我(?:的|家)?(?=宝宝|孩子|儿子|女儿|宝贝|小孩)")
+_MEASURING = re.compile(
+    r"(?<![\w'])i (?:just |also |then |finally )?(?:checked|check|took|take|measured|tested|got|think|thought"
+    r"|guess|gave|noticed|used)(?![\w'])"
+    r"|(?<![\w'])(?:j'ai|je l'ai|je lui ai) (?:pris|verifie|mesure|donne)(?![\w'])|(?<![\w'])je (?:pense|crois)(?![\w'])"
+    r"|(?<![\w'])il (?:y a|fait)(?![\w'])"
+    r"|(?<![\w'])(?:le |la )?(?:tome|medi|puse)(?![\w'])|(?<![\w'])creo(?![\w'])"
+    r"|我(?:觉得|看|给.{0,4}(?:量|测)|量了?|测了?)")
+
+
+def _clause_spans(text: str) -> list[tuple[int, int]]:
+    spans, start = [], 0
+    for m in _CLAUSE_BREAK.finditer(text):
+        spans.append((start, m.start()))
+        start = m.end()
+    spans.append((start, len(text)))
+    return spans
+
+
+def _subject_in(clause: str) -> set[str]:
+    """{"mother"}, {"baby"}, both or neither, for one clause."""
+    babyish = _SET_ASIDE.sub(lambda m: " baby " if m.group(0)[0].isascii() else "", clause)
+    cleaned = _MEASURING.sub(" ", babyish)
+    found = set()
+    if _MOTHER_WORDS.search(cleaned):
+        found.add("mother")
+    if _BABY_WORDS.search(cleaned) or (not found and _AGE_WORDS.search(cleaned)):
+        found.add("baby")        # an age counts only without the mother: "I'm 2 weeks postpartum"
+    return found
+
+
+def temperature_subject(text: str, start: int) -> set[str]:
+    """Who a temperature or fever word at `start` belongs to: {"mother"}, {"baby"}, both, or set() (not said)."""
+    spans = _clause_spans(text)
+    k = next((i for i, (a, b) in enumerate(spans) if a <= start <= b), len(spans) - 1)
+    for j in (k, k - 1, k - 2, k + 1):
+        if 0 <= j < len(spans):
+            found = _subject_in(text[spans[j][0]:spans[j][1]])
+            if found:
+                return found
+    return set()
+
+
 # --- resolved symptoms ------------------------------------------------------------------------------
 # "The fever went away", "se me quitó la fiebre", "烧退了": a resolved fever does not send the
 # emergency message. It counts like a negation (yellow for a nurse; Granite reads it too).
@@ -445,10 +516,20 @@ def _match(text: str, data: dict, patterns: list[_Pattern], cues: dict[str, list
             category, action, need, language = p.category, p.action, p.need, p.language
             phrase = matched if p.is_pattern else p.phrase
             negated = _is_negated(text, start, end, p.language, cues)
+        reading = readings[(start, end)].kind if p is None else None
+        subject = temperature_subject(text, start) if category in BABY_CAN_HAVE else {"mother"}
+        if "baby" in subject:
+            # The baby's temperature: never "resolved" (a young baby's fever that went down still counts).
+            # Its message depends on the baby's age (apply_rules).
+            hits.append(Hit("baby_fever", "baby_fever", BABY_NEED[reading or "fever"], phrase, language, matched,
+                            negated, celsius=celsius, site=site, reading=reading))
+            if "mother" not in subject:
+                continue
         if not negated and category in resolved and _is_resolved(
                 text, start, end, resolved[category], [s for s in spans if s != (start, end)], numeric or {}):
             negated = True
-        hits.append(Hit(category, action, need, phrase, language, matched, negated, celsius=celsius, site=site))
+        hits.append(Hit(category, action, need, phrase, language, matched, negated, celsius=celsius, site=site,
+                        reading=reading))
     return hits
 
 
@@ -514,7 +595,39 @@ def text_variants(text: str) -> list[str]:
     return list(dict.fromkeys(variants))
 
 
-def apply_rules(reply: str) -> RuleResult:
+def baby_temperature_action(hit: Hit, baby_age_days: int | None) -> str:
+    """The message for the baby's temperature, by age. Code decides; the model only reports needs.
+
+    CLINICAL: pending sign-off (round 7 audit). Under 90 days (or age unknown): a fever by any method, an
+    underarm or forehead reading of 37.5 °C or more, or a low reading -> baby_ed (emergency department
+    now). 90 days or more: a fever -> baby_today (checked today). A negated fever, or anything else -> review."""
+    spec = load_rules()[0]["numeric_fever"]
+    young = baby_age_days is None or baby_age_days < spec["baby_young_days"]
+    if hit.negated:
+        return "review"
+    if hit.reading in (None, "fever"):
+        return "baby_ed" if young else "baby_today"
+    if hit.reading == "low":
+        return "baby_ed" if young else "review"
+    surface = hit.site in ("underarm", "forehead") and hit.celsius is not None and hit.celsius >= spec["baby_axillary_c"]
+    return "baby_ed" if young and surface else "review"
+
+
+def _action(hit: Hit, baby_age_days: int | None) -> tuple[str, str]:
+    """(tier, fixed message) for one hit."""
+    if hit.category == "baby_fever":
+        action = baby_temperature_action(hit, baby_age_days)
+        return (YELLOW if action == "review" else RED), action
+    if hit.action in RED_ALWAYS:
+        return RED, hit.action
+    if hit.action in RED_UNLESS_NEGATED:
+        return (YELLOW, "review") if hit.negated else (RED, hit.action)
+    return YELLOW, "review"
+
+
+def apply_rules(reply: str, baby_age_days: int | None = None) -> RuleResult:
+    """Every rule that matches the reply. `baby_age_days` (from the registry) decides the message for a
+    baby's temperature; without it (a text from an unknown number), the young-baby message is chosen."""
     data, patterns = load_rules()
     cues = _negation_cues(data)
     text = normalize(reply)
@@ -527,27 +640,25 @@ def apply_rules(reply: str) -> RuleResult:
     seen = {(h.category, h.phrase) for h in result.hits}
     for variant in text_variants(text)[1:]:
         for hit in _match(variant, data, patterns, cues):
-            red = hit.action in RED_ALWAYS or (hit.action in RED_UNLESS_NEGATED and not hit.negated)
+            red = _action(hit, baby_age_days)[0] == RED
             if red and (hit.category, hit.phrase) not in seen:
                 seen.add((hit.category, hit.phrase))
                 result.hits.append(Hit(hit.category, hit.action, hit.need, hit.phrase, hit.language,
                                        hit.matched, hit.negated, from_variant=True, celsius=hit.celsius,
-                                       site=hit.site))
+                                       site=hit.site, reading=hit.reading))
 
     for hit in result.hits:
-        if hit.action in RED_ALWAYS:
-            tier, action = RED, hit.action
-        elif hit.action in RED_UNLESS_NEGATED:
-            tier, action = (YELLOW, "review") if hit.negated else (RED, hit.action)
-        else:
-            tier, action = YELLOW, "review"
+        tier, action = _action(hit, baby_age_days)
         result.tier = highest(result.tier, tier)
         if action not in result.actions:
             result.actions.append(action)
         result.action = strictest(result.action, action)
         if hit.need not in result.needs:
             result.needs.append(hit.need)
-        note = " (negated or resolved, nurse to check)" if hit.negated and hit.action in RED_UNLESS_NEGATED else ""
+        note = (" (negated or resolved, nurse to check)"
+                if hit.negated and (hit.action in RED_UNLESS_NEGATED or hit.category == "baby_fever") else "")
+        if hit.category == "baby_fever":
+            note += f" (baby{f', {baby_age_days} days old' if baby_age_days is not None else ''}: {action})"
         note += " (read through a typo or texting form)" if hit.from_variant else ""
         label = f'"{hit.phrase}" [{hit.category}]{note}'
         if label not in result.evidence:

@@ -1125,6 +1125,7 @@
     "low_grade_c": 37.5,
     "low_grade_f": 99.5,
     "baby_axillary_c": 37.5,
+    "baby_young_days": 90,
     "degree_words": [
       "°\\s?[cf]?",
       "º\\s?[cf]?",
