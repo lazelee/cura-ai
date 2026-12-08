@@ -125,6 +125,31 @@ PATTERN_EXAMPLES = {
         "真想睡过去就再也不醒",
     "攒.{0,3}药|把药.{0,2}攒":
         "我一直在攒安眠药",
+    # round 7, task 7: English and French phrases
+    r"seeing things(?! (?:differently|clearly|more|better|in|from|the|as|through|with|for|that are|i (?:need|want)))":
+        "I'm seeing things at night",
+    r"(?:haven'?t|have not|not|didn'?t) slept (?:in|for) (?:\d+|two|three|four|five|several|many|a few) days":
+        "I haven't slept in 4 days",
+    r"(?<![\w'])je vois des choses(?! (?:differemment|autrement|plus))":
+        "je vois des choses la nuit",
+    r"clots? (?:(?:the|about the) size of|as big as|bigger than|size of) (?:an? )?(?:egg|golf ?ball|plum|lemon)s?":
+        "clots the size of a golf ball",
+    r"(?:egg|golf ?ball|plum|lemon)[- ]?(?:sized?|size) clots?":
+        "lemon-sized clots",
+    r"(?:fill|fills|filled|filling|soak|soaks|soaked|soaking) (?:a|one) pad (?:every|each) hour":
+        "I'm soaking a pad every hour",
+    r"caillots? (?:[\w']+ ){0,2}(?:gros|grosse|grand|grande) comme (?:un |une )?(?:oeuf|œuf|balle de golf|prune|citron)":
+        "des caillots gros comme une balle de golf",
+    r"mal de tete (?:[\w']+ ){0,4}(?:meme )?apres (?:du |des |un |une )?(?:tylenol|advil|ibuprofene|acetaminophene|motrin)":
+        "mal de tête même après du Tylenol",
+    r"(?:mes |ma )?bagues? (?:ne )?(?:me )?(?:font|fait|rentrent|rentre) (?:plus|pu|pas)":
+        "mes bagues font pu",
+    r"headache (?:[\w']+ ){0,4}(?:even )?after (?:taking )?(?:tylenol|advil|ibuprofen|acetaminophen|motrin)":
+        "headache even after Advil",
+    r"(?:winded|out of breath|short of breath|breathless) (?:just )?(?:walking|going|getting) (?:up )?(?:to )?(?:the )?(?:bathroom|washroom|toilet|stairs|kitchen)":
+        "out of breath just walking to the kitchen",
+    r"(?:hard|red|painful|sore) (?:[\w']+ ){0,2}lump (?:in|on) (?:my |the )?(?:left |right )?breast":
+        "painful lump in my left breast",
     # round 7: self_harm_intent (crisis_now)
     r"(?:kill myself|killing myself|end my life|ending my life|end it all|suicide|take my (?:own )?life|overdose|take all (?:of )?(?:my|the) (?:pills|meds|tablets)).{0,40}\btonight\b":
         "I'm going to end my life tonight",

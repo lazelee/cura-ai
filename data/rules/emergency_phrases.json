@@ -382,6 +382,39 @@
       },
       "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, P0: every harm-to-baby thought or urge gets crisis_now (911 now); when unsure, crisis_now. Negated ('I would never hurt my baby'): crisis, as in round 6."
     },
+    "psychosis": {
+      "action": "crisis_now",
+      "need": "psychosis",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round. Signs of postpartum psychosis: crisis_now (911 now). Negated ('I'm not hearing voices'): yellow review, not the crisis message.",
+      "phrases": {
+        "en": [
+          "hearing voices",
+          "hear voices",
+          "heard voices",
+          "haven't slept in days",
+          "havent slept in days",
+          "not slept in days",
+          "no sleep in days"
+        ],
+        "fr": [
+          "j'entends des voix",
+          "entend des voix",
+          "entendre des voix",
+          "pas dormi depuis des jours",
+          "j'ai pas dormi depuis des jours",
+          "ça fait des jours que je dors pas"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "seeing things(?! (?:differently|clearly|more|better|in|from|the|as|through|with|for|that are|i (?:need|want)))",
+          "(?:haven'?t|have not|not|didn'?t) slept (?:in|for) (?:\\d+|two|three|four|five|several|many|a few) days"
+        ],
+        "fr": [
+          "(?<![\\w'])je vois des choses(?! (?:differemment|autrement|plus))"
+        ]
+      }
+    },
     "bleeding": {
       "action": "emergency",
       "need": "bleeding",
@@ -401,7 +434,10 @@
           "cant stop bleeding",
           "won't stop bleeding",
           "bleeding won't stop",
-          "bleeding through"
+          "bleeding through",
+          "gushing",
+          "flooding",
+          "filling a pad every hour"
         ],
         "fr": [
           "saignement abondant",
@@ -411,7 +447,11 @@
           "gros caillots",
           "je n'arrête pas de saigner",
           "je saigne énormément",
-          "beaucoup de sang"
+          "beaucoup de sang",
+          "ça coule à flots",
+          "je saigne à flots",
+          "une serviette à l'heure",
+          "une serviette par heure"
         ],
         "es": [
           "sangrado abundante",
@@ -461,16 +501,59 @@
           "(?:fill|fills|filled|filling|soak|soaks|soaked|soaking) (?:a|one|\\d+|two|three) pads? (?:in|every|each) (?:an|one|1|half an) hour",
           "(?:sheets?|mattress|bed|pyjamas|pajamas|pants|clothes)(?: [\\w']+){0,3} (?:soaked|drenched|covered) (?:in|with) blood",
           "bled (?:all )?(?:through|into|onto|on|all over|over) (?:the |my |our )?(?:sheets?|mattress|bed)",
-          "blood(?:-| )?(?:soaked|soaking) (?:the |my |our )?(?:sheets?|mattress|bed)"
+          "blood(?:-| )?(?:soaked|soaking) (?:the |my |our )?(?:sheets?|mattress|bed)",
+          "clots? (?:(?:the|about the) size of|as big as|bigger than|size of) (?:an? )?(?:egg|golf ?ball|plum|lemon)s?",
+          "(?:egg|golf ?ball|plum|lemon)[- ]?(?:sized?|size) clots?",
+          "(?:fill|fills|filled|filling|soak|soaks|soaked|soaking) (?:a|one) pad (?:every|each) hour"
         ],
         "fr": [
-          "(?:imbibe|imbibee|imbibees|trempe|trempee|tremper) (?:\\w+ ){0,3}serviettes?"
+          "(?:imbibe|imbibee|imbibees|trempe|trempee|tremper) (?:\\w+ ){0,3}serviettes?",
+          "caillots? (?:[\\w']+ ){0,2}(?:gros|grosse|grand|grande) comme (?:un |une )?(?:oeuf|œuf|balle de golf|prune|citron)"
         ],
         "es": [
           "empap(?:o|e|a|ando|ado|ada|e) (?:\\w+ ){0,3}toallas?"
         ],
         "zh": [
           "(?:湿透|浸透)了?(?:一|两|几|\\d+)?(?:片|个)?卫生巾"
+        ]
+      },
+      "note_round7": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round.",
+      "false_alarms": [
+        {
+          "applies_to": "soak|tremp|imbib",
+          "pattern": "soak\\w* in (?:the |a |my )?(?:tub|bath)|sitz bath|bain de siege|dans le bain|soaked (?:[\\w']+ ){0,2}diapers?|diapers? (?:[\\w']+ ){0,2}soaked|couches? (?:[\\w']+ ){0,2}tremp|soak\\w* (?:[\\w']+ ){0,3}(?:breast ?)?milk|tremp\\w* de lait|night sweats?|sueurs? nocturnes?"
+        },
+        {
+          "applies_to": "gush|flood|a flots",
+          "pattern": "(?:breast ?)?milk|let ?down|du lait|mon lait"
+        }
+      ],
+      "false_alarms_note": "Round 7 (task 7): a false alarm stops only the phrases it applies_to, in the same clause; it never lowers anything else. 'Night sweats' or a sitz bath is not soaking a pad; 'milk gushing' is not bleeding."
+    },
+    "bleeding_returning": {
+      "action": "nurse_will_call",
+      "need": "bleeding_returning",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round.",
+      "phrases": {
+        "en": [
+          "bright red again",
+          "bleeding came back",
+          "heavier again",
+          "started bleeding again",
+          "bleeding again",
+          "bleeding is back",
+          "bleeding has come back"
+        ],
+        "fr": [
+          "le saignement est revenu",
+          "recommencé à saigner",
+          "ça recommence à saigner",
+          "je resaigne",
+          "rouge vif à nouveau",
+          "rouge vif encore",
+          "de nouveau rouge vif",
+          "saigne de nouveau",
+          "plus abondant encore"
         ]
       }
     },
@@ -533,7 +616,15 @@
           "\\bya (?:estoy|esta) normal\\b",
           "正常了"
         ]
-      }
+      },
+      "false_alarms": [
+        {
+          "applies_to": "fever|fievre",
+          "pattern": "cabin fever|hay fever|fievre des foins",
+          "overlap": true
+        }
+      ],
+      "false_alarms_note": "Round 7: 'cabin fever' and 'hay fever' are not a fever. 'Baby fever' is never excluded: in our messages it usually means the baby has a fever."
     },
     "headache_vision": {
       "action": "emergency",
@@ -562,7 +653,23 @@
           "vision is blurry",
           "vision went blurry",
           "losing my vision",
-          "lost my vision"
+          "lost my vision",
+          "worst headache of my life",
+          "pounding headache",
+          "floaters",
+          "rings don't fit",
+          "rings dont fit",
+          "ring doesn't fit",
+          "puffy face",
+          "swollen face",
+          "face is swollen",
+          "face is puffy",
+          "swollen hands",
+          "hands are swollen",
+          "pain under my ribs",
+          "right upper stomach pain",
+          "upper right stomach pain",
+          "pain in my upper right"
         ],
         "fr": [
           "mal de tête intense",
@@ -578,7 +685,20 @@
           "vue floue",
           "mal de tête qui ne passe pas",
           "mal de tête qui passe pas",
-          "pire mal de tête"
+          "pire mal de tête",
+          "pire mal de tête de ma vie",
+          "mal de tête qui cogne",
+          "mal de tête qui bat",
+          "corps flottants",
+          "mouches devant les yeux",
+          "visage enflé",
+          "visage bouffi",
+          "face enflée",
+          "mains enflées",
+          "douleur sous les côtes",
+          "mal sous les côtes",
+          "douleur en haut à droite du ventre",
+          "mal en haut à droite"
         ],
         "es": [
           "dolor de cabeza fuerte",
@@ -630,13 +750,19 @@
       },
       "patterns": {
         "fr": [
-          "voile devant (?:les yeux|mes yeux|l'oeil|l'œil|mon oeil|mon œil)"
+          "voile devant (?:les yeux|mes yeux|l'oeil|l'œil|mon oeil|mon œil)",
+          "mal de tete (?:[\\w']+ ){0,4}(?:meme )?apres (?:du |des |un |une )?(?:tylenol|advil|ibuprofene|acetaminophene|motrin)",
+          "(?:mes |ma )?bagues? (?:ne )?(?:me )?(?:font|fait|rentrent|rentre) (?:plus|pu|pas)"
         ],
         "zh": [
           "眼前.{0,3}(?:一闪|闪光|发黑|冒金星)",
           "看东西.{0,4}(?:模糊|重影)"
+        ],
+        "en": [
+          "headache (?:[\\w']+ ){0,4}(?:even )?after (?:taking )?(?:tylenol|advil|ibuprofen|acetaminophen|motrin)"
         ]
-      }
+      },
+      "note_round7": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round."
     },
     "breathing_chest": {
       "action": "emergency",
@@ -667,7 +793,14 @@
           "pressure in my chest",
           "can't catch my breath",
           "cant catch my breath",
-          "gasping for air"
+          "gasping for air",
+          "can't lie flat",
+          "cant lie flat",
+          "can't lie down flat",
+          "feel like i'm drowning",
+          "feels like i'm drowning",
+          "like i'm drowning",
+          "winded walking to the bathroom"
         ],
         "fr": [
           "je n'arrive pas à respirer",
@@ -696,7 +829,12 @@
           "je tousse du sang",
           "cracher du sang",
           "essoufflée",
-          "essoufflé"
+          "essoufflé",
+          "je peux pas me coucher à plat",
+          "je ne peux pas me coucher à plat",
+          "j'ai l'impression de me noyer",
+          "comme si je me noyais",
+          "essoufflée juste pour aller aux toilettes"
         ],
         "es": [
           "no puedo respirar",
@@ -755,11 +893,49 @@
       },
       "patterns": {
         "en": [
-          "(?:hard|difficult|struggling) to (?:breathe|catch my breath)"
+          "(?:hard|difficult|struggling) to (?:breathe|catch my breath)",
+          "(?:winded|out of breath|short of breath|breathless) (?:just )?(?:walking|going|getting) (?:up )?(?:to )?(?:the )?(?:bathroom|washroom|toilet|stairs|kitchen)"
         ],
         "zh": [
           "胸口?.{0,2}闷",
           "呼吸.{0,2}(?:喘|急促|不过来|不上来)"
+        ]
+      },
+      "note_round7": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round.",
+      "false_alarms": [
+        {
+          "applies_to": ".",
+          "pattern": "(?:crying|cried|sobbing|sobbed|bawling|laughing) so (?:hard|much)|pleur\\w* (?:tellement|si fort)|tellement pleure",
+          "instead": "review"
+        }
+      ],
+      "false_alarms_note": "Round 7: 'crying so hard I can't breathe' is low mood (yellow review), not the breathing emergency."
+    },
+    "heart": {
+      "action": "nurse_will_call",
+      "need": "heart",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round.",
+      "phrases": {
+        "en": [
+          "heart racing",
+          "heart is racing",
+          "heart pounding",
+          "heart is pounding",
+          "skipped beats",
+          "skipping beats",
+          "heart skips",
+          "have to stop to rest",
+          "had to stop to rest"
+        ],
+        "fr": [
+          "palpitations",
+          "mon cœur s'emballe",
+          "le cœur qui s'emballe",
+          "le cœur qui bat vite",
+          "mon cœur bat vite",
+          "mon cœur saute des battements",
+          "je dois m'arrêter pour me reposer",
+          "faut que j'arrête pour me reposer"
         ]
       }
     },
@@ -832,7 +1008,14 @@
           "اغماء",
           "اغمي علي"
         ]
-      }
+      },
+      "false_alarms": [
+        {
+          "applies_to": "passed out",
+          "pattern": "(?:baby|bb|lo|he|she|they|kids?) (?:[\\w']+ ){0,2}passed out|passed out (?:asleep|on the couch|on the sofa|in bed|in the chair|for (?:\\d+|a few|two|three|four|five|several|like \\d+) (?:hours?|hrs?))"
+        }
+      ],
+      "false_alarms_note": "Round 7: the baby falling asleep, or passing out asleep on the couch, is not fainting. 'Passed out from exhaustion' is never excluded: it can be real fainting."
     },
     "leg": {
       "action": "emergency",
@@ -902,6 +1085,37 @@
         "zh": [
           "(?:小腿|腿).{0,6}(?:粗了|粗一圈|硬邦邦|发硬|又红又肿|又肿又)",
           "一条腿比另一条.{0,3}(?:粗|肿|大)"
+        ]
+      },
+      "false_alarms": [
+        {
+          "applies_to": ".",
+          "pattern": "both (?:my )?(?:feet|ankles)|(?:les )?deux (?:pieds|chevilles)",
+          "instead": "review"
+        }
+      ],
+      "false_alarms_note": "Round 7: both feet or both ankles swollen is yellow, not the leg emergency. One leg or the calf stays the emergency."
+    },
+    "swollen_feet": {
+      "action": "review",
+      "need": "swelling",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round. Both feet or ankles swollen: yellow review (task 7 exclusion).",
+      "phrases": {
+        "en": [
+          "both feet swollen",
+          "both feet are swollen",
+          "both ankles swollen",
+          "both ankles are swollen",
+          "my feet are swollen",
+          "my ankles are swollen",
+          "swollen feet",
+          "swollen ankles"
+        ],
+        "fr": [
+          "les deux pieds enflés",
+          "les deux chevilles enflées",
+          "pieds enflés",
+          "chevilles enflées"
         ]
       }
     },
@@ -991,6 +1205,70 @@
         ]
       }
     },
+    "infection": {
+      "action": "nurse_will_call",
+      "need": "infection",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round.",
+      "phrases": {
+        "en": [
+          "foul smell",
+          "smells bad",
+          "smells really bad",
+          "rotten smell",
+          "smells rotten",
+          "fishy smell",
+          "smells fishy",
+          "chills",
+          "rigors",
+          "teeth chattering",
+          "burning when i pee",
+          "burns when i pee",
+          "belly tender to touch",
+          "belly is tender to touch",
+          "tummy is tender to touch"
+        ],
+        "fr": [
+          "odeur nauséabonde",
+          "ça sent mauvais",
+          "sent vraiment mauvais",
+          "odeur de pourri",
+          "sent le poisson",
+          "odeur de poisson",
+          "frissons",
+          "je grelotte",
+          "je claque des dents",
+          "ça brûle quand je fais pipi",
+          "brûlure en urinant",
+          "ça chauffe quand je pisse",
+          "ça chauffe quand j'pisse",
+          "ventre sensible au toucher"
+        ]
+      }
+    },
+    "breast": {
+      "action": "review",
+      "need": "breast",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round. Yellow review; a fever in the same message still sends the emergency message (the fever rule).",
+      "phrases": {
+        "en": [
+          "hard red lump on my breast",
+          "red hot breast",
+          "breast is red and hot",
+          "breast is hot and red"
+        ],
+        "fr": [
+          "bosse rouge et dure au sein",
+          "sein rouge et chaud",
+          "sein chaud et rouge",
+          "masse dure au sein"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "(?:hard|red|painful|sore) (?:[\\w']+ ){0,2}lump (?:in|on) (?:my |the )?(?:left |right )?breast"
+        ]
+      }
+    },
     "safety_at_home": {
       "action": "nurse_call",
       "need": "safety_at_home",
@@ -1002,14 +1280,30 @@
           "scared of my husband",
           "scared of my partner",
           "he's hitting me",
-          "he is hitting me"
+          "he is hitting me",
+          "he choked me",
+          "choked me",
+          "strangled me",
+          "hands around my neck",
+          "won't let me leave",
+          "wont let me leave",
+          "took my phone",
+          "took my keys"
         ],
         "fr": [
           "il me frappe",
           "mon mari me frappe",
           "peur de mon conjoint",
           "mon conjoint me frappe",
-          "j'ai peur de mon mari"
+          "j'ai peur de mon mari",
+          "il m'a étranglée",
+          "il m'a serré le cou",
+          "ses mains autour de mon cou",
+          "il me laisse pas partir",
+          "il ne me laisse pas partir",
+          "il m'a pris mon téléphone",
+          "il a pris mon cell",
+          "il a pris mes clés"
         ],
         "es": [
           "me pega",
@@ -1043,7 +1337,8 @@
       },
       "unless_in_clause": {
         "(?:he|she)(?: (?!(?:never|not|no|nor|dont|doesnt|didnt|wouldnt|wont|cant|couldnt|wasnt|isnt|hasnt|havent|hadnt|shouldnt|aint|\\w+n't)(?![\\w']))[\\w']+){0,2} (?:hits?|kick(?:s|ed)?|chok(?:e|es|ed)|push(?:es|ed)?|shov(?:e|es|ed)|slap(?:s|ped)?|punch(?:es|ed)?|beat(?:s|en)?) me(?! up\\b)(?! to (?!(?:the|a|an|my|his|her|their|floor|ground|wall|bed|door|couch)\\b))": "\\b(?:bab(?:y|ies)|feed\\w*|diapers?|napp(?:y|ies)|boobs?|breast\\w*|latch\\w*)\\b"
-      }
+      },
+      "note_round7": "# CLINICAL: pending sign-off (round 7 audit). Round 7, task 7: English and French (with Quebec forms) only; Spanish and Mandarin wait for a later round."
     },
     "mood": {
       "action": "review",

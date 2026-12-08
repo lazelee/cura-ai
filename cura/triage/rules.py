@@ -519,6 +519,27 @@ def blood_pressure_readings(text: str, spec: dict) -> list[tuple[int, int, str]]
     return [(a, b, r) for (a, b), r in sorted(found.items())]
 
 
+@lru_cache(maxsize=256)
+def _rx(pattern: str) -> re.Pattern:
+    return re.compile(pattern)
+
+
+def _false_alarm(text: str, start: int, end: int, matched: str, alarms: list[dict] | None) -> str | None:
+    """Round 7: "drop" (not this sign), another action ("review"), or None. A false alarm applies only to the
+    phrases its applies_to names, and only in the same clause (or covering the phrase, with overlap): "night
+    sweats" stops "soaking", never "heavy bleeding". CLINICAL: pending sign-off (round 7 audit)."""
+    for alarm in alarms or ():
+        if not _rx(alarm["applies_to"]).search(matched):
+            continue
+        if alarm.get("overlap"):
+            found = any(m.start() <= start and m.end() >= end for m in _rx(alarm["pattern"]).finditer(text))
+        else:
+            found = bool(_rx(alarm["pattern"]).search(_clause_of(text, start, end)))
+        if found:
+            return alarm.get("instead") or "drop"
+    return None
+
+
 def _match(text: str, data: dict, patterns: list[_Pattern], cues: dict[str, list[str]]) -> list[Hit]:
     """Every phrase, pattern and temperature in one normalized text, with negation and resolution."""
     raw: list[tuple[_Pattern | None, int, int, str]] = []
@@ -554,6 +575,11 @@ def _match(text: str, data: dict, patterns: list[_Pattern], cues: dict[str, list
             category, action, need, language = p.category, p.action, p.need, p.language
             phrase = matched if p.is_pattern else p.phrase
             negated = _is_negated(text, start, end, p.language, cues)
+            alarm = _false_alarm(text, start, end, matched, data["categories"][category].get("false_alarms"))
+            if alarm == "drop":
+                continue
+            if alarm:
+                action = alarm          # e.g. "crying so hard I can't breathe": review, not the emergency
         reading = readings[(start, end)].kind if p is None else None
         subject = temperature_subject(text, start) if category in BABY_CAN_HAVE else {"mother"}
         if "baby" in subject:
@@ -656,6 +682,9 @@ def _action(hit: Hit, baby_age_days: int | None) -> tuple[str, str]:
     if hit.category == "baby_fever":
         action = baby_temperature_action(hit, baby_age_days)
         return (YELLOW if action == "review" else RED), action
+    if hit.action == "crisis_now" and hit.negated and hit.category == "psychosis":
+        # "I'm not hearing voices": a nurse reads it; no crisis message. CLINICAL: pending sign-off (round 7 audit).
+        return YELLOW, "review"
     if hit.action == "crisis_now" and hit.negated:
         # "I'm not going to kill myself", "I would never hurt my baby": still red and 9-8-8 (as in round 6),
         # but not the 911-now message. CLINICAL: pending sign-off (round 7 audit).

@@ -285,7 +285,9 @@ def test_a4_these_stay_emergencies(text):
 ])
 def test_a4_numeric_fever_sends_the_emergency_message(text):
     result = apply_rules(text)
-    assert result.actions == ["emergency"] and "fever" in result.needs
+    # Round 7: "chills" is also an infection sign (nurse_will_call); the emergency message still comes first.
+    assert result.actions[0] == "emergency" and set(result.actions) <= {"emergency", "nurse_will_call"}
+    assert "fever" in result.needs
 
 
 @pytest.mark.parametrize("text", [

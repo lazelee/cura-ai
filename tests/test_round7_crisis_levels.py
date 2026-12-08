@@ -101,7 +101,8 @@ def test_camilles_passive_thoughts_stay_crisis_not_crisis_now(demo):
 def test_psychosis_sends_crisis_now_and_names_it_in_the_queue(demo):
     mid = scenarios.SARAH
     _free(demo, mid)
-    text = "I can hear voices telling me the baby isn't mine"
+    text = "the baby isn't mine, someone swapped him at the hospital"         # no rule phrase: Granite alone
+    assert apply_rules(text).actions == []
     gateway.receive(demo, scenarios.phone_of(demo, mid), text, classifier=Fake("red", ["psychosis"], [text]))
     assert _keys(demo, mid)[-1] == "crisis_now"
     assert queue.open_item(demo, mid)["reason"].startswith("Possible postpartum psychosis (911 message sent)")
