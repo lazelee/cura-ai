@@ -39,12 +39,16 @@ def test_crisis_offers_988_texting_only_in_english_and_french(lang):
     assert re.search(r"text|textez", text, re.I)
 
 
+@pytest.mark.parametrize("key", ["crisis", "crisis_after_hours", "crisis_now", "crisis_neutral", "crisis_now_neutral"])
 @pytest.mark.parametrize("lang", ["es", "zh"])
-def test_crisis_in_spanish_and_chinese_never_promises_988_texting(lang):
-    text = render("crisis", lang)
+def test_crisis_in_spanish_and_chinese_says_988_texting_is_english_or_french(lang, key):
+    # Round 7 (4b): 9-8-8 texting is English or French only, so 811 comes first and the 9-8-8 sentence
+    # says so, with "may" for the phone interpreter.
+    text = render(key, lang)
     assert "9-8-8" in text and "911" in text and "811" in text
-    assert not re.search(r"texto|mensaje al 9-8-8|短信", text, re.I)
-    assert ("intérprete" in text) if lang == "es" else ("翻译" in text)
+    assert text.index("811") < text.index("9-8-8")
+    assert ("inglés o francés" in text) if lang == "es" else ("英语或法语" in text)
+    assert ("puede que haya un intérprete" in text) if lang == "es" else ("可能有翻译" in text)
 
 
 @pytest.mark.parametrize("key", templates.keys())

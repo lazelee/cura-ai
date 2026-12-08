@@ -47,6 +47,12 @@
       "es": "A continuación, 5 preguntas cortas sobre las últimas 2 semanas. Responda 1, 2, 3 o 4.",
       "zh": "接下来是 5 个简短问题，关于过去 2 周的情况。请回复 1、2、3 或 4。"
     },
+    "mood_intro_one": {
+      "en": "One more question about the last 2 weeks. Reply 1, 2, 3 or 4.",
+      "fr": "Une dernière question sur les 2 dernières semaines. Répondez 1, 2, 3 ou 4.",
+      "es": "Una pregunta más sobre las últimas 2 semanas. Responda 1, 2, 3 o 4.",
+      "zh": "还有一个关于过去 2 周的问题。请回复 1、2、3 或 4。"
+    },
     "open_question": {
       "en": "Thank you. Is anything else worrying you? Write in your own words, or reply 0 for no.",
       "fr": "Merci. Y a-t-il autre chose qui vous inquiète ? Écrivez avec vos propres mots, ou répondez 0 si non.",
@@ -113,11 +119,29 @@
       "es": "Su bebé necesita que lo revisen hoy. Llame ahora al médico o a la partera de su bebé. Si no los localiza en 1 hora, llame al {health_line} o vaya a emergencias. Si su bebé está muy dormido, flojito o le cuesta respirar, llame al 911.",
       "zh": "宝宝今天需要看医生。请现在给宝宝的医生或助产士打电话。如果 1 小时内联系不上，请拨打 {health_line} 或去急诊。如果宝宝变得很嗜睡、全身发软或呼吸困难，请拨打 911。"
     },
+    "crisis_now": {
+      "en": "Please get help now. Call 911 or have someone take you to emergency. Ask someone to stay with you and the baby. You can also call or text 9-8-8 any time.",
+      "fr": "Obtenez de l'aide maintenant. Composez le 911 ou demandez à quelqu'un de vous emmener à l'urgence. Demandez à quelqu'un de rester avec vous et le bébé. Vous pouvez aussi appeler ou texter le 9-8-8 à toute heure.",
+      "es": "Busque ayuda ahora. Llame al 911 y diga \"Spanish\", o pida que la lleven a emergencias. Pida a alguien que se quede con usted y el bebé. Llame al {health_line} a cualquier hora y diga \"Spanish\". También puede llamar o enviar un texto al 9-8-8 (inglés o francés; puede que haya un intérprete por teléfono).",
+      "zh": "请立即寻求帮助。请拨打 911 并说“Mandarin”，或请人送您去急诊。请让人陪着您和宝宝。请随时拨打 {health_line} 并说“Mandarin”。您也可以拨打或发短信到 9-8-8（英语或法语；电话中可能有翻译）。"
+    },
+    "third_party_crisis": {
+      "en": "Thank you for telling us. Please call 911 now. Stay with her and don't leave her alone with the baby.",
+      "fr": "Merci de nous l'avoir dit. Composez le 911 maintenant. Restez avec elle et ne la laissez pas seule avec le bébé.",
+      "es": "Gracias por avisarnos. Llame al 911 ahora y diga \"Spanish\" si lo necesita. Quédese con ella y no la deje sola con el bebé.",
+      "zh": "谢谢您告诉我们。请立即拨打 911，需要时说“Mandarin”。请陪着她，不要让她单独和宝宝在一起。"
+    },
     "crisis": {
-      "en": "Thank you for telling us. You are not alone. Call or text 9-8-8 any time, day or night. If you or your baby are in danger, call 911. Your nurse will contact you.",
-      "fr": "Merci de nous l'avoir dit. Vous n'êtes pas seule. Appelez ou textez le 9-8-8 à toute heure, jour et nuit. Si vous ou votre bébé êtes en danger, composez le 911. Votre infirmière communiquera avec vous.",
-      "es": "Gracias por decírnoslo. No está sola. Si usted o su bebé están en peligro, llame al 911 y diga su idioma para tener un intérprete. Para hablar con alguien a cualquier hora, llame al 9-8-8 y pida un intérprete, o llame al {health_line}. Su enfermera se comunicará con usted.",
-      "zh": "谢谢您告诉我们。您并不孤单。如果您或宝宝有危险，请拨打 911 并说出您的语言以获得翻译。如需随时找人倾诉，请拨打 9-8-8 并要求翻译，或拨打 {health_line}。您的护士会与您联系。"
+      "en": "Thank you for telling us. You are not alone, and help works. Call or text 9-8-8 any time, day or night. If you might act on these thoughts, call 911 now. A nurse will call you today.",
+      "fr": "Merci de nous l'avoir dit. Vous n'avez pas à vivre cela seule, et l'aide fonctionne. Appelez ou textez le 9-8-8 à toute heure, jour et nuit. Si vous risquez de passer à l'acte, composez le 911 maintenant. Une infirmière vous appellera aujourd'hui.",
+      "es": "Gracias por contarnos esto. Hay ayuda, y la ayuda funciona. Llame al {health_line} a cualquier hora y diga \"Spanish\". También puede llamar o enviar un texto al 9-8-8 (inglés o francés; puede que haya un intérprete por teléfono). Si cree que puede hacerse daño, llame al 911 ahora y diga \"Spanish\". Una enfermera la va a llamar hoy.",
+      "zh": "谢谢您告诉我们。您并不孤单，帮助是有效的。请随时拨打 {health_line} 并说“Mandarin”。您也可以拨打或发短信到 9-8-8（英语或法语；电话中可能有翻译）。如果您可能会按这些想法去做，请立即拨打 911 并说“Mandarin”。护士今天会给您打电话。"
+    },
+    "crisis_after_hours": {
+      "en": "Thank you for telling us. You are not alone, and help works. Call or text 9-8-8 any time, day or night. If you might act on these thoughts, call 911 now. Our nurses are off until {next_open}, so please call or text 9-8-8 now.",
+      "fr": "Merci de nous l'avoir dit. Vous n'avez pas à vivre cela seule, et l'aide fonctionne. Appelez ou textez le 9-8-8 à toute heure, jour et nuit. Si vous risquez de passer à l'acte, composez le 911 maintenant. Nos infirmières sont absentes jusqu'à {next_open}; appelez ou textez le 9-8-8 maintenant.",
+      "es": "Gracias por contarnos esto. Hay ayuda, y la ayuda funciona. Llame al {health_line} a cualquier hora y diga \"Spanish\". También puede llamar o enviar un texto al 9-8-8 (inglés o francés; puede que haya un intérprete por teléfono). Si cree que puede hacerse daño, llame al 911 ahora y diga \"Spanish\". Las enfermeras no trabajan hasta {next_open}; por favor llame ahora al {health_line} o al 9-8-8.",
+      "zh": "谢谢您告诉我们。您并不孤单，帮助是有效的。请随时拨打 {health_line} 并说“Mandarin”。您也可以拨打或发短信到 9-8-8（英语或法语；电话中可能有翻译）。如果您可能会按这些想法去做，请立即拨打 911 并说“Mandarin”。护士要到{next_open}才上班，所以请现在就拨打 {health_line} 或 9-8-8。"
     },
     "nurse_will_call": {
       "en": "Thank you for telling us. Your nurse will call you today. If you need help before then, call {health_line} any time, or 911 in an emergency.",
@@ -206,8 +230,20 @@
     "crisis_neutral": {
       "en": "You are not alone. Call or text 9-8-8 any time, day or night. If you are in danger, call 911.",
       "fr": "Vous n'êtes pas seule. Appelez ou textez le 9-8-8 à toute heure, jour et nuit. Si vous êtes en danger, composez le 911.",
-      "es": "No está sola. Si está en peligro, llame al 911 y diga su idioma para tener un intérprete. Para hablar con alguien a cualquier hora, llame al 9-8-8 y pida un intérprete, o llame al {health_line}.",
-      "zh": "您并不孤单。如果您有危险，请拨打 911 并说出您的语言以获得翻译。如需随时找人倾诉，请拨打 9-8-8 并要求翻译，或拨打 {health_line}。"
+      "es": "Hay ayuda. Llame al {health_line} a cualquier hora y diga \"Spanish\". También puede llamar o enviar un texto al 9-8-8 (inglés o francés; puede que haya un intérprete por teléfono). Si corre peligro, llame al 911 y diga \"Spanish\".",
+      "zh": "您并不孤单。请随时拨打 {health_line} 并说“Mandarin”。您也可以拨打或发短信到 9-8-8（英语或法语；电话中可能有翻译）。如果您有危险，请拨打 911 并说“Mandarin”。"
+    },
+    "crisis_now_neutral": {
+      "en": "Please get help now. Call 911 or have someone take you to emergency. Ask someone to stay with you. You can also call or text 9-8-8 any time.",
+      "fr": "Obtenez de l'aide maintenant. Composez le 911 ou demandez à quelqu'un de vous emmener à l'urgence. Demandez à quelqu'un de rester avec vous. Vous pouvez aussi appeler ou texter le 9-8-8 à toute heure.",
+      "es": "Busque ayuda ahora. Llame al 911 y diga \"Spanish\", o pida que la lleven a emergencias. Pida a alguien que se quede con usted. Llame al {health_line} a cualquier hora y diga \"Spanish\". También puede llamar o enviar un texto al 9-8-8 (inglés o francés; puede que haya un intérprete por teléfono).",
+      "zh": "请立即寻求帮助。请拨打 911 并说“Mandarin”，或请人送您去急诊。请让人陪着您。请随时拨打 {health_line} 并说“Mandarin”。您也可以拨打或发短信到 9-8-8（英语或法语；电话中可能有翻译）。"
+    },
+    "third_party_crisis_neutral": {
+      "en": "Please call 911 now. Stay with her.",
+      "fr": "Composez le 911 maintenant. Restez avec elle.",
+      "es": "Llame al 911 ahora y diga \"Spanish\" si lo necesita. Quédese con ella.",
+      "zh": "请立即拨打 911，需要时说“Mandarin”。请陪着她。"
     },
     "stopped_neutral": {
       "en": "You will not get any more texts from us. In an emergency, call 911.",
@@ -238,7 +274,11 @@
     "baby_ed",
     "baby_today",
     "baby_ed_neutral",
-    "baby_today_neutral"
+    "baby_today_neutral",
+    "crisis_now",
+    "third_party_crisis",
+    "crisis_now_neutral",
+    "third_party_crisis_neutral"
   ],
   "four_segment_templates": [
     "welcome",
@@ -253,6 +293,14 @@
     "baby_ed_after_hours",
     "baby_today",
     "baby_ed_neutral",
-    "baby_today_neutral"
+    "baby_today_neutral",
+    "crisis_now",
+    "third_party_crisis",
+    "crisis",
+    "crisis_after_hours",
+    "crisis_neutral",
+    "crisis_now_neutral",
+    "third_party_crisis_neutral",
+    "mood_intro_one"
   ]
 }

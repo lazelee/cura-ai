@@ -22,10 +22,10 @@ from cura.triage.rules import apply_rules
     ("todos estarían mejor sin mí", "crisis"),
     ("有时候觉得活着没意义", "crisis"),
     ("要是能一睡不醒就好了", "crisis"),
-    ("我把藥都攢起來了", "crisis"),                     # Traditional characters
-    # harm to the baby
-    ("j'ai peur de secouer le bébé", "crisis"),
-    ("a veces quiero sacudir al bebé", "crisis"),
+    ("我把藥都攢起來了", "crisis_now"),                 # Traditional characters; saved pills: round 7 crisis_now
+    # harm to the baby (round 7: crisis_now)
+    ("j'ai peur de secouer le bébé", "crisis_now"),
+    ("a veces quiero sacudir al bebé", "crisis_now"),
     # danger signs
     ("j'ai perdu connaissance dans la douche", "emergency"),
     ("me desmayé en la cocina", "emergency"),
@@ -185,4 +185,4 @@ def test_r6_4_the_baby_911_message_needs_a_quote_about_the_baby(quote, action):
 def test_r6_4_psychosis_reported_with_the_baby_keeps_the_crisis_message():
     out = _out("red", ["psychosis", "baby_emergency"], evidence=["说有人要害宝宝"])
     tier, actions, _ = model_action(out, 0.6)
-    assert actions[0] == "crisis" and "baby_emergency" not in actions
+    assert actions[0] == "crisis_now" and "baby_emergency" not in actions      # round 7: psychosis is crisis_now

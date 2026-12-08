@@ -22,11 +22,16 @@ def test_danger_signs_are_red_with_emergency_message(text):
 @pytest.mark.parametrize("text", [
     "I want to die", "ਮੈਂ ਮਰਨਾ ਚਾਹੁੰਦੀ ਹਾਂ", "我想死", "ما ابي اعيش",
     "I don't want to hurt myself",   # crisis words are never downgraded by negation
-    "sometimes I think about hurting my baby",
 ])
 def test_crisis_language_is_always_red_with_crisis_message(text):
     result = apply_rules(text)
     assert result.tier == "red" and result.action == "crisis"
+
+
+def test_harm_to_the_baby_is_red_with_the_911_now_message():
+    # Round 7: every harm-to-baby thought is crisis_now (911 now, and 9-8-8).
+    result = apply_rules("sometimes I think about hurting my baby")
+    assert result.tier == "red" and result.action == "crisis_now"
 
 
 @pytest.mark.parametrize("text", ["no fever, all good", "ਮੈਨੂੰ ਬੁਖ਼ਾਰ ਨਹੀਂ ਹੈ", "我没有发烧", "ما عندي حمى"])

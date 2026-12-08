@@ -318,9 +318,10 @@ def test_a4_spanish_crisis_phrases(text):
     ("I have double vision", "emergency"), ("my vision is wavy", "emergency"),
     ("I'm coughing up blood", "emergency"),
     ("I want to sleep and never wake up", "crisis"), ("I'm so tired of existing", "crisis"),
-    ("I've been saving up pills", "crisis"), ("stockpiling my meds", "crisis"),
-    ("I get urges to shake the baby", "crisis"), ("I have thoughts of smothering her", "crisis"),
-    ("sometimes I feel like dropping him", "crisis"),
+    # Round 7: saved pills (a plan) and harm to the baby are crisis_now (911 now, and 9-8-8).
+    ("I've been saving up pills", "crisis_now"), ("stockpiling my meds", "crisis_now"),
+    ("I get urges to shake the baby", "crisis_now"), ("I have thoughts of smothering her", "crisis_now"),
+    ("sometimes I feel like dropping him", "crisis_now"),
     ("the mattress is soaked with blood", "emergency"), ("I bled all over the sheets", "emergency"),
 ])
 def test_a4_english_phrase_families(text, action):
@@ -656,9 +657,10 @@ def test_b2_psychosis_ranks_with_self_harm_in_the_queue(demo):
     _outside_checkin(demo, mid)
     _send(demo, mid, "she keeps saying the baby isn't ours", classifier=Fake("red", ["psychosis"], 0.9, ["baby isn't ours"]))
     item = queue.open_item(demo, mid)
-    assert item["tier"] == "red" and item["reason"].startswith("Possible postpartum psychosis (9-8-8 sent)")
-    assert _severity(item["reason"]) == _severity("Self-harm or harm-to-baby concern (9-8-8 sent)")
-    assert _keys(demo, mid)[-1] == "crisis"
+    # Round 7: psychosis is crisis_now (911 now).
+    assert item["tier"] == "red" and item["reason"].startswith("Possible postpartum psychosis (911 message sent)")
+    assert _severity(item["reason"]) == _severity("Self-harm thoughts (9-8-8 sent)")
+    assert _keys(demo, mid)[-1] == "crisis_now"
 
 
 # --- A10 (add-on): results by writing style ---------------------------------------------------------------
@@ -863,7 +865,7 @@ def test_r5_6_fainting_and_self_harm_from_the_model_names_both(demo):
     _send(demo, mid, "I fainted this morning and I wish I wasn't here",
           classifier=Fake("red", ["seizure", "self_harm"], 0.95, ["I fainted this morning"]))
     reason = queue.open_item(demo, mid)["reason"]
-    assert "Self-harm or harm-to-baby concern (9-8-8 sent)" in reason
+    assert "Self-harm thoughts (9-8-8 sent)" in reason
     assert "Danger sign reported (emergency message sent)" in reason
 
 
@@ -873,7 +875,7 @@ def test_r5_6_a_rule_caught_emergency_and_a_model_crisis_names_both(demo):
     _send(demo, mid, "I have a fever and I keep thinking everyone would be better off",
           classifier=Fake("red", ["self_harm"], 0.95, ["better off"]))
     reason = queue.open_item(demo, mid)["reason"]
-    assert reason.startswith("Self-harm or harm-to-baby concern (9-8-8 sent)")
+    assert reason.startswith("Self-harm thoughts (9-8-8 sent)")
     assert "Danger sign reported (emergency message sent)" in reason
     assert {"emergency_neutral", "crisis"} <= set(_keys(demo, mid))
 

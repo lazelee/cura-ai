@@ -110,12 +110,13 @@ def _store(conn: sqlite3.Connection, mother_id: str, direction: str, body: str, 
 NEUTRAL_ALLOWED = frozenset({
     "welcome_neutral", "neutral_checkin", "neutral_ok", "neutral_call", "reminder", "reprompt", "stop_confirm",
     "stopped_neutral", "emergency_neutral", "crisis_neutral", "baby_emergency_neutral",
-    "baby_ed_neutral", "baby_today_neutral",
+    "baby_ed_neutral", "baby_today_neutral", "crisis_now_neutral", "third_party_crisis_neutral",
 })
 NEUTRAL_MAP = {
     "welcome": "welcome_neutral", "stopped": "stopped_neutral",
     "emergency": "emergency_neutral", "crisis": "crisis_neutral", "baby_emergency": "baby_emergency_neutral",
     "baby_ed": "baby_ed_neutral", "baby_today": "baby_today_neutral",
+    "crisis_now": "crisis_now_neutral", "third_party_crisis": "third_party_crisis_neutral",
     "nurse_will_call": "neutral_call", "ack_review": "neutral_ok", "thanks": "neutral_ok",
     "reprompt_after_text": "reprompt",
 }

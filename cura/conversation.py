@@ -241,7 +241,7 @@ def _nurse_followup(conn, mother, outcome: TriageOutcome, checkin_id: int | None
         (str(message_id),)).fetchall()]
     if not any(d.get("template", "").endswith("_neutral") for d in sent):
         return
-    if any(d.get("template") == "crisis" for d in sent):
+    if any(d.get("template") in ("crisis", "third_party_crisis") for d in sent):
         return
     if conn.execute("SELECT 1 FROM audit_log WHERE action = 'nurse_followup_sent' AND ref_table = 'messages' "
                     "AND ref_id = ?", (str(message_id),)).fetchone():

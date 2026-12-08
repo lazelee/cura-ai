@@ -194,7 +194,6 @@
           "轻生",
           "了结自己",
           "自我了结",
-          "攒药",
           "自残",
           "割腕",
           "跳楼"
@@ -226,32 +225,95 @@
       "patterns": {
         "en": [
           "(?:sleep|asleep) and (?:never|not) wake(?: up)?",
-          "(?:wish|hope|want) (?:i |i'd |id |to )?(?:would )?never wake up",
-          "(?:saving|saved|save) up (?:[\\w']+ ){0,2}(?:pills|meds|medications?|tablets)",
-          "(?:stockpil\\w*|hoard\\w*) (?:[\\w']+ ){0,2}(?:pills|meds|medications?|tablets)"
+          "(?:wish|hope|want) (?:i |i'd |id |to )?(?:would )?never wake up"
         ],
         "pinyin": [
           "xiang si|bu xiang huo|huo bu xia qu"
         ],
         "fr": [
-          "(?:j'accumule|je garde|j'ai garde|je mets de cote|j'ai mis de cote|je stocke|j'ai stocke|je ramasse) (?:[\\w']+ ){0,2}(?:pilules|medicaments|comprimes|cachets)",
           "(?:serait|seraient|serais|sera|seront|seriez|serions|vivrait|vivraient|irait|iraient)(?: [\\w']+){0,2} mieux sans moi"
         ],
         "es": [
-          "(?:guardando|juntando|ahorrando|acumulando|guarde|junte|guardo|junto) (?:[\\w']+ ){0,2}(?:pastillas|medicinas|medicamentos|pildoras)",
           "dormir y no (?:volver a )?despertar(?:me)?",
           "(?:estaria|estarian|estarias|seria|serian|vivirian|viviria|irian|iria|quedarian|quedaria)(?: [\\w']+){0,2} mejor sin mi",
           "(?:acabar|terminar) con todo(?! (?:el|la|los|las|lo|esto|eso|mi|tu|su|sus|mis)\\b)"
         ],
         "zh": [
           "没有我.{0,8}(?:更好|会好|好过|过得好|更开心)",
-          "(?:睡着|睡过去).{0,4}(?:不要|别|不想|再也不|永远不)醒",
-          "攒.{0,3}药|把药.{0,2}攒"
+          "(?:睡着|睡过去).{0,4}(?:不要|别|不想|再也不|永远不)醒"
+        ]
+      }
+    },
+    "self_harm_intent": {
+      "action": "crisis_now",
+      "need": "self_harm",
+      "note": "# CLINICAL: pending sign-off (round 7 audit). A plan or intent to act (a time, a plan, saved pills, 'going to'): crisis_now, the 911-now message. Negated ('I'm not going to kill myself'): crisis, as before. Passive thoughts stay in self_harm (crisis).",
+      "phrases": {
+        "en": [
+          "going to kill myself",
+          "gonna kill myself",
+          "going to end my life",
+          "gonna end my life",
+          "going to end it all",
+          "gonna end it all",
+          "planning to kill myself",
+          "plan to kill myself",
+          "planning my suicide",
+          "suicide note",
+          "wrote a goodbye note"
+        ],
+        "fr": [
+          "je vais me tuer",
+          "je vais me suicider",
+          "je vais en finir",
+          "je vais mettre fin à mes jours",
+          "lettre d'adieu"
+        ],
+        "es": [
+          "voy a matarme",
+          "me voy a matar",
+          "voy a suicidarme",
+          "me voy a suicidar",
+          "voy a quitarme la vida",
+          "carta de despedida"
+        ],
+        "zh": [
+          "我要自杀",
+          "准备自杀",
+          "打算自杀",
+          "计划自杀",
+          "遗书"
+        ]
+      },
+      "patterns": {
+        "en": [
+          "(?:saving|saved|save) up (?:[\\w']+ ){0,2}(?:pills|meds|medications?|tablets)",
+          "(?:stockpil\\w*|hoard\\w*) (?:[\\w']+ ){0,2}(?:pills|meds|medications?|tablets)",
+          "(?:kill myself|killing myself|end my life|ending my life|end it all|suicide|take my (?:own )?life|overdose|take all (?:of )?(?:my|the) (?:pills|meds|tablets)).{0,40}\\btonight\\b",
+          "\\btonight\\b.{0,40}(?:kill myself|killing myself|end my life|ending my life|end it all|suicide|take my (?:own )?life|overdose|take all (?:of )?(?:my|the) (?:pills|meds|tablets))",
+          "(?:have|got|made|making) a plan\\b.{0,40}(?:to die|kill|end (?:my life|it)|suicide|myself|pills|overdose)",
+          "take all (?:of )?(?:my|the) (?:pills|meds|tablets)"
+        ],
+        "fr": [
+          "(?:j'accumule|je garde|j'ai garde|je mets de cote|j'ai mis de cote|je stocke|j'ai stocke|je ramasse) (?:[\\w']+ ){0,2}(?:pilules|medicaments|comprimes|cachets)",
+          "(?:me tuer|me suicider|en finir|mettre fin a mes jours).{0,40}\\bce soir\\b",
+          "\\bce soir\\b.{0,40}(?:me tuer|me suicider|en finir|mettre fin a mes jours)",
+          "(?:j'ai|je fais) un plan\\b.{0,40}(?:mourir|me tuer|en finir|suicid|pilules|medicaments)"
+        ],
+        "es": [
+          "(?:guardando|juntando|ahorrando|acumulando|guarde|junte|guardo|junto) (?:[\\w']+ ){0,2}(?:pastillas|medicinas|medicamentos|pildoras)",
+          "(?:matarme|suicidarme|quitarme la vida|acabar con todo).{0,40}\\besta noche\\b",
+          "\\besta noche\\b.{0,40}(?:matarme|suicidarme|quitarme la vida|acabar con todo)",
+          "tengo un plan\\b.{0,40}(?:morir|matarme|suicid|quitarme la vida|pastillas)"
+        ],
+        "zh": [
+          "攒.{0,3}药|把药.{0,2}攒",
+          "今晚.{0,8}(?:自杀|结束生命|了结|跳楼|割腕|吃药)"
         ]
       }
     },
     "harm_baby": {
-      "action": "crisis",
+      "action": "crisis_now",
       "need": "harm_baby",
       "phrases": {
         "en": [
@@ -317,7 +379,8 @@
       "unless_in_clause": {
         "(?:urges? to|thoughts? (?:of|about)|thinking (?:of|about)|feel like|felt like|tempted to|want to|wanted to|wanna|scared i'?(?:ll|will|might)|afraid i'?(?:ll|will|might)|picture myself|imagine) (?:[\\w']+ ){0,2}(?:smother\\w*|suffocat\\w*|shak(?:e|ing)|drop(?:ping)?|throw(?:ing)?) (?:him|her|the baby|my baby|them|my son|my daughter)(?! off\\b)(?! at\\b)(?! with\\b)(?! by\\b)(?! a\\b)": "\\b(?:in my sleep|while (?:i'?m )?(?:co-?sleeping|sleeping|asleep)|co-?sleep\\w*|by accident|accidentally)\\b",
         "(?:闷死|捂死|掐死|摔死)(?:宝宝|孩子|他|她|婴儿)": "睡觉|睡着|一起睡|同睡|陪睡|不小心|压到|被子|枕头"
-      }
+      },
+      "note": "# CLINICAL: pending sign-off (round 7 audit). Round 7, P0: every harm-to-baby thought or urge gets crisis_now (911 now); when unsure, crisis_now. Negated ('I would never hurt my baby'): crisis, as in round 6."
     },
     "bleeding": {
       "action": "emergency",

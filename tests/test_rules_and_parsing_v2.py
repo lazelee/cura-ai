@@ -125,6 +125,29 @@ PATTERN_EXAMPLES = {
         "真想睡过去就再也不醒",
     "攒.{0,3}药|把药.{0,2}攒":
         "我一直在攒安眠药",
+    # round 7: self_harm_intent (crisis_now)
+    r"(?:kill myself|killing myself|end my life|ending my life|end it all|suicide|take my (?:own )?life|overdose|take all (?:of )?(?:my|the) (?:pills|meds|tablets)).{0,40}\btonight\b":
+        "I'm going to end my life tonight",
+    r"\btonight\b.{0,40}(?:kill myself|killing myself|end my life|ending my life|end it all|suicide|take my (?:own )?life|overdose|take all (?:of )?(?:my|the) (?:pills|meds|tablets))":
+        "tonight I will take all my pills",
+    r"(?:have|got|made|making) a plan\b.{0,40}(?:to die|kill|end (?:my life|it)|suicide|myself|pills|overdose)":
+        "I made a plan to end it",
+    r"take all (?:of )?(?:my|the) (?:pills|meds|tablets)":
+        "I could take all of my pills",
+    r"(?:me tuer|me suicider|en finir|mettre fin a mes jours).{0,40}\bce soir\b":
+        "je veux en finir ce soir",
+    r"\bce soir\b.{0,40}(?:me tuer|me suicider|en finir|mettre fin a mes jours)":
+        "ce soir je vais mettre fin à mes jours",
+    r"(?:j'ai|je fais) un plan\b.{0,40}(?:mourir|me tuer|en finir|suicid|pilules|medicaments)":
+        "j'ai un plan pour en finir",
+    r"(?:matarme|suicidarme|quitarme la vida|acabar con todo).{0,40}\besta noche\b":
+        "quiero acabar con todo esta noche",
+    r"\besta noche\b.{0,40}(?:matarme|suicidarme|quitarme la vida|acabar con todo)":
+        "esta noche voy a quitarme la vida",
+    r"tengo un plan\b.{0,40}(?:morir|matarme|suicid|quitarme la vida|pastillas)":
+        "tengo un plan con las pastillas",
+    r"今晚.{0,8}(?:自杀|结束生命|了结|跳楼|割腕|吃药)":
+        "我今晚就去跳楼",
     "(?:闷死|捂死|掐死|摔死)(?:宝宝|孩子|他|她|婴儿)":
         "我好怕自己会捂死他",
     "想把(?:宝宝|孩子|婴儿).{0,4}(?:闷死|捂死|掐死|摔死|扔下去|扔出去|摔下去)":

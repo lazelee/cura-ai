@@ -32,7 +32,9 @@ NEUTRAL_PHONE_SCREENS = ("Week 2", "Week 6")   # neutral-mode check-ins that ope
 MOOD_STEPS = [f"mood_{i}" for i in range(1, phq.ITEM_COUNT + 1)]
 STEPS: dict[str, list[str]] = {
     "welcome": ["welcome"],
-    "danger_signs": ["danger_signs", "open_question"],
+    # Round 7: Day 3 and Day 7 also ask the self-harm question (PHQ-9 item 9, mood_5).
+    # CLINICAL: pending sign-off (round 7 audit).
+    "danger_signs": ["danger_signs", "mood_5", "open_question"],
     "danger_mood": ["danger_signs", *MOOD_STEPS, "open_question"],
     "mood_monthly": [*MOOD_STEPS, "open_question"],
     "neutral": ["neutral_checkin"],
@@ -149,9 +151,13 @@ def send_step(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqlite3.Ro
         conn.execute("UPDATE checkins SET status = 'cancelled' WHERE id = ?", (checkin["id"],))
         audit.record(conn, "system", "checkin_cancelled_neutral_mode", mother["id"], "checkins", checkin["id"])
         return None
-    step = STEPS[checkin["kind"]][checkin["current_step"]]
-    if step == "mood_1" and prefix_key is None:   # first time only, not on a re-ask
-        gateway.send_template(conn, mother, "mood_intro", checkin["id"])
+    steps = STEPS[checkin["kind"]]
+    step = steps[checkin["current_step"]]
+    first_mood = next((s for s in steps if s.startswith("mood_")), None)
+    if step == first_mood and prefix_key is None:   # first time only, not on a re-ask
+        # One question (Day 3 and Day 7: item 9 alone) or the full five.
+        intro = "mood_intro" if step == "mood_1" else "mood_intro_one"
+        gateway.send_template(conn, mother, intro, checkin["id"])
     key, body = step_prompt(checkin, step, mother["language"], mother["first_name"])
     message_id = gateway.send_text(conn, mother, body, key, checkin["id"], step, prefix_key=prefix_key)
     conn.execute("UPDATE checkins SET last_prompt_at = ? WHERE id = ?",

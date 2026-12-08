@@ -50,6 +50,9 @@ BABY_NEEDS = {"baby_fever", "baby_urgent"}
 FEARABLE_BABY_NEEDS = {"baby_emergency", "baby_urgent", "baby_unwell"}
 # CLINICAL: needs that send the crisis message (9-8-8, and 911 if she or her baby is in danger).
 CRISIS_NEEDS = {"self_harm", "harm_baby", "psychosis"}
+# Round 7: needs that send crisis_now (911 now). Every harm_baby in P0 (when unsure, crisis_now).
+# CLINICAL: pending sign-off (round 7 audit).
+CRISIS_NOW_NEEDS = {"psychosis", "harm_baby"}
 # A model safety_at_home that comes with one of these is set aside (round 5): Granite tagged fainting,
 # bleeding, fever and psychosis described by a partner as "safety at home". The nurse is told to ask.
 SAFETY_ASIDE_NEEDS = DANGER_SIGN_NEEDS | BABY_NEEDS | {"psychosis", "baby_emergency"}
@@ -211,7 +214,9 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
 
     The model chooses among fixed messages only. Each need is read on its own, so
     several can apply at once (a self-harm need and a danger sign send both messages):
-    - self-harm, harm-to-baby or signs of postpartum psychosis: always crisis, red;
+    - self-harm, harm-to-baby or signs of postpartum psychosis: always red. Round 7 (pending clinical
+      sign-off): psychosis or harm to the baby is crisis_now (911 now) when the model is red, confident
+      and quotes her; otherwise crisis (9-8-8), as in round 6. Self-harm thoughts: crisis;
     - baby emergency: red. The 911 baby message only if the model said red, is confident and
       quotes her words; otherwise "your nurse will call you". If a danger sign for the mother
       is also reported, her emergency message is chosen instead of the baby's (a mother who
@@ -247,7 +252,14 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
     feared_only = False
     if needs & CRISIS_NEEDS:
         tier = RED
-        actions.append("crisis")
+        if needs & CRISIS_NOW_NEEDS and sure:
+            actions.append("crisis_now")
+        elif needs & CRISIS_NOW_NEEDS:
+            why = ("tier " + out.tier) if out.tier != RED else ("low confidence" if not confident else "no quote")
+            notes.append(f"Model reported {', '.join(sorted(needs & CRISIS_NOW_NEEDS))} ({why}): "
+                         "9-8-8 message, no 911-now message on a guess")
+        if "self_harm" in needs or "crisis_now" not in actions:
+            actions.append("crisis")
     states = None
     if needs & FEARABLE_BABY_NEEDS and gate_baby_911 and baby_quote_check:
         reported, feared = _arrest_quotes(out.evidence, reply, out._check)
@@ -476,7 +488,8 @@ def triage_message(
     actions = [a for a in ACTIONS if a in candidates]
     action = actions[0] if actions else None
 
-    screen_needs = (["mood"] if screen_tier != GREEN else []) + (["self_harm"] if "crisis" in screen_actions else [])
+    screen_needs = ((["mood"] if screen_tier != GREEN else [])
+                    + (["self_harm"] if {"crisis", "crisis_now"} & set(screen_actions) else []))
     needs = list(dict.fromkeys(rule.needs + screen_needs + ai_needs))
     evidence = rule.evidence + screen_evidence + ai_evidence
 
@@ -516,16 +529,23 @@ def _reason(actions: list[str], sent: set[str], needs: list[str], screen_evidenc
     """The queue reason: every safety message sent for the reply, most serious first, then any
     safety-at-home note. Without a safety message: the mood screen and the needs."""
     at_home_label = safety_note if safety_note == SAFETY_MODEL_ONLY else "Safety at home: call with care"
-    crisis = "Self-harm or harm-to-baby concern (9-8-8 sent)"
-    if "psychosis" in needs:
-        crisis = ("Possible postpartum psychosis (9-8-8 sent)" if not {"self_harm", "harm_baby"} & set(needs)
-                  else "Self-harm or harm-to-baby concern; possible postpartum psychosis (9-8-8 sent)")
+    needs_set = set(needs)
+    # Round 7 queue reasons. CLINICAL: pending sign-off (round 7 audit).
+    now = [label for need, label in (("psychosis", "Possible postpartum psychosis"),
+                                     ("harm_baby", "Harm-to-baby concern"),
+                                     ("self_harm", "Self-harm plan or intent")) if need in needs_set]
+    crisis_now = "; ".join(now or ["Crisis"]) + " (911 message sent)"
+    thoughts = [label for need, label in (("self_harm", "Self-harm thoughts"), ("harm_baby", "Harm-to-baby thoughts"),
+                                          ("psychosis", "Possible postpartum psychosis")) if need in needs_set]
+    crisis = "; ".join(thoughts or ["Self-harm thoughts"]) + " (9-8-8 sent)"
     labels = {"baby_emergency": "Baby emergency reported (911 message sent)",
+              "crisis_now": crisis_now,
+              "third_party_crisis": "Reported by someone else (911 message sent)",
               "crisis": crisis,
               "emergency": "Danger sign reported (emergency message sent)",
               "baby_ed": "Baby needs emergency care (emergency department message sent)",
               "baby_today": "Baby needs a check today (message sent)"}
-    named = [labels[a] for a in ("baby_emergency", "crisis", "emergency", "baby_ed", "baby_today") if a in sent]
+    named = [labels[a] for a in ACTIONS if a in labels and a in sent]
     at_home = ""
     if "nurse_call" in actions and not named:
         named.append(at_home_label)

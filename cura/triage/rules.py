@@ -35,7 +35,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ..config import DATA_DIR
-from ..tiers import GREEN, RED, YELLOW, highest, strictest
+from ..tiers import action_rank, GREEN, RED, YELLOW, highest, strictest
 from .normalize import normalize
 
 RULES_PATH = DATA_DIR / "rules" / "emergency_phrases.json"
@@ -61,7 +61,7 @@ _DIRECT_NEGATION = set(_NEGATION_FILLERS)
 
 # How a hit's action becomes a tier. Negation never lowers the first set (their phrases contain
 # negations); a negated hit in the second set is yellow for a nurse to check.
-RED_ALWAYS = ("baby_emergency", "crisis", "nurse_call")
+RED_ALWAYS = ("baby_emergency", "crisis_now", "crisis", "nurse_call")
 RED_UNLESS_NEGATED = ("emergency", "nurse_will_call")
 # The category of each kind of temperature reading (task 3, round 7). "fever" is the fever category;
 # the other two are defined under numeric_fever.categories in emergency_phrases.json.
@@ -618,6 +618,10 @@ def _action(hit: Hit, baby_age_days: int | None) -> tuple[str, str]:
     if hit.category == "baby_fever":
         action = baby_temperature_action(hit, baby_age_days)
         return (YELLOW if action == "review" else RED), action
+    if hit.action == "crisis_now" and hit.negated:
+        # "I'm not going to kill myself", "I would never hurt my baby": still red and 9-8-8 (as in round 6),
+        # but not the 911-now message. CLINICAL: pending sign-off (round 7 audit).
+        return RED, "crisis"
     if hit.action in RED_ALWAYS:
         return RED, hit.action
     if hit.action in RED_UNLESS_NEGATED:
@@ -663,6 +667,7 @@ def apply_rules(reply: str, baby_age_days: int | None = None) -> RuleResult:
         label = f'"{hit.phrase}" [{hit.category}]{note}'
         if label not in result.evidence:
             result.evidence.append(label)
+    result.actions.sort(key=action_rank, reverse=True)      # strictest first (tiers.ACTIONS)
     return result
 
 

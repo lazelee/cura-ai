@@ -265,7 +265,8 @@ TIME_WORDS = {"zh": ("今天", "上午8:30"), "es": ("hoy", "a las 8:30")}
 def test_missed_rows_get_a_time_811_911_and_a_queue_item(demo, mother_id, text, lang, classifier, where, hour):
     phone = scenarios.phone_of(demo, mother_id)
     if where == "open_question":
-        for answer in {scenarios.MEI: ["0", *map(str, scenarios.MOOD_MEI[:4]), "1"], scenarios.LUCIA: ["0"]}[mother_id]:
+        # Round 7: Lucía's Day 3 check-in also asks item 9 (mood_5) before the open question.
+        for answer in {scenarios.MEI: ["0", *map(str, scenarios.MOOD_MEI[:4]), "1"], scenarios.LUCIA: ["0", "1"]}[mother_id]:
             clock.advance(demo, minutes=1)
             gateway.receive(demo, phone, answer)
         assert last_out(demo, mother_id)["step_key"] == "open_question"
