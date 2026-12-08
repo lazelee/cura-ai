@@ -62,7 +62,7 @@
         {% if i.latest_reply %}
           <div style="color:#6f6f6f;font-size:0.75rem;margin-top:0.25rem">
             &ldquo;{{ i.latest_reply | truncate(80) }}&rdquo;
-            {% if i.translation_en %}
+            {% if i.translation_en is adds_to(i.latest_reply) %}
               <br><em>{{ i.translation_en | truncate(80) }}</em>
               {% if i.model_name %}&nbsp;<span class="tag tag-offline" style="font-size:0.6rem">machine translation</span>{% endif %}
             {% endif %}

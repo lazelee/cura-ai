@@ -37,7 +37,7 @@
         {% endif %}
       </div>
       <div class="msg-body">{{ m.body }}</div>
-      {% if m.translation_en %}
+      {% if m.translation_en is adds_to(m.body) %}
         <div class="msg-translation">Translation: &ldquo;{{ m.translation_en }}&rdquo;</div>
       {% endif %}
     </li>

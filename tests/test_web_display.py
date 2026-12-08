@@ -101,3 +101,33 @@ def test_the_banner_is_a_sticky_warning_strip_with_aa_contrast(web):
     page = client.get("/").get_data(as_text=True)
     assert ('<div class="banner-prototype" role="banner">\n'
             '  Fictional data &nbsp;·&nbsp; Prototype &nbsp;·&nbsp; Not for clinical use\n</div>') in page
+
+
+# --- 3. a translation that only repeats her text is not shown ----------------------------------------------
+
+@pytest.mark.parametrize("translation,original,shown", [
+    ("1", "1", False), ("All good.", "All good", False), ("all  GOOD!", "All good", False),
+    ("", "Hola", False), (None, "Hola", False),
+    ("I feel dizzy", "me siento mareada", True), ("All good, baby is feeding well.", "All good", True),
+])
+def test_adds_something(translation, original, shown):
+    from cura.web.display import adds_something
+    assert adds_something(translation, original) is shown
+
+
+def test_the_item_page_hides_a_repeated_translation_and_keeps_a_real_one(web):
+    client, conn = web
+    scenarios.play(conn, scenarios.LUCIA)
+    lucia = conn.execute("SELECT id FROM messages WHERE mother_id = ? AND direction = 'in'", (scenarios.LUCIA,)).fetchone()
+    conn.execute("UPDATE triage_results SET translation_en = 'Since yesterday the bleeding is much heavier' "
+                 "WHERE message_id = ?", (lucia["id"],))
+    conn.commit()
+    item_id = queue.open_item(conn, scenarios.LUCIA)["id"]
+    assert 'class="msg-translation"' in client.get(f"/item/{item_id}").get_data(as_text=True)
+    conn.execute("UPDATE triage_results SET translation_en = ? WHERE message_id = ?",
+                 (scenarios.LUCIA_TEXT + ".", lucia["id"]))
+    conn.commit()
+    page = client.get(f"/item/{item_id}").get_data(as_text=True)
+    assert 'class="msg-translation"' not in page      # the timeline line and its model tag
+    stored = conn.execute("SELECT translation_en FROM triage_results WHERE message_id = ?", (lucia["id"],)).fetchone()
+    assert stored["translation_en"] == scenarios.LUCIA_TEXT + "."          # display only

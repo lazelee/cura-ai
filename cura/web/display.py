@@ -7,6 +7,7 @@ here changes stored data.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 from cura import clock
@@ -66,7 +67,23 @@ def since(value: str | datetime | None, now: datetime) -> str:
     return "since " + local_time(dt)
 
 
+_TRAILING = re.compile(r"[\s.!?…。！？]+$")
+
+
+def _plain(text: str) -> str:
+    return _TRAILING.sub("", " ".join(text.split()).casefold())
+
+
+def adds_something(translation: str | None, original: str | None) -> bool:
+    """False when a translation only repeats her text ("1" -> "1", "All good" -> "All good."):
+    ignoring case, spaces and final punctuation. Display only; the stored translation is unchanged."""
+    if not translation:
+        return False
+    return _plain(translation) != _plain(original or "")
+
+
 def register(app) -> None:
     app.add_template_filter(local_time, "local_time")
     app.add_template_filter(waited, "waited")
     app.add_template_filter(since, "since")
+    app.add_template_test(adds_something, "adds_to")
