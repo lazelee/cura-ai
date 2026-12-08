@@ -1,6 +1,7 @@
 # Runtime
 requests>=2.31      # calls to the local Ollama server
 pydantic>=2.5       # schema-checked model output
+flask>=3.0          # nurse dashboard and test console
 
 # Development
 pytest>=8.0

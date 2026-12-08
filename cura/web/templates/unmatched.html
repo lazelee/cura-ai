@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Unknown numbers{% endblock %}
+{% block heading %}Unknown numbers{% endblock %}
+{% block meta %}Texts from numbers not in the registry{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>Recent unknown-number messages</h2>
+  {% if rows %}
+  <div class="table-wrap">
+  <table class="data-table" aria-label="Unknown-number messages">
+    <thead>
+      <tr>
+        <th>Received</th>
+        <th>Phone</th>
+        <th>Tier</th>
+        <th>Reply sent</th>
+        <th>Message</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td class="waiting">{{ row.received_at[:16] | replace("T"," ") }}</td>
+        <td>{{ row.phone }}</td>
+        <td>
+          {% if row.rule_tier == "red" %}<span class="tag tag-red">RED</span>
+          {% elif row.rule_tier == "yellow" %}<span class="tag tag-yellow">YELLOW</span>
+          {% else %}<span class="tag tag-green">GREEN</span>{% endif %}
+        </td>
+        <td style="font-size:0.75rem">
+          {% if row.replies %}
+            {{ row.replies | replace("[","") | replace("]","") | replace('"',"") }}
+          {% else %}—{% endif %}
+        </td>
+        <td style="font-size:0.8125rem">{{ row.body | truncate(100) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <p style="color:#6f6f6f">No unknown-number messages.</p>
+  {% endif %}
+</div>
+{% endblock %}
