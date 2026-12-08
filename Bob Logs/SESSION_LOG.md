@@ -1,0 +1,9 @@
+# Session Log
+
+One line per Bob session. Full details in the linked session file.
+
+| Date/Time | Mode(s) | Task | Commits | Session file |
+|---|---|---|---|---|
+| 2026-12-08 | Plan + Agent | Phase 0: set up .bob/ rules and evidence layout | none | [sessions/2026-12-08_1500_phase0-setup.md](sessions/2026-12-08_1500_phase0-setup.md) |
+| 2026-12-08 | Plan/Ask | Phase 1: audit — read codebase, write AUDIT.md | none | [sessions/2026-12-08_1700_phase1-audit.md](sessions/2026-12-08_1700_phase1-audit.md) |
+| 2026-12-08 | Agent | Phase 2: apply audit fixes — pipeline doc, .env.example, .gitignore, cache compact, archive 36 evidence files, README links | 0b685f5 | [sessions/2026-12-08_1830_phase2-fixes.md](sessions/2026-12-08_1830_phase2-fixes.md) |
