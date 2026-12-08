@@ -289,11 +289,20 @@ def test_a4_numeric_fever_sends_the_emergency_message(text):
 
 
 @pytest.mark.parametrize("text", [
-    "temp 37.8", "37,9 ce soir", "37度8", "38 hrs of labour", "38 jours", "38天了", "38 weeks",
-    "$38.50 for diapers", "weighed 10.5 lbs", "99.8 this morning", "100 degrees", "she is 38 days old",
+    "38 hrs of labour", "38 jours", "38天了", "38 weeks",
+    "$38.50 for diapers", "weighed 10.5 lbs", "she is 38 days old",
 ])
 def test_a4_numeric_fever_traps_match_nothing(text):
     assert apply_rules(text).hits == []
+
+
+@pytest.mark.parametrize("text", ["temp 37.8", "37,9 ce soir", "37度8", "99.8 this morning", "100 degrees"])
+def test_a4_below_fever_readings_are_never_the_emergency_message(text):
+    # Round 7 (task 3): 37.5-37.9 °C (99.5-100.3 °F) is a low-grade reading for the mother: yellow for a
+    # nurse to read. Still never a fever and never the emergency message.
+    result = apply_rules(text)
+    assert (result.tier, result.actions) == ("yellow", ["review"])
+    assert "fever" not in result.needs
 
 
 @pytest.mark.parametrize("text", ["me quiero matar", "quiero matarme", "quiero morirme", "me quiero morir"])

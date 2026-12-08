@@ -1113,11 +1113,18 @@
     ]
   },
   "numeric_fever": {
-    "note": "# CLINICAL: thresholds for review. A temperature at or above 38.0 C, or 100.4 F, written with a decimal (38.3, 38,4, 101.2) or a degree word (38 degrees, 38°, 38度, 三十八度五), sends the emergency message, for her or for the baby. A number without either (38 hrs, 38 jours, 38天) never counts. A resolved fever (see fever.resolved_cues) counts as negated. Not a body temperature: weather or a price (round 5). A weather word in the number's clause (weather_words) means weather. A heat word (heat_words) means weather only for a whole number (38 degrees, 38度), in the same clause or the next one: a decimal (38.5) is how a body temperature is written, and a feverish mother may say she feels hot. A currency sign right after the number (38,50$) means a price.",
+    "note": "# CLINICAL: thresholds for review. A temperature at or above 38.0 C, or 100.4 F, written with a decimal (38.3, 38,4, 101.2) or a degree word (38 degrees, 38°, 38度, 三十八度五), is a fever. Round 7: a whole number in the fever range (38-42 C, 100-108 F) also counts when a temperature word (temperature_words) is in its own clause (temp was 39, fiebre de 39, 体温39). A number without either (38 hrs, 38 jours, 38天, a lone 38) never counts. A resolved fever (see fever.resolved_cues) counts as negated. Not a body temperature: weather or a price (round 5). A weather word in the number's clause (weather_words) means weather. A heat word (heat_words) means weather only for a whole number (38 degrees, 38度), in the same clause or the next one: a decimal (38.5) is how a body temperature is written, and a feverish mother may say she feels hot. A currency sign right after the number (38,50$) means a price. Round 7 (# CLINICAL: pending sign-off (round 7 audit)): a reading at or below low_c / low_f is low (it also needs a degree word, or a temperature or site word in its clause): for the mother, red and 'your nurse will call you'. A reading from low_grade_c / low_grade_f up to a fever is low-grade: for the mother, yellow for a nurse to read. For a baby (subject words in triage/rules.py), the pipeline decides from the baby's age: baby_axillary_c is the underarm or forehead reading that counts as a fever under 90 days. The site (site_words) is read from the reading's clause.",
     "celsius_at_least": 38.0,
     "celsius_at_most": 43.0,
     "fahrenheit_at_least": 100.4,
     "fahrenheit_at_most": 108.0,
+    "reading_celsius_from": 34.0,
+    "reading_fahrenheit_from": 93.0,
+    "low_c": 36.0,
+    "low_f": 96.8,
+    "low_grade_c": 37.5,
+    "low_grade_f": 99.5,
+    "baby_axillary_c": 37.5,
     "degree_words": [
       "°\\s?[cf]?",
       "º\\s?[cf]?",
@@ -1195,7 +1202,84 @@
       "热死",
       "天热"
     ],
-    "currency_after": "\\d*\\s?(?:[$€£¥￥元块]|dollars?|euros?|pesos?)"
+    "currency_after": "\\d*\\s?(?:[$€£¥￥元块]|dollars?|euros?|pesos?)",
+    "temperature_words": [
+      "temps?",
+      "temperatures?",
+      "thermometers?",
+      "thermometres?",
+      "fevers?",
+      "fievres?",
+      "fiebres?",
+      "temperaturas?",
+      "体温",
+      "发烧",
+      "发热",
+      "度"
+    ],
+    "site_words": {
+      "underarm": [
+        "under (?:the |his |her |my )?arms?",
+        "underarm",
+        "armpits?",
+        "axillary",
+        "axilla",
+        "(?:l')?aisselles?",
+        "sous le bras",
+        "axilas?",
+        "debajo del brazo",
+        "腋下",
+        "腋温"
+      ],
+      "forehead": [
+        "forehead",
+        "on (?:the |his |her )?front",
+        "front",
+        "frente",
+        "额温",
+        "额头",
+        "temporal"
+      ],
+      "ear": [
+        "ears?",
+        "oreilles?",
+        "oidos?",
+        "耳温",
+        "耳朵"
+      ],
+      "rectal": [
+        "rectal(?:ly)?",
+        "rectum",
+        "in (?:the |his |her )?(?:bum|butt)",
+        "rectale",
+        "anal",
+        "肛温",
+        "肛门"
+      ],
+      "mouth": [
+        "oral(?:ly)?",
+        "in (?:the |my |his |her )?mouth",
+        "buccale?",
+        "(?:dans|sous) la langue",
+        "en la boca",
+        "oral",
+        "口温",
+        "嘴里",
+        "舌下"
+      ]
+    },
+    "categories": {
+      "low_temperature": {
+        "action": "nurse_will_call",
+        "need": "low_temperature",
+        "note": "# CLINICAL: pending sign-off (round 7 audit). The mother's low reading: red, her nurse calls."
+      },
+      "low_grade_temperature": {
+        "action": "review",
+        "need": "low_grade_temperature",
+        "note": "# CLINICAL: placeholder. The mother at 37.5-37.9 C: yellow, a nurse reads it."
+      }
+    }
   },
   "reassurance_words": {
     "en": [

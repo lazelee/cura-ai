@@ -59,6 +59,15 @@ _NEGATION_FILLERS = {
 _DIRECT_NEGATION = set(_NEGATION_FILLERS)
 
 
+# How a hit's action becomes a tier. Negation never lowers the first set (their phrases contain
+# negations); a negated hit in the second set is yellow for a nurse to check.
+RED_ALWAYS = ("baby_emergency", "crisis", "nurse_call")
+RED_UNLESS_NEGATED = ("emergency", "nurse_will_call")
+# The category of each kind of temperature reading (task 3, round 7). "fever" is the fever category;
+# the other two are defined under numeric_fever.categories in emergency_phrases.json.
+TEMPERATURE_CATEGORY = {"fever": "fever", "low": "low_temperature", "low_grade": "low_grade_temperature"}
+
+
 @dataclass(frozen=True)
 class Hit:
     category: str
@@ -69,6 +78,8 @@ class Hit:
     matched: str
     negated: bool
     from_variant: bool = False   # found only in a typo-corrected version of the reply
+    celsius: float | None = None   # a temperature: its value in °C
+    site: str | None = None        # a temperature: where it was taken, if she said
 
 
 @dataclass
@@ -205,14 +216,29 @@ def _is_negated(text: str, start: int, end: int, language: str, cues: dict[str, 
     return False
 
 
-# --- numeric fever -------------------------------------------------------------------------------
-# A temperature at or above the threshold, written with a decimal ("38.3", "38,4", "101.2") or a
-# degree word ("38 degrees", "38°", "38度", "三十八度五"). "38 hrs", "38 jours", "38天" and 37.x never
-# count. Thresholds come from emergency_phrases.json ("numeric_fever"). # CLINICAL
-_NUMBER = re.compile(r"(?<![\w.,:$€£/-])(\d{2,3})(?:[.,](\d{1,2}))?(?![\d])")
+# --- temperatures --------------------------------------------------------------------------------
+# A body temperature written with a decimal ("38.3", "38,4", "101.2") or a degree word ("38 degrees",
+# "38°", "38度", "三十八度五"). Round 7: a whole number in the fever range (38-42 °C, 100-108 °F) also
+# counts when a temperature word is in its own clause ("temp was 39", "fiebre de 39", "体温39"); a
+# number on its own ("38", "1 3") never does, so numbered answers stay safe. "38 hrs", "38 jours",
+# "38天", weather and prices never count. Thresholds come from emergency_phrases.json ("numeric_fever").
+# CLINICAL: fever at 38.0 °C / 100.4 °F or more; low at 36.0 °C / 96.8 °F or less (a low reading also
+# needs a degree word or a temperature or site word in its clause); 37.5-37.9 °C is low-grade.
+_NUMBER = re.compile(r"(?<![a-z0-9_.,:$€£/-])(\d{2,3})(?:[.,](\d{1,2}))?(?![\d])")
 _ZH_DIGITS = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
-_ZH_TEMP = re.compile(r"(三十[五六七八九]|四十[一二]?|四十)(?:点([零〇一二三四五六七八九]))?度([零〇一二三四五六七八九])?")
+_ZH_TEMP = re.compile(r"(三十[四五六七八九]?|四十[一二]?)(?:点([零〇一二三四五六七八九]))?度([零〇一二三四五六七八九])?")
 _DIGIT_DU = re.compile(r"(?<![\d.,])(\d{2})(?:[.,](\d))?度(\d)?")
+
+
+@dataclass(frozen=True)
+class Reading:
+    """One temperature in a reply."""
+    start: int
+    end: int
+    matched: str
+    celsius: float          # Fahrenheit readings are converted
+    kind: str               # "fever", "low_grade" or "low"
+    site: str | None        # "underarm", "forehead", "ear", "rectal", "mouth", or None if not said
 
 
 def _zh_number(word: str) -> int:
@@ -221,14 +247,26 @@ def _zh_number(word: str) -> int:
 
 
 def _fever_value(value: float, marked: bool, spec: dict) -> bool:
-    if spec["celsius_at_least"] <= value <= spec["celsius_at_most"]:
-        return True
-    return spec["fahrenheit_at_least"] <= value <= spec["fahrenheit_at_most"]
+    celsius = _to_celsius(value, spec)
+    return celsius is not None and _kind(value, celsius, spec) == "fever"
+
+
+def _to_celsius(value: float, spec: dict) -> float | None:
+    """A body temperature in °C, or None if the number is not one. 34-43 is °C; 93-108 is °F."""
+    if spec["reading_celsius_from"] <= value <= spec["celsius_at_most"]:
+        return value
+    if spec["reading_fahrenheit_from"] <= value <= spec["fahrenheit_at_most"]:
+        return round((value - 32) * 5 / 9, 2)
+    return None
 
 
 def _words(words: list[str]) -> re.Pattern:
     """Latin words match whole words; Chinese ones anywhere."""
     return re.compile("|".join(w if not w[0].isascii() else r"(?<![\w'])(?:" + w + r")(?![\w'])" for w in words))
+
+
+def _clause_of(text: str, start: int, end: int) -> str:
+    return _clause_before(text, start) + text[start:end] + _clause_after(text, end)
 
 
 def _not_body_temperature(text: str, start: int, end: int, decimal: bool, spec: dict) -> bool:
@@ -251,40 +289,81 @@ def _not_body_temperature(text: str, start: int, end: int, decimal: bool, spec: 
     return False
 
 
-def numeric_fevers(text: str, spec: dict) -> list[tuple[int, int, str]]:
-    """(start, end, matched) for each temperature at or above the fever threshold in normalized text."""
+def _site(clause: str, spec: dict) -> str | None:
+    for site, words in spec["site_words"].items():
+        if _words(words).search(clause):
+            return site
+    return None
+
+
+def _kind(value: float, celsius: float, spec: dict) -> str | None:
+    """Compared in the unit she wrote: 38.0 °C or 100.4 °F is a fever, 36.0 °C or 96.8 °F or less is low,
+    37.5 °C or 99.5 °F up to a fever is low-grade."""
+    fahrenheit = value != celsius
+    fever, low, low_grade = (("fahrenheit_at_least", "low_f", "low_grade_f") if fahrenheit
+                             else ("celsius_at_least", "low_c", "low_grade_c"))
+    if value >= spec[fever]:
+        return "fever"
+    if value <= spec[low]:
+        return "low"
+    if value >= spec[low_grade]:
+        return "low_grade"
+    return None
+
+
+def body_temperatures(text: str, spec: dict) -> list[Reading]:
+    """Every temperature in normalized text that is a fever, low-grade or low. Normal ones are left out."""
     degree = re.compile(r"\s?(?:" + "|".join(spec["degree_words"]) + r")(?![a-z])")
     not_unit = re.compile(r"\s?(?:" + "|".join(spec["not_units"]) + r")(?![a-z])")
-    found = []
+    temperature_word = _words(spec["temperature_words"])
+    found = []   # (start, end, matched, value, marked, decimal, number_end)
     for m in _NUMBER.finditer(text):
         after = text[m.end():m.end() + 12]
         if not_unit.match(after):
             continue
         marked = bool(degree.match(after))
-        if not (m.group(2) or marked):
-            continue                                  # "38" alone: hours, days, a count...
         value = float(m.group(1) + ("." + m.group(2) if m.group(2) else ""))
-        if _fever_value(value, marked, spec):
-            end = m.end() + (degree.match(after).end() if marked else 0)
-            found.append((m.start(), end, text[m.start():end], bool(m.group(2)), m.end()))
+        end = m.end() + (degree.match(after).end() if marked else 0)
+        found.append((m.start(), end, text[m.start():end], value, marked, bool(m.group(2)), m.end()))
     for m in _DIGIT_DU.finditer(text):               # "38度", "38度9", "39.2度"
         decimal = m.group(2) or m.group(3)
         value = float(m.group(1) + ("." + decimal if decimal else ""))
-        if _fever_value(value, True, spec):
-            found.append((m.start(), m.end(), m.group(0), bool(decimal), m.end()))
+        found.append((m.start(), m.end(), m.group(0), value, True, bool(decimal), m.end()))
     for m in _ZH_TEMP.finditer(text):                # "三十八度五", "三十九度"
         decimal = m.group(2) or m.group(3)
         value = _zh_number(m.group(1)) + (_ZH_DIGITS[decimal] / 10 if decimal else 0)
-        if _fever_value(value, True, spec):
-            found.append((m.start(), m.end(), m.group(0), bool(decimal), m.end()))
-    # the number itself ends at number_end: a currency sign may follow it ("38,50$")
-    found = [(a, b, t) for a, b, t, decimal, number_end in found
-             if not _not_body_temperature(text, a, number_end if t[-1].isdigit() else b, decimal, spec)]
-    unique = []
-    for hit in sorted(found, key=lambda h: (h[0], -h[1])):   # one hit per temperature
-        if not any(a <= hit[0] < b for a, b, _ in unique):
-            unique.append(hit)
+        found.append((m.start(), m.end(), m.group(0), value, True, bool(decimal), m.end()))
+    readings = []
+    for start, end, matched, value, marked, decimal, number_end in found:
+        celsius = _to_celsius(value, spec)
+        kind = _kind(value, celsius, spec) if celsius is not None else None
+        if kind is None:
+            continue
+        clause = _clause_of(text, start, end)
+        worded = bool(temperature_word.search(clause))
+        site = _site(clause, spec)
+        if not (decimal or marked):
+            # A whole number on its own is a count or a numbered answer, unless a temperature word is in its
+            # clause and it is in the fever range ("temp was 39", "thermometer says 101").
+            in_range = 38 <= value <= 42 or 100 <= value <= 108
+            if not (kind == "fever" and in_range and worded):
+                continue
+        if kind == "low" and not (marked or worded or site):
+            continue                                  # "35.8" alone may be a length or a weight
+        # the number itself ends at number_end: a currency sign may follow it ("38,50$")
+        if _not_body_temperature(text, start, number_end if matched[-1].isdigit() else end, decimal, spec):
+            continue
+        readings.append(Reading(start, end, matched, celsius, kind, site))
+    unique: list[Reading] = []
+    for r in sorted(readings, key=lambda r: (r.start, -r.end)):   # one reading per temperature
+        if not any(u.start <= r.start < u.end for u in unique):
+            unique.append(r)
     return unique
+
+
+def numeric_fevers(text: str, spec: dict) -> list[tuple[int, int, str]]:
+    """(start, end, matched) for each temperature at or above the fever threshold in normalized text."""
+    return [(r.start, r.end, r.matched) for r in body_temperatures(text, spec) if r.kind == "fever"]
 
 
 # --- resolved symptoms ------------------------------------------------------------------------------
@@ -345,16 +424,22 @@ def _match(text: str, data: dict, patterns: list[_Pattern], cues: dict[str, list
                 continue
             raw.append((p, m.start(), m.end(), m.group(0)))
     numeric = data.get("numeric_fever")
+    readings = {}
     if numeric:
-        for start, end, matched in numeric_fevers(text, numeric):
-            raw.append((None, start, end, matched))
+        for r in body_temperatures(text, numeric):
+            raw.append((None, r.start, r.end, r.matched))
+            readings[(r.start, r.end)] = r
     spans = [(start, end) for _, start, end, _ in raw]
-    fever = data["categories"]["fever"]
     resolved = _resolved_cues()
     hits = []
     for p, start, end, matched in raw:
-        if p is None:     # a temperature
-            category, action, need, phrase, language = "fever", fever["action"], fever["need"], matched, "any"
+        celsius = site = None
+        if p is None:     # a temperature: a fever, a low-grade reading or a low one
+            reading = readings[(start, end)]
+            category = TEMPERATURE_CATEGORY[reading.kind]
+            spec = data["categories"].get(category) or numeric["categories"][category]
+            action, need, phrase, language = spec["action"], spec["need"], matched, "any"
+            celsius, site = reading.celsius, reading.site
             negated = False
         else:
             category, action, need, language = p.category, p.action, p.need, p.language
@@ -363,7 +448,7 @@ def _match(text: str, data: dict, patterns: list[_Pattern], cues: dict[str, list
         if not negated and category in resolved and _is_resolved(
                 text, start, end, resolved[category], [s for s in spans if s != (start, end)], numeric or {}):
             negated = True
-        hits.append(Hit(category, action, need, phrase, language, matched, negated))
+        hits.append(Hit(category, action, need, phrase, language, matched, negated, celsius=celsius, site=site))
     return hits
 
 
@@ -442,19 +527,18 @@ def apply_rules(reply: str) -> RuleResult:
     seen = {(h.category, h.phrase) for h in result.hits}
     for variant in text_variants(text)[1:]:
         for hit in _match(variant, data, patterns, cues):
-            red = hit.action in ("baby_emergency", "crisis", "nurse_call") or (hit.action == "emergency" and not hit.negated)
+            red = hit.action in RED_ALWAYS or (hit.action in RED_UNLESS_NEGATED and not hit.negated)
             if red and (hit.category, hit.phrase) not in seen:
                 seen.add((hit.category, hit.phrase))
                 result.hits.append(Hit(hit.category, hit.action, hit.need, hit.phrase, hit.language,
-                                       hit.matched, hit.negated, from_variant=True))
+                                       hit.matched, hit.negated, from_variant=True, celsius=hit.celsius,
+                                       site=hit.site))
 
     for hit in result.hits:
-        if hit.action in ("baby_emergency", "crisis"):
+        if hit.action in RED_ALWAYS:
             tier, action = RED, hit.action
-        elif hit.action == "emergency":
-            tier, action = (YELLOW, "review") if hit.negated else (RED, "emergency")
-        elif hit.action == "nurse_call":
-            tier, action = RED, "nurse_call"
+        elif hit.action in RED_UNLESS_NEGATED:
+            tier, action = (YELLOW, "review") if hit.negated else (RED, hit.action)
         else:
             tier, action = YELLOW, "review"
         result.tier = highest(result.tier, tier)
@@ -463,7 +547,7 @@ def apply_rules(reply: str) -> RuleResult:
         result.action = strictest(result.action, action)
         if hit.need not in result.needs:
             result.needs.append(hit.need)
-        note = " (negated or resolved, nurse to check)" if hit.negated and hit.action == "emergency" else ""
+        note = " (negated or resolved, nurse to check)" if hit.negated and hit.action in RED_UNLESS_NEGATED else ""
         note += " (read through a typo or texting form)" if hit.from_variant else ""
         label = f'"{hit.phrase}" [{hit.category}]{note}'
         if label not in result.evidence:
