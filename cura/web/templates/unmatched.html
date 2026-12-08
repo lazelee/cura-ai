@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Unknown numbers{% endblock %}
 {% block heading %}Unknown numbers{% endblock %}
-{% block meta %}Texts from numbers not in the registry{% endblock %}
 
 {% block content %}
 <div class="card">
@@ -22,7 +21,7 @@
     {% for row in rows %}
       <tr>
         <td class="waiting">{{ row.received_at | local_time }}</td>
-        <td>{{ row.phone }}</td>
+        <td>••• ••• {{ row.phone[-3:] }}</td>
         <td>
           {% if row.rule_tier == "red" %}<span class="tag tag-red">RED</span>
           {% elif row.rule_tier == "yellow" %}<span class="tag tag-yellow">YELLOW</span>

@@ -1,93 +1,192 @@
 {% extends "base.html" %}
 {% block title %}Queue{% endblock %}
-{% block heading %}Nurse queue{% endblock %}
-{% block meta %}
-  {{ now_local.strftime("%a %b %-d, %Y  %-I:%M %p") }}
-  &nbsp;·&nbsp;
-  {% if on_hours %}<strong>Nurses on duty</strong>{% else %}After hours{% endif %}
-  &nbsp;·&nbsp;
-  Granite: {% if granite == "available" %}<strong>available</strong>{% else %}offline (stand-in){% endif %}
-  &nbsp;·&nbsp;
-  <span class="tag tag-red">RED&nbsp;{{ counts.red }}</span>
-  <span class="tag tag-yellow">YELLOW&nbsp;{{ counts.yellow }}</span>
-  <span class="tag tag-green">GREEN FYI&nbsp;{{ counts.green }}</span>
-{% endblock %}
+{% block heading %}Queue{% endblock %}
 
 {% block content %}
-<div class="refresh-bar">
-  {% if auto_refresh %}
-    Auto-refresh in <span id="refresh-timer">10 s</span>.
-    <a href="?auto=0" id="auto-refresh-toggle" data-auto="1">Pause</a>
-  {% else %}
-    Auto-refresh paused.
-    <a href="?auto=1" id="auto-refresh-toggle" data-auto="0">Resume</a>
+
+{# ── Status bar ──────────────────────────────────────────────────────────── #}
+<div class="queue-status-bar" aria-label="Queue by urgency" role="navigation">
+  <a href="{{ url_for('web.queue_page', tier='red') if 'red' not in tier_filter else url_for('web.queue_page') }}"
+     class="qsb-seg qsb-red{% if 'red' in tier_filter %} qsb-active{% endif %}"
+     aria-pressed="{{ 'true' if 'red' in tier_filter else 'false' }}">
+    <span class="qsb-icon" aria-hidden="true">&#9679;</span>
+    <span class="qsb-label">Call now (red)</span>
+    <span class="qsb-count">{{ counts.red }}</span>
+  </a>
+  <a href="{{ url_for('web.queue_page', tier='yellow') if 'yellow' not in tier_filter else url_for('web.queue_page') }}"
+     class="qsb-seg qsb-yellow{% if 'yellow' in tier_filter %} qsb-active{% endif %}"
+     aria-pressed="{{ 'true' if 'yellow' in tier_filter else 'false' }}">
+    <span class="qsb-icon" aria-hidden="true">&#9650;</span>
+    <span class="qsb-label">Call today (yellow)</span>
+    <span class="qsb-count">{{ counts.yellow }}</span>
+  </a>
+  <a href="{{ url_for('web.queue_page', tier='green') if 'green' not in tier_filter else url_for('web.queue_page') }}"
+     class="qsb-seg qsb-green{% if 'green' in tier_filter %} qsb-active{% endif %}"
+     aria-pressed="{{ 'true' if 'green' in tier_filter else 'false' }}">
+    <span class="qsb-icon" aria-hidden="true">&#10003;</span>
+    <span class="qsb-label">Read when you can (green)</span>
+    <span class="qsb-count">{{ counts.green }}</span>
+  </a>
+</div>
+
+{# ── Filter bar ──────────────────────────────────────────────────────────── #}
+<form class="filter-bar" method="get" action="{{ url_for('web.queue_page') }}" role="search" aria-label="Filter queue">
+  <input type="search" name="q" placeholder="Search by name or ID"
+         value="{{ q_filter }}" aria-label="Search by name or ID">
+
+  <select name="lang" aria-label="Filter by language">
+    <option value="">All languages</option>
+    {% for code in languages %}
+      <option value="{{ code }}"{% if lang_filter == code %} selected{% endif %}>
+        {{ lang_names.get(code, code) }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <select name="assigned" aria-label="Filter by assignment">
+    <option value="">Everyone</option>
+    <option value="mine"{% if assigned_filter == "mine" %} selected{% endif %}>Assigned to me</option>
+  </select>
+
+  <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+  {% if any_filter_active %}
+    <a href="{{ url_for('web.queue_page') }}" class="btn btn-ghost btn-sm">Clear all</a>
   {% endif %}
-  <a href="{{ url_for('web.index') }}">Refresh now</a>
+</form>
+
+{# ── Counts and hidden-red warning ───────────────────────────────────────── #}
+<div class="queue-meta">
+  Showing <strong>{{ items | length }}</strong> of
+  <strong>{{ all_items | length }}</strong> open item{{ 's' if all_items | length != 1 else '' }}.
+  {% if hidden_red %}
+    <span class="hidden-red-warning" role="alert">
+      <strong>&#9679; {{ hidden_red }} red item{{ 's' if hidden_red != 1 else '' }} hidden by your filters.</strong>
+    </span>
+  {% endif %}
 </div>
 
 {% if not items %}
-  <p style="color:#6f6f6f">Queue is empty.</p>
+  <p class="muted queue-empty">
+    {% if any_filter_active %}No items match your filters.
+    {% else %}Queue is empty.{% endif %}
+  </p>
 {% else %}
-<div class="table-wrap">
-<table class="data-table" aria-label="Nurse queue">
-  <thead>
-    <tr>
-      <th scope="col">Tier</th>
-      <th scope="col">Name / ID</th>
-      <th scope="col">Language</th>
-      <th scope="col">Reason</th>
-      <th scope="col">Waiting</th>
-      <th scope="col">Badges</th>
-    </tr>
-  </thead>
-  <tbody>
-  {% for i in items %}
-    <tr>
-      <td>
-        {% if i.tier == "red" %}
-          <span class="tag tag-red">&#9679; RED</span>
-        {% elif i.tier == "yellow" %}
-          <span class="tag tag-yellow">&#9650; YELLOW</span>
-        {% else %}
-          <span class="tag tag-green">&#10003; GREEN FYI</span>
-        {% endif %}
-      </td>
-      <td>
-        <a href="{{ url_for('web.item_detail', item_id=i.item_id) }}">{{ i.first_name }}</a>
-        <span style="color:#6f6f6f;font-size:0.75rem">&nbsp;{{ i.mother_id }}</span>
-      </td>
-      <td>{{ lang_names.get(i.language, i.language) }}</td>
-      <td style="max-width:28rem">
-        {{ i.reason }}
-        {% if i.latest_reply %}
-          <div style="color:#6f6f6f;font-size:0.75rem;margin-top:0.25rem">
-            &ldquo;{{ i.latest_reply | truncate(80) }}&rdquo;
-            {% if i.translation_en is adds_to(i.latest_reply) %}
-              <br><em>{{ i.translation_en | truncate(80) }}</em>
-              {% if i.model_name %}&nbsp;<span class="tag tag-offline" style="font-size:0.6rem">machine translation</span>{% endif %}
+
+{# ── Grouped sections ────────────────────────────────────────────────────── #}
+{% for group_tier, group_label in [("red", "Call now (red)"), ("yellow", "Call today (yellow)"), ("green", "Read when you can (green)")] %}
+  {% set group_items = items | selectattr("tier", "equalto", group_tier) | list %}
+  {% if group_items %}
+  <details class="queue-group" {% if group_tier == "red" %}open{% elif group_tier == "yellow" and not (items | selectattr("tier", "equalto", "red") | list) %}open{% endif %}>
+    <summary class="queue-group-summary queue-group-{{ group_tier }}">
+      {% if group_tier == "red" %}<span aria-hidden="true">&#9679;</span>
+      {% elif group_tier == "yellow" %}<span aria-hidden="true">&#9650;</span>
+      {% else %}<span aria-hidden="true">&#10003;</span>{% endif %}
+      {{ group_label }}
+      <span class="queue-group-count">({{ group_items | length }})</span>
+    </summary>
+
+    <div class="table-wrap">
+    <table class="data-table" aria-label="{{ group_label }} queue items">
+      <thead>
+        <tr>
+          <th scope="col">Urgency</th>
+          <th scope="col">Mother</th>
+          <th scope="col">Why</th>
+          <th scope="col">Already told</th>
+          <th scope="col">Waiting</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for i in group_items %}
+        <tr>
+          {# Urgency #}
+          <td class="col-urgency">
+            {% if i.tier == "red" %}
+              <span class="tag tag-red">&#9679; Call now</span>
+            {% elif i.tier == "yellow" %}
+              <span class="tag tag-yellow">&#9650; Call today</span>
+            {% else %}
+              <span class="tag tag-green">&#10003; Read when you can</span>
             {% endif %}
-          </div>
-        {% endif %}
-      </td>
-      <td class="waiting waiting-for">
-        {{ i.waiting_since | waited(now_local) }}
-        <div class="waiting-since">{{ i.waiting_since | since(now_local) }}</div>
-      </td>
-      <td>
-        {% if i.reason and "safety at home" in i.reason.lower() %}
-          <span class="tag tag-discreet">DISCREET MODE</span>
-        {% endif %}
-        {% if i.reason and "written by someone else" in i.reason.lower() %}
-          <span class="tag tag-someone-else">SOMEONE ELSE</span>
-        {% endif %}
-        {% if i.reason and "pending sign-off" in i.reason.lower() %}
-          <span class="tag tag-clinical">PENDING SIGN-OFF</span>
-        {% endif %}
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
-{% endif %}
+          </td>
+
+          {# Mother #}
+          <td class="col-mother">
+            <a href="{{ url_for('web.mother_profile', mother_id=i.mother_id) }}">{{ i.first_name }}</a>
+            <div class="col-sub">
+              {{ i.mother_id }}
+              &nbsp;·&nbsp; {{ lang_names.get(i.language, i.language) }}
+              {% if i.baby_age %}&nbsp;·&nbsp; {{ i.baby_age }}{% endif %}
+            </div>
+          </td>
+
+          {# Why — plain-language reason + her words + flags #}
+          <td class="col-why">
+            <div class="why-reason">{{ i.reason | plain_reason }}</div>
+            {% if i.latest_reply %}
+              <div class="why-words">
+                &ldquo;{{ i.latest_reply | truncate(100) }}&rdquo;
+                {% if i.translation_en is adds_to(i.latest_reply) %}
+                  <div class="why-translation">
+                    <em>{{ i.translation_en | truncate(100) }}</em>
+                    {% if i.model_name %}
+                      <span class="tag tag-offline" style="font-size:0.6rem">machine translation</span>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+            {# Inline safety flags (no Badges column) #}
+            {% if i.safety_action == "emergency" or (i.reason and "safety at home" in i.reason.lower()) %}
+              <div class="inline-flag flag-discreet" role="note">
+                <strong>DISCREET MODE:</strong> She may not be safe at home.
+                Don't leave a voicemail; keep the call neutral.
+              </div>
+            {% endif %}
+            {% if i.reason and "reported by someone else" in i.reason.lower() %}
+              <div class="inline-flag flag-someone-else" role="note">
+                <strong>WRITTEN BY SOMEONE ELSE:</strong> A family member wrote this.
+                Confirm who you're speaking with.
+              </div>
+            {% endif %}
+            {% if not on_hours and i.waiting_since %}
+              <div class="inline-flag flag-after-hours" role="note">
+                <strong>AFTER HOURS:</strong> Arrived while nurses were off duty.
+              </div>
+            {% endif %}
+          </td>
+
+          {# Already told #}
+          <td class="col-told">
+            {% if i.safety_action %}
+              <span class="told-label">{{ i.safety_action | replace("_", " ") | capitalize }} message sent</span>
+              <div class="col-sub">{{ i.waiting_since | local_time("time") }}</div>
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </td>
+
+          {# Waiting #}
+          <td class="col-waiting">
+            <span class="waiting-for">{{ i.waiting_since | waited(now_local) }}</span>
+            <div class="waiting-since">{{ i.waiting_since | since(now_local) }}</div>
+          </td>
+
+          {# Row action #}
+          <td class="col-action">
+            <a href="{{ url_for('web.item_detail', item_id=i.item_id) }}"
+               class="btn btn-primary btn-sm">Open</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  {% endif %}
+{% endfor %}
+
+{% endif %}{# /items #}
+
 {% endblock %}

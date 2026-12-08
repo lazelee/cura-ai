@@ -18,18 +18,39 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
 
-from cura import clock, gateway, queue, schedule, scenarios, summary
+from cura import clock, gateway, metrics, queue, schedule, scenarios, summary
 from cura.config import LANGUAGE_NAMES, get_settings
 from cura.hours import hours_text, is_open
 from cura.tiers import TIERS
 from cura.web import _get_conn
+from cura.web.display import _OUTCOME_LABELS
 
 bp = Blueprint("web", __name__)
 
-NURSE_ID = "N-01"   # demo nurse; a pilot would use a real login
+
+# ---------------------------------------------------------------------------
+# Nurse session helpers
+# ---------------------------------------------------------------------------
+
+def _signed_in_nurse(conn: sqlite3.Connection) -> dict | None:
+    """Return the nurse row for the signed-in nurse, or None."""
+    nurse_id = session.get("nurse_id")
+    if not nurse_id:
+        return None
+    row = conn.execute("SELECT * FROM nurses WHERE id = ?", (nurse_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def _require_nurse(conn: sqlite3.Connection):
+    """Return nurse dict or redirect to sign-in."""
+    nurse = _signed_in_nurse(conn)
+    if nurse is None:
+        return None, redirect(url_for("web.signin"))
+    return nurse, None
 
 
 # ---------------------------------------------------------------------------
@@ -60,30 +81,204 @@ def _tier_counts(items: list[dict]) -> dict:
     return counts
 
 
+# Extra demo nurses: added automatically so the sign-in page has at least 3 names.
+# These rows are only inserted if the unit already exists (i.e. after a demo reset).
+_EXTRA_NURSES = [
+    ("N-03", "TPH-DEMO", "Maya Chen (demo nurse)"),
+]
+
+
+def _ensure_demo_nurses(conn: sqlite3.Connection) -> None:
+    """Insert extra demo nurse rows so the sign-in page shows at least 3 names."""
+    unit_exists = conn.execute("SELECT 1 FROM health_units WHERE id = 'TPH-DEMO'").fetchone()
+    if not unit_exists:
+        return
+    for nid, uid, name in _EXTRA_NURSES:
+        conn.execute(
+            "INSERT OR IGNORE INTO nurses (id, unit_id, display_name) VALUES (?, ?, ?)",
+            (nid, uid, name),
+        )
+    conn.commit()
+
+
+def _nurses(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    _ensure_demo_nurses(conn)
+    return conn.execute("SELECT * FROM nurses ORDER BY id").fetchall()
+
+
+def _mask_phone(phone: str) -> str:
+    """Show only last 3 digits: ••• ••• 101"""
+    if not phone:
+        return "•••"
+    digits = "".join(c for c in phone if c.isdigit())
+    return f"••• ••• {digits[-3:]}" if len(digits) >= 3 else "•••"
+
+
+def _baby_age(birth_date_str: str | None, now_local: datetime) -> str:
+    """Human-friendly age: 'baby 3 days', 'baby 2 weeks', 'baby 3 months'."""
+    if not birth_date_str:
+        return ""
+    try:
+        birth = datetime.strptime(birth_date_str, "%Y-%m-%d").date()
+        days = (now_local.date() - birth).days
+        if days < 0:
+            return ""
+        if days < 14:
+            return f"baby {days} day{'s' if days != 1 else ''}"
+        if days < 60:
+            weeks = days // 7
+            return f"baby {weeks} week{'s' if weeks != 1 else ''}"
+        months = days // 30
+        return f"baby {months} month{'s' if months != 1 else ''}"
+    except (ValueError, TypeError):
+        return ""
+
+
+def _common(conn: sqlite3.Connection, nurse: dict | None = None) -> dict:
+    now_local = _now_local(conn)
+    return dict(
+        now_local=now_local,
+        on_hours=is_open(clock.now(conn)),
+        granite=_granite_status(),
+        lang_names=LANGUAGE_NAMES,
+        signed_in=nurse,
+        health_unit=get_settings().health_unit,
+    )
+
+
 # ---------------------------------------------------------------------------
-# Queue (home page)
+# Sign-in
+# ---------------------------------------------------------------------------
+
+@bp.route("/signin", methods=["GET", "POST"])
+def signin():
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        if request.method == "POST":
+            nurse_id = request.form.get("nurse_id", "").strip()
+            nurse = conn.execute("SELECT * FROM nurses WHERE id = ?", (nurse_id,)).fetchone()
+            if nurse is None:
+                flash("Nurse not found. Please choose your name.", "error")
+            else:
+                session["nurse_id"] = nurse["id"]
+                flash(f"Signed in as {nurse['display_name']} ({nurse['id']}).", "success")
+                return redirect(url_for("web.index"))
+        nurses = _nurses(conn)
+        return render_template("signin.html", nurses=nurses, **_common(conn))
+    finally:
+        conn.close()
+
+
+@bp.route("/signout", methods=["POST"])
+def signout():
+    session.clear()
+    flash("Signed out.", "success")
+    return redirect(url_for("web.signin"))
+
+
+# ---------------------------------------------------------------------------
+# Home dashboard
 # ---------------------------------------------------------------------------
 
 @bp.route("/")
 def index():
     conn = _get_conn(current_app._get_current_object())
     try:
-        items = queue.ranked(conn)
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+
         now_local = _now_local(conn)
-        on_hours = is_open(clock.now(conn))
-        granite = _granite_status()
-        counts = _tier_counts(items)
-        lang_names = LANGUAGE_NAMES
-        auto = request.args.get("auto", "1")
+        all_items = queue.ranked(conn)
+        counts = _tier_counts(all_items)
+
+        # P0 home cards
+        oldest_red = metrics.oldest_red_minutes(conn)
+        top_red = [i for i in all_items if i["tier"] == "red"][:3]
+        not_resp = metrics.not_responding(conn)
+        done_today = metrics.completed_today(conn, nurse_id=nurse["id"])
+        lang_counts = metrics.caseload_by_language(conn)
+
+        return render_template(
+            "home.html",
+            nurse=nurse,
+            counts=counts,
+            oldest_red=oldest_red,
+            top_red=top_red,
+            not_responding=not_resp,
+            done_today=done_today,
+            lang_counts=lang_counts,
+            baby_age=_baby_age,
+            **_common(conn, nurse),
+        )
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Queue (filtered list)
+# ---------------------------------------------------------------------------
+
+@bp.route("/queue")
+def queue_page():
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+
+        # --- filter parameters from GET ---
+        tier_filter = request.args.getlist("tier")          # e.g. ["red","yellow"]
+        lang_filter = request.args.get("lang", "").strip()
+        assigned_filter = request.args.get("assigned", "")  # "mine" or ""
+        q_filter = request.args.get("q", "").strip()
+
+        all_items = queue.ranked(conn)
+        now_local = _now_local(conn)
+        counts = _tier_counts(all_items)
+
+        # Apply filters
+        filtered = all_items
+        if tier_filter:
+            filtered = [i for i in filtered if i["tier"] in tier_filter]
+        if lang_filter:
+            filtered = [i for i in filtered if i["language"] == lang_filter]
+        if assigned_filter == "mine":
+            filtered = [i for i in filtered if i.get("nurse_id") == nurse["id"]]
+        if q_filter:
+            q_low = q_filter.lower()
+            filtered = [i for i in filtered if q_low in i["first_name"].lower()
+                        or q_low in i["mother_id"].lower()]
+
+        # Safety: warn if any red items are hidden
+        total_red = counts["red"]
+        shown_red = sum(1 for i in filtered if i["tier"] == "red")
+        hidden_red = total_red - shown_red
+
+        # Attach baby age to each item
+        for i in filtered:
+            i["baby_age"] = _baby_age(i.get("baby_birth_date"), now_local)
+
+        # Determine available languages for filter dropdown
+        languages = sorted({i["language"] for i in all_items})
+        any_filter_active = bool(tier_filter or lang_filter or assigned_filter or q_filter)
+
         return render_template(
             "queue.html",
-            items=items,
-            now_local=now_local,
-            on_hours=on_hours,
-            granite=granite,
+            items=filtered,
+            all_items=all_items,
             counts=counts,
-            lang_names=lang_names,
-            auto_refresh=auto == "1",
+            hidden_red=hidden_red,
+            tier_filter=tier_filter,
+            lang_filter=lang_filter,
+            assigned_filter=assigned_filter,
+            q_filter=q_filter,
+            languages=languages,
+            any_filter_active=any_filter_active,
+            nurse=nurse,
+            **_common(conn, nurse),
         )
     finally:
         conn.close()
@@ -97,8 +292,14 @@ def index():
 def item_detail(item_id: int):
     conn = _get_conn(current_app._get_current_object())
     try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+        nurse_id = nurse["id"]
+
         try:
-            queue.record_view(conn, NURSE_ID, item_id)
+            queue.record_view(conn, nurse_id, item_id)
         except LookupError:
             abort(404)
 
@@ -117,10 +318,11 @@ def item_detail(item_id: int):
 
         # Pre-call summary (offline if Granite isn't reachable)
         use_model = _granite_status() == "available"
-        sum_result = summary.precall_summary(conn, item["mother_id"], actor=NURSE_ID, use_model=use_model)
+        sum_result = summary.precall_summary(conn, item["mother_id"], actor=nurse_id, use_model=use_model)
 
         outcomes = queue.OUTCOMES
         lang_name = LANGUAGE_NAMES.get(mother["language"], mother["language"])
+        now_local = _now_local(conn)
 
         return render_template(
             "item.html",
@@ -130,9 +332,12 @@ def item_detail(item_id: int):
             msgs=msgs,
             sum_result=sum_result,
             outcomes=outcomes,
+            outcome_labels=_OUTCOME_LABELS,
             tiers=TIERS,
-            now_local=_now_local(conn),
-            on_hours=is_open(clock.now(conn)),
+            nurse=nurse,
+            baby_age=_baby_age(mother["baby_birth_date"], now_local),
+            mask_phone=_mask_phone(mother["phone"]),
+            **_common(conn, nurse),
         )
     finally:
         conn.close()
@@ -140,29 +345,17 @@ def item_detail(item_id: int):
 
 @bp.route("/item/<int:item_id>/override", methods=["POST"])
 def item_override(item_id: int):
-    to_tier = request.form.get("to_tier", "").strip()
-    reason = request.form.get("reason", "").strip()
     conn = _get_conn(current_app._get_current_object())
     try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+        to_tier = request.form.get("to_tier", "").strip()
+        reason = request.form.get("reason", "").strip()
         try:
-            queue.override(conn, NURSE_ID, item_id, to_tier, reason)
+            queue.override(conn, nurse["id"], item_id, to_tier, reason)
             flash("Tier updated.", "success")
-        except (ValueError, LookupError) as exc:
-            flash(str(exc), "error")
-        return redirect(url_for("web.item_detail", item_id=item_id))
-    finally:
-        conn.close()
-
-
-@bp.route("/item/<int:item_id>/outcome", methods=["POST"])
-def item_outcome(item_id: int):
-    outcome = request.form.get("outcome", "").strip()
-    note = request.form.get("note", "").strip()
-    conn = _get_conn(current_app._get_current_object())
-    try:
-        try:
-            queue.record_outcome(conn, NURSE_ID, item_id, outcome, note)
-            flash("Outcome recorded.", "success")
         except (ValueError, LookupError) as exc:
             flash(str(exc), "error")
         return redirect(url_for("web.item_detail", item_id=item_id))
@@ -174,10 +367,52 @@ def item_outcome(item_id: int):
 def item_close(item_id: int):
     conn = _get_conn(current_app._get_current_object())
     try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+
+        nurse_id = nurse["id"]
+        typed_id = request.form.get("nurse_id_confirm", "").strip()
+        outcome = request.form.get("outcome", "").strip()
+        note = request.form.get("note", "").strip()
+
+        # Nurse-ID sign-off check
+        if typed_id != nurse_id:
+            flash("Nurse ID does not match. Please type your ID exactly as shown.", "error")
+            return redirect(url_for("web.item_detail", item_id=item_id))
+
+        # Required notes
+        needs_note = {"referred_emergency", "referred_crisis", "no_answer"}
+        if outcome in needs_note and not note:
+            flash("A note is required for this outcome.", "error")
+            return redirect(url_for("web.item_detail", item_id=item_id))
+
+        # Discreet mode voicemail check
+        if outcome == "left_message":
+            item_row = conn.execute("SELECT * FROM queue_items WHERE id = ?", (item_id,)).fetchone()
+            if item_row:
+                mom = conn.execute("SELECT * FROM mothers WHERE id = ?", (item_row["mother_id"],)).fetchone()
+                if mom and mom["safe_to_text"] == "neutral":
+                    confirm_neutral = request.form.get("confirm_neutral_message") == "1"
+                    if not confirm_neutral:
+                        flash("She is in discreet mode. Tick the confirmation before leaving a message.", "error")
+                        return redirect(url_for("web.item_detail", item_id=item_id))
+
         try:
-            queue.close(conn, NURSE_ID, item_id)
-            flash("Case closed.", "success")
-            return redirect(url_for("web.index"))
+            if outcome:
+                queue.record_outcome(conn, nurse_id, item_id, outcome, note)
+            queue.close(conn, nurse_id, item_id)
+            # Get mother name for confirmation
+            item_row = conn.execute("SELECT mother_id FROM queue_items WHERE id = ?", (item_id,)).fetchone()
+            mom = conn.execute("SELECT first_name FROM mothers WHERE id = ?",
+                               (item_row["mother_id"],)).fetchone() if item_row else None
+            name = mom["first_name"] if mom else "Case"
+            flash(
+                f"{name}'s case is marked done and moved to Completed.",
+                "success",
+            )
+            return redirect(url_for("web.queue_page"))
         except (ValueError, LookupError) as exc:
             flash(str(exc), "error")
             return redirect(url_for("web.item_detail", item_id=item_id))
@@ -185,18 +420,42 @@ def item_close(item_id: int):
         conn.close()
 
 
-@bp.route("/item/<int:item_id>/epds", methods=["POST"])
-def item_epds(item_id: int):
-    try:
-        total = int(request.form.get("epds_total", ""))
-        q10 = request.form.get("epds_q10") == "yes"
-    except ValueError:
-        flash("EPDS total must be a whole number.", "error")
-        return redirect(url_for("web.item_detail", item_id=item_id))
+@bp.route("/item/<int:item_id>/outcome", methods=["POST"])
+def item_outcome(item_id: int):
     conn = _get_conn(current_app._get_current_object())
     try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+        outcome = request.form.get("outcome", "").strip()
+        note = request.form.get("note", "").strip()
         try:
-            queue.record_epds_result(conn, NURSE_ID, item_id, total, q10)
+            queue.record_outcome(conn, nurse["id"], item_id, outcome, note)
+            flash("Outcome recorded.", "success")
+        except (ValueError, LookupError) as exc:
+            flash(str(exc), "error")
+        return redirect(url_for("web.item_detail", item_id=item_id))
+    finally:
+        conn.close()
+
+
+@bp.route("/item/<int:item_id>/epds", methods=["POST"])
+def item_epds(item_id: int):
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+        try:
+            total = int(request.form.get("epds_total", ""))
+            q10 = request.form.get("epds_q10") == "yes"
+        except ValueError:
+            flash("EPDS total must be a whole number.", "error")
+            return redirect(url_for("web.item_detail", item_id=item_id))
+        try:
+            queue.record_epds_result(conn, nurse["id"], item_id, total, q10)
             flash("EPDS result recorded.", "success")
         except (ValueError, LookupError) as exc:
             flash(str(exc), "error")
@@ -207,15 +466,19 @@ def item_epds(item_id: int):
 
 @bp.route("/item/<int:item_id>/safe-to-text", methods=["POST"])
 def item_safe_to_text(item_id: int):
-    value = request.form.get("safe_to_text", "").strip()
-    reason = request.form.get("reason", "").strip()
     conn = _get_conn(current_app._get_current_object())
     try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+        value = request.form.get("safe_to_text", "").strip()
+        reason = request.form.get("reason", "").strip()
         item = conn.execute("SELECT * FROM queue_items WHERE id = ?", (item_id,)).fetchone()
         if item is None:
             abort(404)
         try:
-            queue.set_safe_to_text(conn, NURSE_ID, item["mother_id"], value, reason)
+            queue.set_safe_to_text(conn, nurse["id"], item["mother_id"], value, reason)
             flash("Safe-to-text updated.", "success")
         except (ValueError, LookupError) as exc:
             flash(str(exc), "error")
@@ -226,19 +489,82 @@ def item_safe_to_text(item_id: int):
 
 @bp.route("/item/<int:item_id>/pause", methods=["POST"])
 def item_pause(item_id: int):
-    paused = request.form.get("paused") == "1"
-    reason = request.form.get("reason", "").strip()
     conn = _get_conn(current_app._get_current_object())
     try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+        paused = request.form.get("paused") == "1"
+        reason = request.form.get("reason", "").strip()
         item = conn.execute("SELECT * FROM queue_items WHERE id = ?", (item_id,)).fetchone()
         if item is None:
             abort(404)
         try:
-            queue.set_plan_paused(conn, NURSE_ID, item["mother_id"], paused, reason)
+            queue.set_plan_paused(conn, nurse["id"], item["mother_id"], paused, reason)
             flash(("Plan paused." if paused else "Plan resumed."), "success")
         except (ValueError, LookupError) as exc:
             flash(str(exc), "error")
         return redirect(url_for("web.item_detail", item_id=item_id))
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Completed page
+# ---------------------------------------------------------------------------
+
+@bp.route("/completed")
+def completed_page():
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+
+        since_filter = request.args.get("since", "today")
+        nurse_filter = request.args.get("nurse", "")
+        outcome_filter = request.args.get("outcome", "")
+        q_filter = request.args.get("q", "").strip()
+
+        now_local = _now_local(conn)
+        if since_filter == "today":
+            from cura.metrics import _today_utc_start
+            since_val = _today_utc_start(conn)
+        elif since_filter == "7days":
+            from cura import clock as _cl
+            from datetime import timedelta, timezone
+            d = _cl.to_local(_cl.now(conn)).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=6)
+            since_val = d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+        else:
+            since_val = None
+
+        rows = queue.completed(
+            conn,
+            since=since_val,
+            nurse_id=nurse_filter or None,
+            outcome=outcome_filter or None,
+            q=q_filter or None,
+        )
+
+        nurses = _nurses(conn)
+        for r in rows:
+            r["baby_age"] = _baby_age(None, now_local)  # birth_date not in completed dict yet
+
+        return render_template(
+            "completed.html",
+            rows=rows,
+            nurses=nurses,
+            outcomes=queue.OUTCOMES,
+            outcome_labels=_OUTCOME_LABELS,
+            since_filter=since_filter,
+            nurse_filter=nurse_filter,
+            outcome_filter=outcome_filter,
+            q_filter=q_filter,
+            nurse=nurse,
+            **_common(conn, nurse),
+        )
     finally:
         conn.close()
 
@@ -251,6 +577,11 @@ def item_pause(item_id: int):
 def mother_profile(mother_id: str):
     conn = _get_conn(current_app._get_current_object())
     try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+
         mother = conn.execute("SELECT * FROM mothers WHERE id = ?", (mother_id,)).fetchone()
         if mother is None:
             abort(404)
@@ -274,6 +605,7 @@ def mother_profile(mother_id: str):
 
         open_item = queue.open_item(conn, mother_id)
         lang_name = LANGUAGE_NAMES.get(mother["language"], mother["language"])
+        now_local = _now_local(conn)
 
         return render_template(
             "mother.html",
@@ -283,7 +615,10 @@ def mother_profile(mother_id: str):
             checkins=checkins,
             audit_rows=audit_rows,
             open_item=open_item,
-            now_local=_now_local(conn),
+            baby_age=_baby_age(mother["baby_birth_date"], now_local),
+            mask_phone=_mask_phone(mother["phone"]),
+            nurse=nurse,
+            **_common(conn, nurse),
         )
     finally:
         conn.close()
@@ -297,10 +632,39 @@ def mother_profile(mother_id: str):
 def unmatched():
     conn = _get_conn(current_app._get_current_object())
     try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
         rows = conn.execute(
             "SELECT * FROM unmatched_messages ORDER BY id DESC LIMIT 100"
         ).fetchall()
-        return render_template("unmatched.html", rows=rows, now_local=_now_local(conn))
+        return render_template("unmatched.html", rows=rows, nurse=nurse, **_common(conn, nurse))
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------------------
+# API endpoint for auto-refresh poll
+# ---------------------------------------------------------------------------
+
+@bp.route("/api/queue-version")
+def api_queue_version():
+    from flask import jsonify
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        row = conn.execute(
+            "SELECT MAX(escalated_at) AS latest, COUNT(*) AS total "
+            "FROM queue_items WHERE status = 'open'"
+        ).fetchone()
+        red_count = conn.execute(
+            "SELECT COUNT(*) AS n FROM queue_items WHERE status = 'open' AND tier = 'red'"
+        ).fetchone()["n"]
+        return jsonify({
+            "latest": row["latest"],
+            "total": row["total"],
+            "red": red_count,
+        })
     finally:
         conn.close()
 
@@ -320,6 +684,7 @@ def demo_page():
         mothers = conn.execute(
             "SELECT id, first_name, language, status FROM mothers ORDER BY id"
         ).fetchall()
+        nurse = _signed_in_nurse(conn)
         return render_template(
             "demo.html",
             granite=granite,
@@ -334,6 +699,8 @@ def demo_page():
                 scenarios.LUCIA:   "Lucía (Spanish, Day 3 — emergency)",
             },
             lang_names=LANGUAGE_NAMES,
+            signed_in=nurse,
+            health_unit=get_settings().health_unit,
         )
     finally:
         conn.close()

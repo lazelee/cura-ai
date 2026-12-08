@@ -82,8 +82,102 @@ def adds_something(translation: str | None, original: str | None) -> bool:
     return _plain(translation) != _plain(original or "")
 
 
+# ---------------------------------------------------------------------------
+# Plain-language reason display mapping (section 4.4)
+# Stored text stays unchanged; this is display only.
+# ---------------------------------------------------------------------------
+
+_REASON_MAP: list[tuple[str, str]] = [
+    ("Self-harm", "Said she has thoughts of not being here"),
+    ("Crisis", "Needs crisis support right now"),
+    ("Baby emergency", "Baby needs emergency care"),
+    ("Baby needs emergency care", "Baby needs emergency care"),
+    ("Harm-to-baby", "Concern about baby's safety"),
+    ("Possible postpartum psychosis", "Signs that need urgent mental health attention"),
+    ("Reported by someone else", "A family member or other person reached out about her"),
+    ("Blood pressure reading", "Reported a blood pressure reading"),
+    ("Baby needs a check today", "Baby may need to be seen today"),
+    ("Danger sign", "Wrote about a danger sign"),
+    ("EPDS by phone", "EPDS given by phone"),
+    ("Safety at home", "Safety concern at home — discreet mode may apply"),
+    ("safety at home", "Safety concern at home — discreet mode may apply"),
+    ("Possible safety concern", "Possible safety concern"),
+    ("possible safety concern", "Possible safety concern"),
+    ("Mood screen: PHQ-2 =", None),   # handled below
+    ("FYI: her own words", "Wrote a message; nothing urgent found"),
+    ("FYI: message sent", "Wrote a message; nothing urgent found"),
+    ("Phone screen due", "Phone screen due"),
+    ("Nurse override", None),   # keep as-is
+]
+
+_PHQ_LABELS = {
+    "PHQ-2": "low mood",
+    "GAD-2": "anxiety",
+    "EPDS": "postnatal depression",
+    "PHQ-9 item 9": "thoughts of self-harm",
+}
+
+
+def plain_reason(text: str | None) -> str:
+    """Human-readable version of the stored reason text. Display only."""
+    if not text:
+        return "—"
+    # Mood screen: "Mood screen: PHQ-2 = 6, GAD-2 = 4"  →  "Mood questions: high score for ..."
+    if text.startswith("Mood screen:"):
+        parts = []
+        for chunk in text.replace("Mood screen:", "").split(","):
+            chunk = chunk.strip()
+            for key, label in _PHQ_LABELS.items():
+                if chunk.startswith(key):
+                    try:
+                        score_part = chunk.split("=")[1].strip()
+                        score_str = score_part.split()[0]
+                        score = int(score_str)
+                        # Max score for PHQ-2 and GAD-2 subscales is 6; item 9 max is 3
+                        max_score = 3 if "item 9" in key else 6
+                        parts.append(f"high score for {label} ({score} of {max_score})")
+                    except (IndexError, ValueError):
+                        parts.append(f"high score for {label}")
+                    break
+            else:
+                if chunk:
+                    parts.append(chunk)
+        if parts:
+            return "Mood questions: " + " and ".join(parts)
+    for prefix, mapped in _REASON_MAP:
+        if mapped and text.startswith(prefix):
+            # Append any trailing detail (e.g. "; also wrote…")
+            rest = text[len(prefix):]
+            return mapped + (f" — {rest.lstrip('; ').strip()}" if rest.strip("; ") else "")
+    return text
+
+
+# ---------------------------------------------------------------------------
+# Outcome labels for display
+# ---------------------------------------------------------------------------
+
+_OUTCOME_LABELS = {
+    "reached_ok": "Spoke with her, nothing more needed",
+    "reached_followup": "Spoke with her, follow-up booked",
+    "referred_emergency": "Advised emergency care",
+    "referred_crisis": "Connected her with crisis support",
+    "referred_provider": "Referred to her doctor, midwife or mental-health service",
+    "no_answer": "Couldn't reach her",
+    "left_message": "Left a message",
+}
+
+
+def outcome_label(key: str | None) -> str:
+    """Human-readable outcome for display."""
+    if not key:
+        return "—"
+    return _OUTCOME_LABELS.get(key, key.replace("_", " ").capitalize())
+
+
 def register(app) -> None:
     app.add_template_filter(local_time, "local_time")
     app.add_template_filter(waited, "waited")
     app.add_template_filter(since, "since")
+    app.add_template_filter(plain_reason, "plain_reason")
+    app.add_template_filter(outcome_label, "outcome_label")
     app.add_template_test(adds_something, "adds_to")

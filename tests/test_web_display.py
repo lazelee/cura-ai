@@ -16,7 +16,8 @@ from cura.web.display import local_time, since, waited
 
 @pytest.fixture
 def web():
-    """A Flask test client and a connection to the same file-backed demo database."""
+    """A Flask test client and a connection to the same file-backed demo database.
+    The client is signed in as N-01 so protected routes are reachable."""
     tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
     tmp.close()
     conn = connect(tmp.name)
@@ -24,6 +25,8 @@ def web():
     app = create_app(db_path=tmp.name)
     app.config["TESTING"] = True
     with app.test_client() as client:
+        with client.session_transaction() as sess:
+            sess["nurse_id"] = "N-01"
         yield client, conn
     conn.close()
     os.unlink(tmp.name)
@@ -37,7 +40,7 @@ def test_waiting_reads_in_minutes_against_the_demo_clock(web):
     queue.escalate(conn, scenarios.SARAH, "yellow", "Test item")
     clock.set_now(conn, datetime(2026, 12, 9, 15, 25, tzinfo=timezone.utc))     # 10:25 AM Toronto
     conn.commit()
-    page = client.get("/").get_data(as_text=True)
+    page = client.get("/queue").get_data(as_text=True)
     assert "18 min" in page and "since 10:07 AM" in page
     assert "2026-12-09 15:07" not in page
 

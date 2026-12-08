@@ -8,38 +8,136 @@
 </head>
 <body>
 
+{# ── Prototype banner ────────────────────────────────────────────────────── #}
 <div class="banner-prototype" role="banner">
   Fictional data &nbsp;·&nbsp; Prototype &nbsp;·&nbsp; Not for clinical use
 </div>
 
-<nav class="top-nav" aria-label="Main navigation">
-  <span class="brand">Cura</span>
-  <a href="{{ url_for('web.index') }}"
-     class="{% if request.endpoint == 'web.index' %}active{% endif %}">Queue</a>
-  <a href="{{ url_for('web.unmatched') }}"
-     class="{% if request.endpoint == 'web.unmatched' %}active{% endif %}">Unknown numbers</a>
-  <a href="{{ url_for('web.demo_page') }}"
-     class="{% if request.endpoint == 'web.demo_page' %}active{% endif %}">Demo</a>
+{# ── App shell: sidebar + main area ─────────────────────────────────────── #}
+<div class="app-shell">
+
+{# ── Left sidebar ────────────────────────────────────────────────────────── #}
+<nav class="sidebar" aria-label="Main navigation">
+  <div class="sidebar-top">
+    <div class="sidebar-brand">
+      <span class="sidebar-wordmark">Cura</span>
+      <span class="sidebar-unit">{{ health_unit }}</span>
+    </div>
+
+    <ul class="sidebar-nav" role="list">
+      <li>
+        <a href="{{ url_for('web.index') }}"
+           class="sidebar-link{% if request.endpoint == 'web.index' %} active{% endif %}"
+           aria-current="{% if request.endpoint == 'web.index' %}page{% endif %}">
+          <span class="sidebar-icon" aria-hidden="true">⌂</span>
+          <span class="sidebar-label">Home</span>
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('web.queue_page') }}"
+           class="sidebar-link{% if request.endpoint == 'web.queue_page' %} active{% endif %}"
+           aria-current="{% if request.endpoint == 'web.queue_page' %}page{% endif %}">
+          <span class="sidebar-icon" aria-hidden="true">≡</span>
+          <span class="sidebar-label">Queue</span>
+          {% set open_count = counts.red + counts.yellow + counts.green if counts is defined else 0 %}
+          {% if open_count %}<span class="sidebar-count">{{ open_count }}</span>{% endif %}
+          {% if counts is defined and counts.red %}<span class="sidebar-red-dot" aria-hidden="true"></span>{% endif %}
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('web.unmatched') }}"
+           class="sidebar-link{% if request.endpoint == 'web.unmatched' %} active{% endif %}"
+           aria-current="{% if request.endpoint == 'web.unmatched' %}page{% endif %}">
+          <span class="sidebar-icon" aria-hidden="true">?</span>
+          <span class="sidebar-label">Unknown numbers</span>
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('web.completed_page') }}"
+           class="sidebar-link{% if request.endpoint == 'web.completed_page' %} active{% endif %}"
+           aria-current="{% if request.endpoint == 'web.completed_page' %}page{% endif %}">
+          <span class="sidebar-icon" aria-hidden="true">✓</span>
+          <span class="sidebar-label">Completed</span>
+        </a>
+      </li>
+
+      <li class="sidebar-divider" role="separator"></li>
+
+      <li class="sidebar-section-demo" aria-label="Demo tools section">
+        <span class="sidebar-section-label">Demo only</span>
+        <a href="{{ url_for('web.demo_page') }}"
+           class="sidebar-link sidebar-demo{% if request.endpoint == 'web.demo_page' %} active{% endif %}"
+           aria-current="{% if request.endpoint == 'web.demo_page' %}page{% endif %}">
+          <span class="sidebar-icon" aria-hidden="true">⚙</span>
+          <span class="sidebar-label">Demo tools</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-clock">{{ now_local.strftime("%-I:%M %p, %a %b %-d") }}</div>
+    <div class="sidebar-hours">
+      {% if on_hours %}<strong>Nurses on duty</strong>{% else %}After hours{% endif %}
+    </div>
+    <div class="sidebar-granite">
+      Granite: {% if granite == "available" %}<strong>available</strong>{% else %}offline{% endif %}
+    </div>
+    {% if signed_in %}
+    <div class="sidebar-sso">Prototype sign-in; a pilot would use the health unit's single sign-on.</div>
+    {% endif %}
+  </div>
 </nav>
 
-<div class="page-header">
-  <h1>{% block heading %}{% endblock %}</h1>
-  {% block header_meta %}<div class="meta">{% block meta %}{% endblock %}</div>{% endblock %}
-</div>
+{# ── Right: header + page content ───────────────────────────────────────── #}
+<div class="page-area">
 
-<main>
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      <ul class="flash-list" role="status" aria-live="polite">
-        {% for cat, msg in messages %}
-          <li class="flash-{{ cat }}">{{ msg }}</li>
-        {% endfor %}
-      </ul>
-    {% endif %}
-  {% endwith %}
+  {# ── Slim header ──────────────────────────────────────────────────────── #}
+  <header class="page-header-bar" role="banner">
+    <div class="header-left">
+      <span class="page-title">{% block heading %}{% endblock %}</span>
+    </div>
+    <div class="header-right">
+      {% if signed_in %}
+      <form class="header-search" role="search" action="{{ url_for('web.queue_page') }}" method="get"
+            aria-label="Find a mother">
+        <input type="search" name="q" placeholder="Find a mother by name or ID"
+               value="{{ request.args.get('q', '') }}"
+               aria-label="Find a mother by name or ID" autocomplete="off">
+      </form>
+      <a href="{{ url_for('web.queue_page') }}" class="header-bell" aria-label="Open queue">
+        {% if counts is defined and counts.red %}
+          <span class="bell-dot" aria-label="{{ counts.red }} urgent item{{ 's' if counts.red != 1 else '' }}">{{ counts.red }}</span>
+        {% endif %}
+        🔔
+      </a>
+      <div class="header-profile">
+        <span>{{ signed_in.display_name }} ({{ signed_in.id }})</span>
+        <form method="post" action="{{ url_for('web.signout') }}" style="display:inline">
+          <button type="submit" class="btn-link">Sign out</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </header>
 
-  {% block content %}{% endblock %}
-</main>
+  {# ── Page flash messages ───────────────────────────────────────────────── #}
+  <div class="page-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flash-list" role="status" aria-live="polite">
+          {% for cat, msg in messages %}
+            <li class="flash-{{ cat }}">{{ msg }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </div>{# /page-content #}
+
+</div>{# /page-area #}
+</div>{# /app-shell #}
 
 <script src="{{ url_for('static', filename='cura.js') }}"></script>
 </body>

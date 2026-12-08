@@ -377,3 +377,55 @@ def record_epds_result(conn: sqlite3.Connection, nurse_id: str, item_id: int, to
                 audit.record(conn, nurse_id, "queue_reason_updated", item["mother_id"], "queue_items", item_id,
                              tier=item["tier"])
         return int(cur.lastrowid)
+
+
+def completed(
+    conn: sqlite3.Connection,
+    since: str | None = None,
+    nurse_id: str | None = None,
+    outcome: str | None = None,
+    q: str | None = None,
+) -> list[dict]:
+    """Closed queue items, newest first. Optionally filtered by closed_at, nurse, outcome, or name/ID search."""
+    sql = (
+        "SELECT q.*, m.first_name, m.language, m.unit_id, "
+        "       na.outcome AS last_outcome, na.reason AS last_note, "
+        "       n.display_name AS nurse_name "
+        "FROM queue_items q "
+        "JOIN mothers m ON m.id = q.mother_id "
+        "LEFT JOIN nurse_actions na ON na.queue_item_id = q.id AND na.action = 'outcome' "
+        "LEFT JOIN nurses n ON n.id = q.closed_by "
+        "WHERE q.status = 'closed'"
+    )
+    params: list = []
+    if since:
+        sql += " AND q.closed_at >= ?"
+        params.append(since)
+    if nurse_id:
+        sql += " AND q.closed_by = ?"
+        params.append(nurse_id)
+    if outcome:
+        sql += " AND na.outcome = ?"
+        params.append(outcome)
+    if q:
+        sql += " AND (m.first_name LIKE ? OR m.id LIKE ?)"
+        like = f"%{q}%"
+        params.extend([like, like])
+    sql += " ORDER BY q.closed_at DESC"
+    rows = conn.execute(sql, params).fetchall()
+    result = []
+    for row in rows:
+        result.append({
+            "item_id": row["id"],
+            "mother_id": row["mother_id"],
+            "first_name": row["first_name"],
+            "language": row["language"],
+            "tier": row["tier"],
+            "reason": row["reason"],
+            "outcome": row["last_outcome"],
+            "note": row["last_note"],
+            "closed_at": row["closed_at"],
+            "closed_by": row["closed_by"],
+            "nurse_name": row["nurse_name"],
+        })
+    return result

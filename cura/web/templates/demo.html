@@ -1,14 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Demo controls{% endblock %}
 {% block heading %}Demo controls{% endblock %}
-{% block meta %}
-  Fictional data only &nbsp;·&nbsp;
-  Clock: {{ now_local.strftime("%a %b %-d  %-I:%M %p") }}
-  &nbsp;·&nbsp;
-  {% if on_hours %}<strong>Nurses on duty</strong> ({{ hours }}){% else %}After hours (nurses: {{ hours }}){% endif %}
-  &nbsp;·&nbsp;
-  Granite: {% if granite == "available" %}<strong>available</strong>{% else %}offline{% endif %}
-{% endblock %}
 
 {% block content %}
 

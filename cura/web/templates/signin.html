@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — Cura Nurse Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='cura.css') }}">
+</head>
+<body>
+
+<div class="banner-prototype" role="banner">
+  Fictional data &nbsp;·&nbsp; Prototype &nbsp;·&nbsp; Not for clinical use
+</div>
+
+<div class="signin-shell">
+  <div class="signin-card">
+    <h1 class="signin-heading">Cura</h1>
+    <p class="signin-sub">{{ health_unit }}</p>
+    <h2 class="signin-prompt">Who's working today?</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flash-list" role="status" aria-live="polite">
+          {% for cat, msg in messages %}
+            <li class="flash-{{ cat }}">{{ msg }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('web.signin') }}">
+      <div class="form-group">
+        <label for="nurse-select">Select your name</label>
+        <select id="nurse-select" name="nurse_id" required aria-required="true" size="1">
+          <option value="">— choose —</option>
+          {% for n in nurses %}
+            <option value="{{ n.id }}">{{ n.display_name }} ({{ n.id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;min-height:44px">
+        Sign in
+      </button>
+    </form>
+
+    <p class="signin-sso-note">
+      Prototype sign-in. A pilot would use the health unit's single sign-on.
+    </p>
+  </div>
+</div>
+
+</body>
+</html>
