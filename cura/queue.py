@@ -15,7 +15,7 @@ import sqlite3
 from . import audit, clock
 from .config import get_settings
 from .db import transaction
-from .tiers import GREEN, TIERS, action_rank, rank, strictest
+from .tiers import GREEN, RED, TIERS, action_rank, rank, strictest
 
 OUTCOMES = (
     "reached_ok",            # spoke with her, no further action
@@ -31,6 +31,15 @@ OUTCOMES = (
 def open_item(conn: sqlite3.Connection, mother_id: str) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM queue_items WHERE mother_id = ? AND status = 'open'",
                         (mother_id,)).fetchone()
+
+
+STOP_AFTER_RED = "Opted out (STOP) after a red reply"
+
+
+def open_red_since(conn: sqlite3.Connection, mother_id: str, since) -> bool:
+    """Does she have an open red item that became red at or after `since`?"""
+    item = open_item(conn, mother_id)
+    return bool(item and item["tier"] == RED and clock.parse(item["escalated_at"]) >= since)
 
 
 def escalate(conn: sqlite3.Connection, mother_id: str, tier: str, reason: str) -> int | None:

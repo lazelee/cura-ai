@@ -230,6 +230,11 @@ def stop(conn: sqlite3.Connection, mother: sqlite3.Row, actor: str = "mother") -
             (mother["id"],),
         )
         audit.record(conn, actor, "opted_out", mother["id"])
+        # Round 7: STOP never closes or lowers an open item; after a red reply the nurse is told she opted out.
+        from . import queue
+        item = queue.open_item(conn, mother["id"])
+        if item is not None and item["tier"] == "red":
+            queue.escalate(conn, mother["id"], "red", queue.STOP_AFTER_RED)
         send_template(conn, mother, "stopped")
 
 

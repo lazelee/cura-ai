@@ -634,7 +634,7 @@ def test_b2_the_prompt_aligns_red_and_yellow_with_the_labels():
 
 def test_b2_part_5_translate_first_was_reverted():
     # It changed Lucia's demo text from emergency to crisis (an added self_harm need); B3 rule: revert that part.
-    fields = ("tier", "needs", "confidence", "evidence", "translation_en")
+    fields = ("tier", "needs", "confidence", "evidence", "translation_en", "writer")   # round 7: writer, last
     assert list(output_schema()["properties"]) == list(fields)
     order = [SYSTEM_PROMPT.index(f'- "{f}"') for f in fields]
     assert order == sorted(order)

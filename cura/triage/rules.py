@@ -94,6 +94,7 @@ class RuleResult:
     needs: list[str] = field(default_factory=list)
     hits: list[Hit] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)
+    writer: str = "mother"      # "someone_else" only from an explicit writer phrase (round 7)
 
 
 @dataclass(frozen=True)
@@ -427,14 +428,20 @@ def _subject_in(clause: str) -> set[str]:
 
 def temperature_subject(text: str, start: int) -> set[str]:
     """Who a temperature or fever word at `start` belongs to: {"mother"}, {"baby"}, both, or set() (not said)."""
+    return _subject_and_clause(text, start)[0]
+
+
+def _subject_and_clause(text: str, start: int) -> tuple[set[str], str]:
+    """The subject of a temperature at `start`, and the clause that named it ("" if none did)."""
     spans = _clause_spans(text)
     k = next((i for i, (a, b) in enumerate(spans) if a <= start <= b), len(spans) - 1)
     for j in (k, k - 1, k - 2, k + 1):
         if 0 <= j < len(spans):
-            found = _subject_in(text[spans[j][0]:spans[j][1]])
+            clause = text[spans[j][0]:spans[j][1]]
+            found = _subject_in(clause)
             if found:
-                return found
-    return set()
+                return found, clause
+    return set(), ""
 
 
 # --- resolved symptoms ------------------------------------------------------------------------------
@@ -667,8 +674,59 @@ def apply_rules(reply: str, baby_age_days: int | None = None) -> RuleResult:
         label = f'"{hit.phrase}" [{hit.category}]{note}'
         if label not in result.evidence:
             result.evidence.append(label)
+    writer = written_by_someone_else(text, data)
+    if writer:
+        apply_writer(result, writer, text)
     result.actions.sort(key=action_rank, reverse=True)      # strictest first (tiers.ACTIONS)
     return result
+
+
+# --- Who wrote the text (round 7) -----------------------------------------------------------------------
+# Only explicit writer phrases ("this is her husband", "c'est son conjoint qui écrit"). Never "she", "elle",
+# "ella" or "她" alone: mothers use those words for a baby daughter ("Elle est toute molle", ely-fr-013).
+
+def written_by_someone_else(text: str, data: dict | None = None) -> str | None:
+    """The writer phrase found in normalized text, or None."""
+    data = data or load_rules()[0]
+    for patterns in data["writer_phrases"]["patterns"].values():
+        for pattern in patterns:
+            m = re.search(pattern, text)
+            if m:
+                return m.group(0)
+    return None
+
+
+# A baby named outright, not by "he" or "she" (which, from someone else, may be the mother).
+_BABY_NAMED = re.compile(
+    r"(?<![\w'])(?:bab(?:y|ies)|bb|newborn|infant|little one|lo|bebes?|nourrisson|nene|nena|bebit[oa])(?:'s)?(?![\w'])"
+    r"|宝宝|宝贝|婴儿|小孩|娃")
+
+
+def _fever_clause(text: str, hit: Hit) -> str:
+    start = max(text.find(hit.matched), 0)
+    return _subject_and_clause(text, start)[1]
+
+
+def apply_writer(result: RuleResult, phrase: str, text: str = "") -> None:
+    """Someone else wrote about her: at least red and a nurse call; a crisis becomes third_party_crisis
+    (911 now, written to the person with her). A danger sign keeps the emergency message. A temperature
+    read as the baby's through "she" or "he" alone may be the mother's: her emergency message too.
+    CLINICAL: pending sign-off (round 7 audit)."""
+    result.writer = "someone_else"
+    result.tier = RED
+    if any(h.category == "baby_fever" and not h.negated and not _BABY_NAMED.search(_fever_clause(text, h))
+           for h in result.hits):
+        if "emergency" not in result.actions:
+            result.actions.append("emergency")
+        if "fever" not in result.needs:
+            result.needs.append("fever")
+    crisis = {"crisis", "crisis_now"} & set(result.actions)
+    result.actions = [a for a in result.actions if a not in crisis]
+    for action in (["third_party_crisis"] if crisis else []) + ["nurse_will_call"]:
+        if action not in result.actions:
+            result.actions.append(action)
+    result.action = strictest(*result.actions)
+    result.evidence.append(f'"{phrase}" [written by someone else]')
 
 
 def danger_sign_needs(codes: list[int]) -> list[str]:
@@ -680,3 +738,26 @@ def danger_sign_needs(codes: list[int]) -> list[str]:
 def reassurance_words() -> dict[str, list[str]]:
     data, _ = load_rules()
     return {lang: [normalize(w) for w in words] for lang, words in data.get("reassurance_words", {}).items()}
+
+
+# --- When not to call (round 7) ----------------------------------------------------------------------------
+# "晚上千万别打电话" (ely-zh-038): the nurse must see her sentence in the queue reason, not only in the
+# translation. Her own words are quoted; nothing is decided from them.
+_CALL_INSTRUCTION = re.compile(
+    r"(?<![\w'])(?:don'?t|do not|dont|never|please don'?t) (?:\w+ ){0,2}call(?![\w'])"
+    r"|(?<![\w'])no (?:phone )?calls?(?![\w'])|(?<![\w'])(?:text|message) (?:me )?only(?![\w'])"
+    r"|(?<![\w'])only (?:text|call) (?:me )?(?:when|after|before|in|between|on)(?![\w'])"
+    r"|(?:n'appelez|appelez) (?:pas|jamais)|(?<![\w'])pas d'appels?(?![\w'])|(?:ne m'appelez|m'appelez) (?:pas|jamais)"
+    r"|(?<![\w'])no (?:me )?(?:llame|llamen|llames)(?![\w'])|(?<![\w'])nunca (?:me )?(?:llame|llamen)(?![\w'])"
+    r"|(?<![\w'])sin llamadas(?![\w'])|(?<![\w'])solo (?:mensajes|textos)(?![\w'])"
+    r"|别(?:给我)?打电话|不要(?:给我)?打电话|千万别打|不能给我打电话|别打来|不要打来|只能发短信|只发短信")
+_SENTENCE = re.compile(r"[^.!?。！？\n]+[.!?。！？]*")
+
+
+def call_instruction(reply: str) -> str | None:
+    """Her sentence asking not to be called (or only at some times), in her own words, or None."""
+    for m in _SENTENCE.finditer(reply):
+        sentence = m.group(0).strip()
+        if sentence and _CALL_INSTRUCTION.search(normalize(sentence)):
+            return sentence
+    return None

@@ -29,7 +29,7 @@ from ..tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages, st
 from . import phq
 from .models import Classifier, ClassifierOutput, get_classifier
 from .normalize import detect_language, normalize
-from .rules import RuleResult, apply_rules, danger_sign_needs, load_rules
+from .rules import RuleResult, apply_rules, call_instruction, danger_sign_needs, load_rules
 
 
 @dataclass
@@ -57,6 +57,7 @@ CRISIS_NOW_NEEDS = {"psychosis", "harm_baby"}
 # bleeding, fever and psychosis described by a partner as "safety at home". The nurse is told to ask.
 SAFETY_ASIDE_NEEDS = DANGER_SIGN_NEEDS | BABY_NEEDS | {"psychosis", "baby_emergency"}
 SAFETY_ASIDE_NOTE = "Granite also suggested a safety concern: ask discreetly"
+WRITTEN_BY_SOMEONE_ELSE = "Written by someone else"
 SAFETY_MODEL_ONLY = "Possible safety concern (Granite only): confirm or dismiss on the call"
 # Round 6: needs that mean "a nurse should call today", chosen on purpose rather than as a fallback.
 # Round 7: baby_unwell sends baby_today ("your baby needs to be checked today") instead.
@@ -331,8 +332,16 @@ def model_action(out: ClassifierOutput, min_confidence: float, *,
     if nurse_today and "needs_nurse_today" in needs:
         tier = RED
         actions.append("nurse_will_call")
-    if feared_only and not actions and tier == RED:
+    if feared_only and not actions and tier == RED and out.writer != "someone_else":
         tier = YELLOW     # the model's red came from the fear alone
+    if out.writer == "someone_else":
+        # Round 7: someone else wrote about her. At least red and a nurse call; a crisis is third_party_crisis
+        # (911 now, to the person with her) when the model is sure, else 9-8-8 as before.
+        # CLINICAL: pending sign-off (round 7 audit).
+        tier = RED
+        notes.append(WRITTEN_BY_SOMEONE_ELSE + " (Granite)")
+        if sure and {"crisis", "crisis_now"} & set(actions):
+            actions = [a for a in actions if a not in ("crisis", "crisis_now")] + ["third_party_crisis"]
     if tier == RED and not actions:
         actions.append("nurse_will_call")
     return tier, actions, list(dict.fromkeys(notes))
@@ -481,6 +490,11 @@ def triage_message(
 
     # Every signal proposes fixed messages; the strictest wins (invariant 3).
     candidates = set(rule.actions) | set(screen_actions) | set(ai_actions)
+    writer = "someone_else" if rule.writer == "someone_else" or (
+        model_output is not None and verdict.output.writer == "someone_else") else "mother"
+    if rule.writer == "someone_else" and {"crisis", "crisis_now"} & candidates:
+        # A writer phrase ("this is her husband"): Granite's crisis goes to the person with her (round 7).
+        candidates = (candidates - {"crisis", "crisis_now"}) | {"third_party_crisis"}
     if final == RED:
         candidates.add("nurse_will_call")
     elif final == YELLOW:
@@ -514,7 +528,13 @@ def triage_message(
         if final != GREEN:
             # Every message sent for this reply: the rules' (sent first) and the final ones.
             sent = set(immediate_messages(actions)) | set(immediate_messages(rule.actions))
-            escalate(conn, mother["id"], final, _reason(actions, sent, needs, screen_evidence, safety_note))
+            reason = _reason(actions, sent, needs, screen_evidence, safety_note)
+            if writer == "someone_else" and "third_party_crisis" not in sent:
+                reason += "; " + WRITTEN_BY_SOMEONE_ELSE
+            call_note = call_instruction(reply) if structured is None else None
+            if call_note:
+                reason += f'; Call note: "{call_note}"'      # round 7: e.g. "never call at night"
+            escalate(conn, mother["id"], final, reason)
         if "safety_at_home" in rule.needs:
             # Discretion carries over to later messages only on real evidence: a rule hit (or a
             # nurse, in the queue). A model finding stays red with neutral wording for this reply.

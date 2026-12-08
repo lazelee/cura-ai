@@ -180,10 +180,10 @@
       "zh": "{name}您好，这里是{program}。一切都好请回复 1，需要我们打电话请回复 2。"
     },
     "neutral_call": {
-      "en": "Thanks. Someone will call you.",
-      "fr": "Merci. Quelqu'un vous appellera.",
-      "es": "Gracias. Alguien la llamará.",
-      "zh": "谢谢。会有人给您打电话。"
+      "en": "Thanks. If you are in danger now, call 911.",
+      "fr": "Merci. Si vous êtes en danger maintenant, composez le 911.",
+      "es": "Gracias. Si está en peligro ahora, llame al 911.",
+      "zh": "谢谢。如果您现在有危险，请拨打 911。"
     },
     "nurse_followup": {
       "en": "Thank you for telling us. Your nurse will contact you today.",
@@ -301,6 +301,7 @@
     "crisis_neutral",
     "crisis_now_neutral",
     "third_party_crisis_neutral",
-    "mood_intro_one"
+    "mood_intro_one",
+    "neutral_call"
   ]
 }

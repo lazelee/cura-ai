@@ -21,7 +21,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
-from . import audit, clock, gateway, templates
+from . import audit, clock, gateway, queue, templates
 from .config import get_settings
 from .db import transaction
 from .queue import PHONE_SCREEN_REASON, escalate
@@ -191,6 +191,16 @@ def _handle_silence(conn: sqlite3.Connection, mother: sqlite3.Row, checkin: sqli
     now = clock.now(conn)
     last = clock.parse(checkin["last_prompt_at"] or checkin["started_at"])
     waited = now - last
+    # Round 7: no reminder while she has an open red item from the last 24 hours, or one that turned red
+    # during this check-in (a nurse is calling).
+    red_open = queue.open_red_since(conn, mother["id"], min(now - timedelta(hours=24), last))
+    if checkin["reminder_sent_at"] is None and red_open:
+        if waited >= timedelta(hours=clinical.nurse_call_after_hours):
+            conn.execute("UPDATE checkins SET status = 'expired', nurse_flagged_at = ? WHERE id = ?",
+                         (clock.iso(now), checkin["id"]))
+            escalate(conn, mother["id"], RED, f"No reply to {checkin['label']} check-in after a concerning reply")
+            audit.record(conn, "system", "no_reply_flagged", mother["id"], "checkins", checkin["id"], tier=RED)
+        return
     if checkin["reminder_sent_at"] is None and waited >= timedelta(hours=clinical.reminder_after_hours):
         if in_quiet_hours(conn, mother):
             return

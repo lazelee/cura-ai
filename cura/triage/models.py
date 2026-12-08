@@ -47,6 +47,8 @@ class ClassifierOutput(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     evidence: list[str] = Field(default_factory=list)
     translation_en: str | None = None
+    # Round 7: who wrote the text. Required in the Ollama schema; "mother" when an older answer lacks it.
+    writer: Literal["mother", "someone_else", "unclear"] = "mother"
     # What the separate self-harm check answered (kind, quote), kept for the pipeline's baby 911 fear check.
     # Not part of the schema Granite is asked to follow, and not saved with its answer.
     _check: tuple[str, str] | None = PrivateAttr(default=None)
@@ -109,6 +111,7 @@ Return ONLY a JSON object with these fields:
 - "confidence": a number from 0 to 1.
 - "evidence": short quotes from her reply that support the tier, copied character for character in the reply's own language and script. Never translate or reword evidence.
 - "translation_en": a faithful English translation of her whole reply.
+- "writer": who wrote the text: "mother" (the mother herself), "someone_else" (only when the text says another person is writing, such as "this is her husband" or "I'm her sister"), or "unclear". "She" or "her" alone is usually her baby daughter, not someone else writing.
 
 Replies may be in any language or script: English, French, Spanish, Simplified or Traditional Chinese, Punjabi, Arabic, romanized text such as pinyin, romanized Punjabi or Arabizi, and several languages mixed in one message. Read them all with the same care.
 When in doubt, choose the higher tier. Do not diagnose. Do not give advice."""

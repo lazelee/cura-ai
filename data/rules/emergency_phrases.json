@@ -1385,5 +1385,31 @@
       "الحمد لله"
     ]
   },
-  "reassurance_note": "French and Spanish reassurance is multi-word only: never bare 'bien' or 'ça va'."
+  "reassurance_note": "French and Spanish reassurance is multi-word only: never bare 'bien' or 'ça va'.",
+  "writer_phrases": {
+    "note": "# CLINICAL: pending sign-off (round 7 audit). Explicit phrases only: another person says they are writing about her. Never 'she', 'elle', 'ella' or '她' alone (a baby daughter). Matched on normalized text (accents folded, Simplified Chinese). A match: red, nurse_will_call, and third_party_crisis instead of a crisis message.",
+    "patterns": {
+      "en": [
+        "(?<![\\w'])(?:this is|i'?m|im|i am|it'?s) her (?:husband|partner|boyfriend|fiance|brother|dad|father|son|friend|roommate)(?![\\w'])",
+        "(?<![\\w'])(?:this is|i'?m|im|i am|it'?s) her (?:sister|mom|mother|mum|daughter|friend|roommate|partner|wife|girlfriend|fiancee)(?![\\w'])",
+        "(?<![\\w'])her (?:husband|partner|boyfriend|sister|mom|mother|mum|brother) (?:here|texting|writing)(?![\\w'])",
+        "(?<![\\w'])(?:texting|writing|messaging) (?:for|on behalf of) (?:my )?(?:wife|girlfriend|partner|fiancee|sister|daughter|her)(?![\\w'])",
+        "(?<![\\w'])on her behalf(?![\\w'])"
+      ],
+      "fr": [
+        "c'est (?:son|sa) (?:conjoint|conjointe|mari|chum|copain|copine|blonde|partenaire|frere|soeur|pere|mere|fille|fils|ami|amie)(?: qui (?:ecrit|texte|vous ecrit))?(?![\\w'])",
+        "(?<![\\w'])je suis (?:son|sa) (?:conjoint|conjointe|mari|chum|copain|partenaire|soeur|mere|frere|pere|fille|fils)(?![\\w'])",
+        "(?<![\\w'])j'ecris (?:pour|de la part de) (?:ma femme|ma conjointe|ma blonde|ma copine|ma soeur|ma fille)(?![\\w'])"
+      ],
+      "es": [
+        "(?<![\\w'])soy su (?:esposo|marido|pareja|novio|hermana|hermano|mama|madre|papa|padre|hija|hijo|amiga)(?![\\w'])",
+        "(?<![\\w'])(?:habla|le escribe|escribe) su (?:esposo|marido|pareja|novio|hermana|hermano|mama|madre|papa|padre|hija|hijo)(?![\\w'])",
+        "(?<![\\w'])escribo (?:por|de parte de|en nombre de) (?:mi esposa|mi mujer|mi pareja|mi novia|mi hermana|mi hija)(?![\\w'])"
+      ],
+      "zh": [
+        "我是她(?:的)?(?:老公|丈夫|先生|爱人|男朋友|对象|姐姐|妹妹|妈妈|母亲|哥哥|弟弟|爸爸|婆婆|女儿|儿子|朋友)",
+        "(?:替|帮|代)我?(?:老婆|太太|妻子|爱人|媳妇|女儿|姐姐|妹妹)(?:发|写)"
+      ]
+    }
+  }
 }
