@@ -1411,5 +1411,31 @@
         "(?:替|帮|代)我?(?:老婆|太太|妻子|爱人|媳妇|女儿|姐姐|妹妹)(?:发|写)"
       ]
     }
+  },
+  "blood_pressure": {
+    "note": "# CLINICAL: pending sign-off (round 7 audit). Any blood-pressure reading she reports is red, nurse_will_call. Triggered by the presence of a reading, never by its value: no range logic (the Health Canada constraint). The ranges below only tell a reading from a date ('12/09'), a score or a fraction. The queue reason quotes the reading, not interpreted.",
+    "first_min": 70,
+    "first_max": 260,
+    "second_min": 30,
+    "second_max": 160,
+    "words": [
+      "bp",
+      "b/p",
+      "blood pressure",
+      "blood pressures",
+      "pression(?: arterielle)?",
+      "tension(?: arterielle)?",
+      "t/a",
+      "presion(?: arterial)?",
+      "la presion",
+      "血压",
+      "高压",
+      "低压",
+      "xue ?ya"
+    ],
+    "category": {
+      "action": "nurse_will_call",
+      "need": "blood_pressure"
+    }
   }
 }

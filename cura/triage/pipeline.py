@@ -24,7 +24,7 @@ from .. import audit, clock
 from ..config import get_settings
 from ..db import transaction
 from ..gateway import is_stop_request
-from ..queue import escalate, switch_to_neutral
+from ..queue import escalate, merge_reasons, switch_to_neutral
 from ..tiers import ACTIONS, GREEN, RED, YELLOW, highest, immediate_messages, strictest
 from . import phq
 from .models import Classifier, ClassifierOutput, get_classifier
@@ -528,7 +528,12 @@ def triage_message(
         if final != GREEN:
             # Every message sent for this reply: the rules' (sent first) and the final ones.
             sent = set(immediate_messages(actions)) | set(immediate_messages(rule.actions))
-            reason = _reason(actions, sent, needs, screen_evidence, safety_note)
+            reason = _reason(actions, sent, [n for n in needs if n != "blood_pressure"], screen_evidence, safety_note)
+            readings = [h.matched for h in rule.hits if h.category == "blood_pressure"]
+            if readings:
+                # Round 7: quoted, never interpreted. CLINICAL: pending sign-off (round 7 audit).
+                reason = merge_reasons(reason, "Blood pressure reading reported: "
+                                       + ", ".join(dict.fromkeys(readings)) + " (not interpreted)")
             if writer == "someone_else" and "third_party_crisis" not in sent:
                 reason += "; " + WRITTEN_BY_SOMEONE_ELSE
             call_note = call_instruction(reply) if structured is None else None

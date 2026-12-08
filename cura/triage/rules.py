@@ -492,6 +492,33 @@ def _is_resolved(text: str, start: int, end: int, resolved: dict, spans: list[tu
     return False
 
 
+# --- Blood pressure (round 7) ------------------------------------------------------------------------------
+# Any reading she reports: red, nurse_will_call. The presence of a reading, never its value.
+_BP_PAIR = re.compile(r"(?<![\d/.:,-])(\d{2,3}) ?(?:/|over|sur|con) ?(\d{2,3})(?![\d/.,:])")
+_BP_CONNECTOR = (r"[\s:=]*(?:(?:is|was|of|at|a|de|est|etait|es|esta|era|estaba|reads?|read|是|有|到|为|才)\s*){0,2}"
+                 r"(?:(?:around|about|like|vers|environ|como|unos|大概|约)\s*)?")
+
+
+@lru_cache(maxsize=4)
+def _bp_word_regex(words: tuple[str, ...]) -> re.Pattern:
+    return re.compile(r"(?<![\w'])(?:" + "|".join(words) + r")(?![a-z])" + _BP_CONNECTOR
+                      + r"(\d{2,3}(?: ?(?:/|over|sur|con|-) ?\d{1,3})?)(?![\d.,])")
+
+
+def blood_pressure_readings(text: str, spec: dict) -> list[tuple[int, int, str]]:
+    """(start, end, reading) for each blood-pressure reading: a pair such as 150/95 (within the ranges
+    in the rules file, so "12/09" is a date), or a blood-pressure word with a number ("BP 150", "高压150")."""
+    found: dict[tuple[int, int], str] = {}
+    for m in _BP_PAIR.finditer(text):
+        first, second = int(m.group(1)), int(m.group(2))
+        if spec["first_min"] <= first <= spec["first_max"] and spec["second_min"] <= second <= spec["second_max"]:
+            found[(m.start(), m.end())] = m.group(0)
+    for m in _bp_word_regex(tuple(spec["words"])).finditer(text):
+        if not any(a <= m.start(1) < b for a, b in found):
+            found[(m.start(1), m.end(1))] = m.group(1)
+    return [(a, b, r) for (a, b), r in sorted(found.items())]
+
+
 def _match(text: str, data: dict, patterns: list[_Pattern], cues: dict[str, list[str]]) -> list[Hit]:
     """Every phrase, pattern and temperature in one normalized text, with negation and resolution."""
     raw: list[tuple[_Pattern | None, int, int, str]] = []
@@ -510,6 +537,10 @@ def _match(text: str, data: dict, patterns: list[_Pattern], cues: dict[str, list
     spans = [(start, end) for _, start, end, _ in raw]
     resolved = _resolved_cues()
     hits = []
+    bp = data.get("blood_pressure")
+    for _, _, reading in blood_pressure_readings(text, bp) if bp else []:
+        hits.append(Hit("blood_pressure", bp["category"]["action"], bp["category"]["need"], reading, "any",
+                        reading, False))
     for p, start, end, matched in raw:
         celsius = site = None
         if p is None:     # a temperature: a fever, a low-grade reading or a low one
