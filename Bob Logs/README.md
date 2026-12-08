@@ -1,6 +1,6 @@
 # Bob Logs
 
-Evidence of how IBM Bob was used to develop Cura. Development began on December 4, 2026, during the IBM Bob outage; IBM Bob joined the project on December 8.
+Evidence of how IBM Bob was used to develop Cura. Development began on December 4, 2026, during the IBM Bob outage; IBM Bob joined the project on December 8 when the issues were resolved.
 
 | Path | What it is |
 |---|---|
