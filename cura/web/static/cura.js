@@ -1,41 +1,37 @@
-/* Auto-refresh countdown */
+/* Cura nurse dashboard — vanilla JS, no build step, no alert() or confirm() */
+
+/* ── Mark-as-done form: show/hide discreet mode warning and required note hints ── */
 (function () {
   "use strict";
-  var INTERVAL = 10;  // seconds
-  var timer = document.getElementById("refresh-timer");
-  if (!timer) return;
-  var auto = document.getElementById("auto-refresh-toggle");
-  if (auto && auto.dataset.auto !== "1") return;
 
-  var remaining = INTERVAL;
-  function tick() {
-    remaining--;
-    if (timer) timer.textContent = remaining + " s";
-    if (remaining <= 0) {
-      location.reload();
+  var form = document.getElementById("mark-done-form");
+  if (!form) return;
+
+  var noteHint = document.getElementById("note-required-hint");
+  var noteField = document.getElementById("close-note");
+  var voicemailWarning = document.getElementById("voicemail-discreet-warning");
+  var confirmNeutralLabel = document.getElementById("confirm-neutral-label");
+
+  var needsNote = ["referred_emergency", "referred_crisis", "no_answer"];
+
+  form.addEventListener("change", function (e) {
+    var checked = form.querySelector("input[name='outcome']:checked");
+    if (!checked) return;
+    var val = checked.value;
+
+    // Required-note hint
+    if (noteHint) {
+      noteHint.style.display = needsNote.indexOf(val) !== -1 ? "inline" : "none";
     }
-  }
-  setInterval(tick, 1000);
+    if (noteField) {
+      noteField.required = needsNote.indexOf(val) !== -1;
+    }
 
-  // Allow the user to pause auto-refresh
-  if (auto) {
-    auto.addEventListener("click", function (e) {
-      e.preventDefault();
-      var url = new URL(location.href);
-      var current = url.searchParams.get("auto") || "1";
-      url.searchParams.set("auto", current === "1" ? "0" : "1");
-      location.href = url.toString();
-    });
-  }
-}());
-
-/* Confirm dangerous actions */
-document.addEventListener("DOMContentLoaded", function () {
-  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
-    form.addEventListener("submit", function (e) {
-      if (!confirm(form.dataset.confirm)) {
-        e.preventDefault();
-      }
-    });
+    // Discreet-mode voicemail warning
+    if (voicemailWarning) {
+      var show = val === "left_message";
+      voicemailWarning.style.display = show ? "block" : "none";
+      if (confirmNeutralLabel) confirmNeutralLabel.style.display = show ? "flex" : "none";
+    }
   });
-});
+}());

@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block heading %}Home{% endblock %}
+
+{% block content %}
+<div class="page-section-label">Demo data</div>
+
+{# ── Status bar: calls to make ───────────────────────────────────────────── #}
+<div class="home-status-bar" aria-label="Open queue summary">
+  <a href="{{ url_for('web.queue_page', tier='red') }}"
+     class="home-status-seg home-status-red{% if not counts.red %} home-status-empty{% endif %}"
+     aria-label="{{ counts.red }} red — call now">
+    <span class="status-seg-label"><strong>&#9679; Call now (red)</strong></span>
+    <span class="status-seg-count">{{ counts.red }}</span>
+  </a>
+  <a href="{{ url_for('web.queue_page', tier='yellow') }}"
+     class="home-status-seg home-status-yellow{% if not counts.yellow %} home-status-empty{% endif %}"
+     aria-label="{{ counts.yellow }} yellow — call today">
+    <span class="status-seg-label"><strong>&#9650; Call today (yellow)</strong></span>
+    <span class="status-seg-count">{{ counts.yellow }}</span>
+  </a>
+  <a href="{{ url_for('web.queue_page', tier='green') }}"
+     class="home-status-seg home-status-green{% if not counts.green %} home-status-empty{% endif %}"
+     aria-label="{{ counts.green }} green — read when you can">
+    <span class="status-seg-label"><strong>&#10003; Read when you can (green)</strong></span>
+    <span class="status-seg-count">{{ counts.green }}</span>
+  </a>
+  {% if oldest_red is not none %}
+  <span class="home-status-oldest">
+    Oldest red waiting: {{ oldest_red }} min
+  </span>
+  {% endif %}
+</div>
+
+{# ── P0 Cards grid ───────────────────────────────────────────────────────── #}
+<div class="home-grid">
+
+  {# Card 1: Calls to make #}
+  <div class="home-card">
+    <h2 class="home-card-title">Calls to make</h2>
+    <div class="home-stacked-bar" aria-label="Calls to make by urgency">
+      {% set total = counts.red + counts.yellow + counts.green %}
+      {% if total %}
+        {% if counts.red %}
+        <a href="{{ url_for('web.queue_page', tier='red') }}"
+           class="bar-seg bar-red"
+           style="width:{{ (counts.red / total * 100) | int }}%"
+           aria-label="{{ counts.red }} red">
+          {{ counts.red }}
+        </a>
+        {% endif %}
+        {% if counts.yellow %}
+        <a href="{{ url_for('web.queue_page', tier='yellow') }}"
+           class="bar-seg bar-yellow"
+           style="width:{{ (counts.yellow / total * 100) | int }}%"
+           aria-label="{{ counts.yellow }} yellow">
+          {{ counts.yellow }}
+        </a>
+        {% endif %}
+        {% if counts.green %}
+        <a href="{{ url_for('web.queue_page', tier='green') }}"
+           class="bar-seg bar-green"
+           style="width:{{ (counts.green / total * 100) | int }}%"
+           aria-label="{{ counts.green }} green">
+          {{ counts.green }}
+        </a>
+        {% endif %}
+      {% else %}
+        <span class="bar-empty">Queue is empty</span>
+      {% endif %}
+    </div>
+    {# Screen-reader table for the same numbers #}
+    <table class="sr-only" aria-label="Queue counts by urgency">
+      <caption>Calls to make</caption>
+      <tr><th>Call now (red)</th><td>{{ counts.red }}</td></tr>
+      <tr><th>Call today (yellow)</th><td>{{ counts.yellow }}</td></tr>
+      <tr><th>Read when you can (green)</th><td>{{ counts.green }}</td></tr>
+    </table>
+    {% if oldest_red is not none %}
+    <p class="home-card-sub">Oldest red waiting: <strong>{{ oldest_red }} min</strong></p>
+    {% endif %}
+    <a href="{{ url_for('web.queue_page') }}" class="home-card-link">View queue →</a>
+  </div>
+
+  {# Card 2: Needs you now (top 3 red) #}
+  <div class="home-card">
+    <h2 class="home-card-title">
+      <span class="urgency-icon" aria-hidden="true">&#9679;</span>
+      Needs you now
+    </h2>
+    {% if top_red %}
+      <ul class="home-urgent-list" aria-label="Most urgent open items">
+        {% for i in top_red %}
+        <li class="home-urgent-item">
+          <div class="home-urgent-name">
+            <a href="{{ url_for('web.item_detail', item_id=i.item_id) }}">{{ i.first_name }}</a>
+            <span class="muted">{{ lang_names.get(i.language, i.language) }}</span>
+            {% if i.baby_birth_date is defined %}
+            <span class="muted">{{ baby_age(i.baby_birth_date, now_local) }}</span>
+            {% endif %}
+          </div>
+          <div class="home-urgent-why">{{ i.reason | plain_reason }}</div>
+          <div class="home-urgent-meta muted">
+            Waiting {{ i.waiting_since | waited(now_local) }}
+          </div>
+          <a href="{{ url_for('web.item_detail', item_id=i.item_id) }}"
+             class="btn btn-primary btn-sm" style="margin-top:0.5rem">Open</a>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No urgent replies right now.</p>
+    {% endif %}
+    <a href="{{ url_for('web.queue_page', tier='red') }}" class="home-card-link">View all red →</a>
+  </div>
+
+  {# Card 3: Not responding #}
+  <div class="home-card">
+    <h2 class="home-card-title">Not responding</h2>
+    {% if not_responding %}
+      <ul class="home-noresp-list" aria-label="Mothers who have not responded">
+        {% for m in not_responding %}
+        <li>
+          <a href="{{ url_for('web.mother_profile', mother_id=m.mother_id) }}">{{ m.first_name }}</a>
+          — {{ m.checkin_label }}
+          <span class="muted">flagged {{ m.flagged_minutes }} min ago</span>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No overdue replies flagged.</p>
+    {% endif %}
+    <a href="{{ url_for('web.queue_page') }}" class="home-card-link">View queue →</a>
+  </div>
+
+  {# Card 4: Completed today #}
+  <div class="home-card">
+    <h2 class="home-card-title">Completed today</h2>
+    <div class="home-done-count">
+      <strong>{{ done_today.total }}</strong> total
+      &nbsp;·&nbsp; You: <strong>{{ done_today.mine }}</strong>
+      &nbsp;·&nbsp; Team: <strong>{{ done_today.team }}</strong>
+    </div>
+    {% if done_today.by_outcome %}
+    <ul class="home-outcome-list" aria-label="Completed by outcome">
+      {% for key, n in done_today.by_outcome.items() %}
+      <li><span class="home-outcome-n">{{ n }}</span> {{ key | outcome_label }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="muted">None completed yet today.</p>
+    {% endif %}
+    <a href="{{ url_for('web.completed_page') }}" class="home-card-link">View completed →</a>
+  </div>
+
+</div>{# /home-grid #}
+
+{% endblock %}

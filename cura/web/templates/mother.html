@@ -1,18 +1,23 @@
 {% extends "base.html" %}
 {% block title %}{{ mother.first_name }} — Profile{% endblock %}
-{% block heading %}{{ mother.first_name }} &mdash; Profile{% endblock %}
-{% block meta %}
-  {{ lang_name }}
-  &nbsp;·&nbsp; ID: {{ mother.id }}
-  &nbsp;·&nbsp; Status: <strong>{{ mother.status }}</strong>
-  &nbsp;·&nbsp; Safe-to-text: <strong>{{ mother.safe_to_text }}</strong>
-  {% if open_item %}
-    &nbsp;·&nbsp;
-    <a href="{{ url_for('web.item_detail', item_id=open_item.id) }}">Open queue item #{{ open_item.id }}</a>
-  {% endif %}
-{% endblock %}
+{% block heading %}{{ mother.first_name }}{% endblock %}
 
 {% block content %}
+
+<div class="card item-header">
+  <strong>{{ mother.id }}</strong>
+  &nbsp;·&nbsp; {{ lang_name }}
+  &nbsp;·&nbsp; {{ baby_age }}
+  &nbsp;·&nbsp; Phone: {{ mask_phone }}
+  &nbsp;·&nbsp; Status: <strong>{{ mother.status }}</strong>
+  {% if mother.safe_to_text == "neutral" %}
+    &nbsp;·&nbsp; <span class="tag tag-discreet">DISCREET MODE</span>
+  {% endif %}
+  {% if open_item %}
+    &nbsp;·&nbsp;
+    <a href="{{ url_for('web.item_detail', item_id=open_item.id) }}" class="btn btn-primary btn-sm">Open current item</a>
+  {% endif %}
+</div>
 
 {# ── Message timeline ─────────────────────────────────────────────────── #}
 <div class="card">
@@ -92,7 +97,7 @@
     <tbody>
     {% for row in audit_rows %}
       <tr>
-        <td class="waiting">{{ row.created_at | local_time }}</td>
+        <td class="waiting">{{ row.ts | local_time }}</td>
         <td>{{ row.actor or "—" }}</td>
         <td>{{ row.action }}</td>
         <td style="font-size:0.75rem;color:#6f6f6f">{{ row.details or "" }}</td>

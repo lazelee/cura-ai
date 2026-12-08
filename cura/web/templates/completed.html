@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Completed{% endblock %}
+{% block heading %}Completed{% endblock %}
+
+{% block content %}
+<div class="page-section-label">Demo data</div>
+
+{# ── Filter bar ──────────────────────────────────────────────────────────── #}
+<form class="filter-bar" method="get" action="{{ url_for('web.completed_page') }}" aria-label="Filter completed">
+  <select name="since" aria-label="Time period">
+    <option value="today"{% if since_filter == "today" %} selected{% endif %}>Today</option>
+    <option value="7days"{% if since_filter == "7days" %} selected{% endif %}>Last 7 days</option>
+    <option value="all"{% if since_filter == "all" %} selected{% endif %}>All time</option>
+  </select>
+
+  <select name="nurse" aria-label="Completed by">
+    <option value="">All nurses</option>
+    {% for n in nurses %}
+      <option value="{{ n.id }}"{% if nurse_filter == n.id %} selected{% endif %}>
+        {{ n.display_name }} ({{ n.id }})
+      </option>
+    {% endfor %}
+  </select>
+
+  <select name="outcome" aria-label="Outcome">
+    <option value="">All outcomes</option>
+    {% for o in outcomes %}
+      <option value="{{ o }}"{% if outcome_filter == o %} selected{% endif %}>
+        {{ outcome_labels[o] }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <input type="search" name="q" placeholder="Search by name or ID" value="{{ q_filter }}"
+         aria-label="Search by name or ID">
+
+  <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+</form>
+
+<div class="queue-meta">
+  <strong>{{ rows | length }}</strong> completed item{{ 's' if rows | length != 1 else '' }}.
+</div>
+
+{% if not rows %}
+  <p class="muted queue-empty">No completed items match your filters.</p>
+{% else %}
+<div class="table-wrap">
+<table class="data-table" aria-label="Completed cases">
+  <thead>
+    <tr>
+      <th scope="col">Mother</th>
+      <th scope="col">Urgency at close</th>
+      <th scope="col">Why</th>
+      <th scope="col">Outcome</th>
+      <th scope="col">Completed by</th>
+      <th scope="col">Completed at</th>
+      <th scope="col">Note</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>
+      <a href="{{ url_for('web.mother_profile', mother_id=r.mother_id) }}">{{ r.first_name }}</a>
+      <div class="col-sub">{{ r.mother_id }} · {{ lang_names.get(r.language, r.language) }}</div>
+    </td>
+    <td>
+      {% if r.tier == "red" %}<span class="tag tag-red">&#9679; Call now</span>
+      {% elif r.tier == "yellow" %}<span class="tag tag-yellow">&#9650; Call today</span>
+      {% else %}<span class="tag tag-green">&#10003; Read when you can</span>{% endif %}
+    </td>
+    <td>{{ r.reason | plain_reason }}</td>
+    <td>{{ r.outcome | outcome_label }}</td>
+    <td>
+      {% if r.nurse_name %}{{ r.nurse_name }}{% endif %}
+      {% if r.closed_by %}<div class="col-sub">{{ r.closed_by }}</div>{% endif %}
+    </td>
+    <td class="waiting">{{ r.closed_at | local_time }}</td>
+    <td>
+      {% if r.note %}
+        <span title="{{ r.note }}">{{ r.note | truncate(60) }}</span>
+      {% else %}
+        <span class="muted">—</span>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+{% endblock %}
