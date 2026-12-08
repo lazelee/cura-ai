@@ -19,3 +19,10 @@ var/
 .DS_Store
 .idea/
 .vscode/
+
+# Granite answer cache (large; needed only for local rescoring, not evidence)
+docs/evidence/cache/
+
+# Holdout CSVs — sealed test sets that must never be re-opened
+*holdout*.csv
+data/testset/*holdout*

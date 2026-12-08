@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Demo controls{% endblock %}
+{% block heading %}Demo controls{% endblock %}
+{% block meta %}
+  Fictional data only &nbsp;·&nbsp;
+  Clock: {{ now_local.strftime("%a %b %-d  %-I:%M %p") }}
+  &nbsp;·&nbsp;
+  {% if on_hours %}<strong>Nurses on duty</strong> ({{ hours }}){% else %}After hours (nurses: {{ hours }}){% endif %}
+  &nbsp;·&nbsp;
+  Granite: {% if granite == "available" %}<strong>available</strong>{% else %}offline{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="action-grid">
+
+  {# ── Reset ─────────────────────────────────────────────────────────── #}
+  <div class="card">
+    <h2>Reset</h2>
+    <p>Wipe the database and import the fictional mothers, sending welcome texts and today's check-ins.</p>
+    <form method="post" action="{{ url_for('web.demo_reset') }}"
+          data-confirm="Reset the demo database? All data will be erased.">
+      <button type="submit" class="btn btn-danger">Reset demo database</button>
+    </form>
+  </div>
+
+  {# ── Play stories ──────────────────────────────────────────────────── #}
+  <div class="card">
+    <h2>Play stories</h2>
+    <p style="font-size:0.75rem;color:#6f6f6f">Each button plays one demo story (sends the scripted texts).</p>
+    {% for mid, label in story_names.items() %}
+    <form method="post" action="{{ url_for('web.demo_play', mother_id=mid) }}"
+          style="margin-bottom:0.5rem">
+      <button type="submit" class="btn btn-secondary btn-sm">{{ label }}</button>
+    </form>
+    {% endfor %}
+    <form method="post" action="{{ url_for('web.demo_play_all') }}"
+          style="margin-top:0.75rem"
+          data-confirm="Play all four stories now?">
+      <button type="submit" class="btn btn-primary">▶ Play all stories</button>
+    </form>
+  </div>
+
+  {# ── Advance clock ─────────────────────────────────────────────────── #}
+  <div class="card">
+    <h2>Advance clock</h2>
+    <p style="font-size:0.75rem;color:#6f6f6f">Fast-forward the demo clock and run the scheduler.</p>
+    <form method="post" action="{{ url_for('web.demo_advance') }}">
+      <div class="form-group">
+        <label for="adv-hours">Hours to advance</label>
+        <input id="adv-hours" name="hours" type="number" value="24" min="1" max="8760" style="max-width:8rem">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Advance &amp; tick</button>
+    </form>
+  </div>
+
+  {# ── Phone simulator ───────────────────────────────────────────────── #}
+  <div class="card" style="grid-column: span 2">
+    <h2>Phone simulator</h2>
+    <p style="font-size:0.75rem;color:#6f6f6f">
+      Choose a mother, type as her, and see the reply Cura sends.
+      This calls the real triage pipeline and writes to the demo database.
+    </p>
+    <form method="post" action="{{ url_for('web.demo_send') }}"
+          style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:flex-end">
+      <div class="form-group" style="margin:0;min-width:14rem">
+        <label for="sim-mother">Mother</label>
+        <select id="sim-mother" name="mother_id" required aria-required="true">
+          <option value="">— choose —</option>
+          {% for m in mothers %}
+          <option value="{{ m.id }}">{{ m.first_name }} ({{ m.id }}, {{ lang_names.get(m.language, m.language) }}, {{ m.status }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;flex:1;min-width:16rem">
+        <label for="sim-text">Message</label>
+        <input id="sim-text" name="text" type="text" required aria-required="true"
+               placeholder="Type as her&hellip;">
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-bottom:0.75rem">Send</button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

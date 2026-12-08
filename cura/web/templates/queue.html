@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Queue{% endblock %}
+{% block heading %}Nurse queue{% endblock %}
+{% block meta %}
+  {{ now_local.strftime("%a %b %-d, %Y  %-I:%M %p") }}
+  &nbsp;·&nbsp;
+  {% if on_hours %}<strong>Nurses on duty</strong>{% else %}After hours{% endif %}
+  &nbsp;·&nbsp;
+  Granite: {% if granite == "available" %}<strong>available</strong>{% else %}offline (stand-in){% endif %}
+  &nbsp;·&nbsp;
+  <span class="tag tag-red">RED&nbsp;{{ counts.red }}</span>
+  <span class="tag tag-yellow">YELLOW&nbsp;{{ counts.yellow }}</span>
+  <span class="tag tag-green">GREEN FYI&nbsp;{{ counts.green }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="refresh-bar">
+  {% if auto_refresh %}
+    Auto-refresh in <span id="refresh-timer">10 s</span>.
+    <a href="?auto=0" id="auto-refresh-toggle" data-auto="1">Pause</a>
+  {% else %}
+    Auto-refresh paused.
+    <a href="?auto=1" id="auto-refresh-toggle" data-auto="0">Resume</a>
+  {% endif %}
+  <a href="{{ url_for('web.index') }}">Refresh now</a>
+</div>
+
+{% if not items %}
+  <p style="color:#6f6f6f">Queue is empty.</p>
+{% else %}
+<div class="table-wrap">
+<table class="data-table" aria-label="Nurse queue">
+  <thead>
+    <tr>
+      <th scope="col">Tier</th>
+      <th scope="col">Name / ID</th>
+      <th scope="col">Language</th>
+      <th scope="col">Reason</th>
+      <th scope="col">Waiting</th>
+      <th scope="col">Badges</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for i in items %}
+    <tr>
+      <td>
+        {% if i.tier == "red" %}
+          <span class="tag tag-red">&#9679; RED</span>
+        {% elif i.tier == "yellow" %}
+          <span class="tag tag-yellow">&#9650; YELLOW</span>
+        {% else %}
+          <span class="tag tag-green">&#10003; GREEN FYI</span>
+        {% endif %}
+      </td>
+      <td>
+        <a href="{{ url_for('web.item_detail', item_id=i.item_id) }}">{{ i.first_name }}</a>
+        <span style="color:#6f6f6f;font-size:0.75rem">&nbsp;{{ i.mother_id }}</span>
+      </td>
+      <td>{{ lang_names.get(i.language, i.language) }}</td>
+      <td style="max-width:28rem">
+        {{ i.reason }}
+        {% if i.latest_reply %}
+          <div style="color:#6f6f6f;font-size:0.75rem;margin-top:0.25rem">
+            &ldquo;{{ i.latest_reply | truncate(80) }}&rdquo;
+            {% if i.translation_en %}
+              <br><em>{{ i.translation_en | truncate(80) }}</em>
+              {% if i.model_name %}&nbsp;<span class="tag tag-offline" style="font-size:0.6rem">machine translation</span>{% endif %}
+            {% endif %}
+          </div>
+        {% endif %}
+      </td>
+      <td class="waiting">{{ i.waiting_since[:16] | replace("T"," ") }}</td>
+      <td>
+        {% if i.reason and "safety at home" in i.reason.lower() %}
+          <span class="tag tag-discreet">DISCREET MODE</span>
+        {% endif %}
+        {% if i.reason and "written by someone else" in i.reason.lower() %}
+          <span class="tag tag-someone-else">SOMEONE ELSE</span>
+        {% endif %}
+        {% if i.reason and "pending sign-off" in i.reason.lower() %}
+          <span class="tag tag-clinical">PENDING SIGN-OFF</span>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

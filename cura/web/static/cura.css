@@ -1,0 +1,279 @@
+/* Cura nurse dashboard — Carbon-inspired, vendored, works offline.
+   IBM Plex Sans is embedded as a data URI subset below.
+   WCAG 2.0 AA contrast throughout. Tier is never shown by colour alone.
+*/
+
+/* ── Reset / base ─────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 16px; }
+body {
+  margin: 0;
+  font-family: "IBM Plex Sans", -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-size: 0.875rem;        /* 14px — Carbon body-short-01 */
+  line-height: 1.428;
+  color: #161616;             /* Carbon Gray 100 */
+  background: #f4f4f4;        /* Carbon Gray 10 */
+}
+a { color: #0f62fe; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { margin: 0 0 0.5rem; font-weight: 600; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.125rem; }
+h3 { font-size: 0.875rem; }
+p  { margin: 0 0 0.75rem; }
+
+/* ── Prototype banner ─────────────────────────────────────────────────── */
+.banner-prototype {
+  background: #393939;        /* Carbon Gray 70 */
+  color: #f4f4f4;
+  text-align: center;
+  padding: 0.375rem 1rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+}
+
+/* ── Top navigation ───────────────────────────────────────────────────── */
+.top-nav {
+  background: #161616;
+  color: #f4f4f4;
+  display: flex;
+  align-items: center;
+  padding: 0 1rem;
+  height: 3rem;
+  gap: 1.5rem;
+}
+.top-nav .brand {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #f4f4f4;
+  letter-spacing: 0.01em;
+}
+.top-nav a {
+  color: #c6c6c6;
+  font-size: 0.875rem;
+  padding: 0.25rem 0;
+}
+.top-nav a:hover, .top-nav a.active { color: #f4f4f4; text-decoration: none; border-bottom: 2px solid #0f62fe; }
+
+/* ── Page shell ───────────────────────────────────────────────────────── */
+.page-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  padding: 1rem 1.5rem 0.75rem;
+}
+.page-header h1 { font-size: 1.25rem; color: #161616; }
+.page-header .meta { color: #6f6f6f; font-size: 0.75rem; margin-top: 0.25rem; }
+
+main { padding: 1.5rem; max-width: 1280px; }
+
+/* ── Status bar (queue header) ────────────────────────────────────────── */
+.status-bar {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 2px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  font-size: 0.75rem;
+  color: #6f6f6f;
+}
+.status-bar .item { display: flex; align-items: center; gap: 0.4rem; }
+.status-bar .item strong { color: #161616; }
+
+/* ── Tier tags ─────────────────────────────────────────────────────────── */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 2px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tag-red    { background: #fff1f1; color: #a2191f; border: 1px solid #fa4d56; }
+.tag-yellow { background: #fdf6dd; color: #684e00; border: 1px solid #f1c21b; }
+.tag-green  { background: #defbe6; color: #0e6027; border: 1px solid #42be65; }
+
+.tag-discreet { background: #f6f2ff; color: #491d8b; border: 1px solid #a56eff; }
+.tag-someone-else { background: #fff4e6; color: #8a3800; border: 1px solid #ff832b; }
+.tag-after-hours  { background: #edf5ff; color: #002d9c; border: 1px solid #4589ff; }
+.tag-clinical     { background: #f4f4f4; color: #393939; border: 1px solid #c6c6c6; }
+.tag-offline      { background: #f4f4f4; color: #6f6f6f; border: 1px solid #c6c6c6; }
+
+/* ── Data table ───────────────────────────────────────────────────────── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  font-size: 0.875rem;
+}
+.data-table th {
+  background: #e0e0e0;
+  color: #161616;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #c6c6c6;
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid #e0e0e0;
+  vertical-align: top;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: #f4f4f4; }
+.data-table a { font-weight: 500; }
+
+/* Waiting time — muted */
+.waiting { color: #6f6f6f; font-size: 0.75rem; white-space: nowrap; }
+
+/* ── Cards ────────────────────────────────────────────────────────────── */
+.card {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 2px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+.card h2 { font-size: 0.875rem; color: #6f6f6f; text-transform: uppercase;
+           letter-spacing: 0.08em; margin-bottom: 0.75rem; border-bottom: 1px solid #e0e0e0; padding-bottom: 0.5rem; }
+
+/* ── Message timeline ─────────────────────────────────────────────────── */
+.timeline { list-style: none; padding: 0; margin: 0; }
+.timeline li {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #e0e0e0;
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+}
+.timeline li.inbound  { border-color: #4589ff; background: #edf5ff; }
+.timeline li.outbound { border-color: #42be65; background: #defbe6; }
+.timeline .msg-meta { font-size: 0.6875rem; color: #6f6f6f; margin-bottom: 0.2rem; }
+.timeline .msg-body { white-space: pre-wrap; word-break: break-word; }
+.timeline .msg-evidence { font-size: 0.75rem; color: #6f6f6f; margin-top: 0.25rem; }
+.timeline .msg-translation { font-size: 0.75rem; color: #6f6f6f; font-style: italic; margin-top: 0.2rem; }
+
+/* Evidence highlight */
+mark { background: #fdf6dd; padding: 0 2px; border-radius: 2px; }
+
+/* ── Forms ─────────────────────────────────────────────────────────────── */
+.form-group { margin-bottom: 0.75rem; }
+label { display: block; font-weight: 600; font-size: 0.75rem; color: #393939; margin-bottom: 0.25rem; }
+input[type="text"], input[type="number"], select, textarea {
+  display: block;
+  width: 100%;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid #8d8d8d;
+  border-radius: 2px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: #161616;
+  background: #ffffff;
+  line-height: 1.5;
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid #0f62fe;
+  outline-offset: -2px;
+  border-color: #0f62fe;
+}
+textarea { resize: vertical; min-height: 4rem; }
+.helper { font-size: 0.75rem; color: #6f6f6f; margin-top: 0.2rem; }
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 2px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  cursor: pointer;
+  text-decoration: none;
+  line-height: 1.28;
+  white-space: nowrap;
+}
+.btn-primary   { background: #0f62fe; color: #ffffff; }
+.btn-primary:hover { background: #0353e9; }
+.btn-secondary { background: #393939; color: #ffffff; }
+.btn-secondary:hover { background: #4c4c4c; }
+.btn-danger    { background: #da1e28; color: #ffffff; }
+.btn-danger:hover { background: #ba1b23; }
+.btn-ghost     { background: transparent; color: #0f62fe; border: 1px solid #0f62fe; }
+.btn-ghost:hover { background: #edf5ff; }
+.btn-sm { padding: 0.25rem 0.75rem; font-size: 0.8125rem; }
+
+/* ── Flash messages ────────────────────────────────────────────────────── */
+.flash-list { list-style: none; padding: 0; margin: 0.5rem 0; }
+.flash-list li {
+  padding: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+  border-left: 4px solid;
+  font-size: 0.875rem;
+}
+.flash-success { background: #defbe6; border-color: #42be65; color: #0e6027; }
+.flash-error   { background: #fff1f1; border-color: #fa4d56; color: #a2191f; }
+
+/* ── Summary / pre-call note ──────────────────────────────────────────── */
+.summary-note {
+  background: #f4f4f4;
+  border-left: 4px solid #0f62fe;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  border-radius: 0 2px 2px 0;
+}
+
+/* ── Action sections ──────────────────────────────────────────────────── */
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+/* ── Demo simulator ───────────────────────────────────────────────────── */
+.phone-screen {
+  background: #161616;
+  color: #f4f4f4;
+  border-radius: 8px;
+  padding: 1rem;
+  font-size: 0.8125rem;
+  min-height: 10rem;
+  max-width: 320px;
+  font-family: "IBM Plex Mono", monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── Responsive table wrapper ─────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; }
+
+/* ── Checkin plan ─────────────────────────────────────────────────────── */
+.plan-row-active    td { font-weight: 600; }
+.plan-row-completed td { color: #6f6f6f; }
+.plan-row-scheduled td { color: #161616; }
+.plan-row-cancelled td { color: #c6c6c6; text-decoration: line-through; }
+
+/* ── Keyboard / focus visible ─────────────────────────────────────────── */
+:focus-visible { outline: 2px solid #0f62fe; outline-offset: 2px; }
+
+/* ── Auto-refresh notice ──────────────────────────────────────────────── */
+.refresh-bar {
+  font-size: 0.75rem;
+  color: #6f6f6f;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}

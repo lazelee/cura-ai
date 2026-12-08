@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ mother.first_name }} — Profile{% endblock %}
+{% block heading %}{{ mother.first_name }} &mdash; Profile{% endblock %}
+{% block meta %}
+  {{ lang_name }}
+  &nbsp;·&nbsp; ID: {{ mother.id }}
+  &nbsp;·&nbsp; Status: <strong>{{ mother.status }}</strong>
+  &nbsp;·&nbsp; Safe-to-text: <strong>{{ mother.safe_to_text }}</strong>
+  {% if open_item %}
+    &nbsp;·&nbsp;
+    <a href="{{ url_for('web.item_detail', item_id=open_item.id) }}">Open queue item #{{ open_item.id }}</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+
+{# ── Message timeline ─────────────────────────────────────────────────── #}
+<div class="card">
+  <h2>Messages</h2>
+  {% if msgs %}
+  <ul class="timeline" aria-label="Message history">
+    {% for m in msgs %}
+    <li class="{{ 'inbound' if m.direction == 'in' else 'outbound' }}">
+      <div class="msg-meta">
+        {{ m.created_at[:16] | replace("T"," ") }}
+        &nbsp;·&nbsp;
+        {% if m.direction == "in" %}
+          <strong>Her</strong>
+          {% if m.final_tier %}
+            &nbsp;→&nbsp;
+            {% if m.final_tier == "red" %}<span class="tag tag-red">RED</span>
+            {% elif m.final_tier == "yellow" %}<span class="tag tag-yellow">YELLOW</span>
+            {% else %}<span class="tag tag-green">GREEN</span>{% endif %}
+          {% endif %}
+        {% else %}
+          Cura → her
+        {% endif %}
+      </div>
+      <div class="msg-body">{{ m.body }}</div>
+      {% if m.translation_en %}
+        <div class="msg-translation">Translation: &ldquo;{{ m.translation_en }}&rdquo;</div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p style="color:#6f6f6f">No messages.</p>
+  {% endif %}
+</div>
+
+{# ── Check-in plan ─────────────────────────────────────────────────────── #}
+<div class="card">
+  <h2>Check-in plan</h2>
+  {% if checkins %}
+  <div class="table-wrap">
+  <table class="data-table" aria-label="Check-in plan">
+    <thead>
+      <tr>
+        <th>Label</th>
+        <th>Kind</th>
+        <th>Due</th>
+        <th>Status</th>
+        <th>Step</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c in checkins %}
+      <tr class="plan-row-{{ c.status }}">
+        <td>{{ c.label or "—" }}</td>
+        <td>{{ c.kind }}</td>
+        <td>{{ c.due_at[:10] if c.due_at else "—" }}</td>
+        <td>{{ c.status }}</td>
+        <td>{{ c.current_step or "—" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <p style="color:#6f6f6f">No check-ins planned.</p>
+  {% endif %}
+</div>
+
+{# ── Audit trail ─────────────────────────────────────────────────────────── #}
+<div class="card">
+  <h2>Audit trail (last 50)</h2>
+  <div class="table-wrap">
+  <table class="data-table" aria-label="Audit trail">
+    <thead>
+      <tr><th>Time</th><th>Actor</th><th>Action</th><th>Details</th></tr>
+    </thead>
+    <tbody>
+    {% for row in audit_rows %}
+      <tr>
+        <td class="waiting">{{ row.created_at[:16] | replace("T"," ") }}</td>
+        <td>{{ row.actor or "—" }}</td>
+        <td>{{ row.action }}</td>
+        <td style="font-size:0.75rem;color:#6f6f6f">{{ row.details or "" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% endblock %}

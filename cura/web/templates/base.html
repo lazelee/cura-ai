@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cura{% endblock %} — Nurse Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='cura.css') }}">
+</head>
+<body>
+
+<div class="banner-prototype" role="banner">
+  Fictional data &nbsp;·&nbsp; Prototype &nbsp;·&nbsp; Not for clinical use
+</div>
+
+<nav class="top-nav" aria-label="Main navigation">
+  <span class="brand">Cura</span>
+  <a href="{{ url_for('web.index') }}"
+     class="{% if request.endpoint == 'web.index' %}active{% endif %}">Queue</a>
+  <a href="{{ url_for('web.unmatched') }}"
+     class="{% if request.endpoint == 'web.unmatched' %}active{% endif %}">Unknown numbers</a>
+  <a href="{{ url_for('web.demo_page') }}"
+     class="{% if request.endpoint == 'web.demo_page' %}active{% endif %}">Demo</a>
+</nav>
+
+<div class="page-header">
+  <h1>{% block heading %}{% endblock %}</h1>
+  {% block header_meta %}<div class="meta">{% block meta %}{% endblock %}</div>{% endblock %}
+</div>
+
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <ul class="flash-list" role="status" aria-live="polite">
+        {% for cat, msg in messages %}
+          <li class="flash-{{ cat }}">{{ msg }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<script src="{{ url_for('static', filename='cura.js') }}"></script>
+</body>
+</html>
