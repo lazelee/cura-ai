@@ -1,7 +1,7 @@
-# cura.demo check, cold start, 2 runs (round-7 prompt: commit 0b685f5), Dec 8 2026.
+# cura.demo check, cold start, 2 runs (round-7 prompt: commit 332c8b0), plugged in. Dec 8 2026.
 # "Cold" = model unloaded between runs (ollama stop granite4.1:8b before each run).
-# Warm runs are in check_2026-12-06_granite4.1-8b_round4_warm_x10.txt (median 4.3 s, round-4 prompt)
-# and check_2026-12-06_granite4.1-8b_round5_warm_x10_battery.txt (median 14.7 s, round-5 prompt, battery).
+# Warm plugged-in runs: check_2026-12-06_granite4.1-8b_round4_warm_x10.txt (median 4.3 s, round-4 prompt)
+# Warm battery runs:    check_2026-12-06_granite4.1-8b_round5_warm_x10_battery.txt (median 14.7 s, round-5 prompt)
 
 AI mode: ollama
 OLLAMA_URL: http://localhost:11434

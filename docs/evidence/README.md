@@ -24,7 +24,7 @@ The Granite answer cache is in `cache/` (gitignored; needed for local rescore).
 | [`demo_run_2026-12-08_granite4.1-8b_round7_3.txt`](demo_run_2026-12-08_granite4.1-8b_round7_3.txt) | Round 7 demo run 3 of 3 | README demo runs claim |
 | [`check_2026-12-06_granite4.1-8b_round4_warm_x10.txt`](check_2026-12-06_granite4.1-8b_round4_warm_x10.txt) | 10 warm `cura.demo check` calls, round-4 prompt: median 4.3 s (range 4.3–8.0 s) | README timing paragraph (4.3 s / round-4) |
 | [`check_2026-12-06_granite4.1-8b_round5_warm_x10_battery.txt`](check_2026-12-06_granite4.1-8b_round5_warm_x10_battery.txt) | 10 warm `cura.demo check` calls, round-5 prompt, on battery: median 14.7 s (range 13.6–16.2 s) | README timing paragraph (14.7 s / round-5 battery) |
-| [`check_2026-12-08_granite4.1-8b_cold_x2.txt`](check_2026-12-08_granite4.1-8b_cold_x2.txt) | 2 cold-start `cura.demo check` calls, round-7 prompt: 22.7 s and 23.9 s | README timing paragraph (cold-start figures) |
+| [`check_2026-12-08_granite4.1-8b_cold_x2.txt`](check_2026-12-08_granite4.1-8b_cold_x2.txt) | 2 cold-start `cura.demo check` calls, round-7 prompt, plugged in: 22.7 s and 23.9 s | README timing paragraph (cold-start figures) |
 
 ## archive/
 
