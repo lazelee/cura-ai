@@ -77,3 +77,27 @@ def test_the_item_page_shows_local_times(web):
     page = client.get(f"/item/{item_id}").get_data(as_text=True)
     assert not re.search(r"20\d\d-\d\d-\d\d[ T]\d\d:\d\d", page)
     assert "Wed Dec 9, 10:" in page
+
+
+# --- 2. the prototype banner ---------------------------------------------------------------------------
+
+def _contrast(fg: str, bg: str) -> float:
+    def lum(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    a, b = lum(fg), lum(bg)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def test_the_banner_is_a_sticky_warning_strip_with_aa_contrast(web):
+    client, _ = web
+    css = client.get("/static/cura.css").get_data(as_text=True)
+    rule = css[css.index(".banner-prototype {"):]
+    rule = rule[:rule.index("}")]
+    assert "position: sticky" in rule and "top: 0" in rule
+    assert "#f1c21b" in rule and "color: #161616" in rule
+    assert _contrast("#161616", "#f1c21b") >= 4.5
+    page = client.get("/").get_data(as_text=True)
+    assert ('<div class="banner-prototype" role="banner">\n'
+            '  Fictional data &nbsp;·&nbsp; Prototype &nbsp;·&nbsp; Not for clinical use\n</div>') in page

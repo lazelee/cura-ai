@@ -24,11 +24,18 @@ p  { margin: 0 0 0.75rem; }
 
 /* ── Prototype banner ─────────────────────────────────────────────────── */
 .banner-prototype {
-  background: #393939;        /* Carbon Gray 70 */
-  color: #f4f4f4;
+  /* Carbon warning style: Yellow 30 with Gray 100 text (contrast 10.75:1, above WCAG AA and AAA).
+     Sticky, so it stays in view while scrolling and in any screenshot of the page. */
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #f1c21b;
+  color: #161616;
+  border-bottom: 2px solid #161616;
   text-align: center;
-  padding: 0.375rem 1rem;
-  font-size: 0.75rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 
