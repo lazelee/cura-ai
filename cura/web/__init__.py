@@ -30,6 +30,9 @@ def create_app(db_path: str | Path | None = None) -> Flask:
         except Exception:
             return []
 
+    from . import display
+    display.register(app)
+
     from .routes import bp
     app.register_blueprint(bp)
 
