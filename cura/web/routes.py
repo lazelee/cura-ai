@@ -352,14 +352,38 @@ def demo_reset():
         conn.close()
 
 
+def _story_waiting(conn: sqlite3.Connection, mother_id: str) -> bool:
+    """True while her check-in is still waiting for her first answer, so her story can be played.
+    Once played, her check-in has moved on: replaying would send every "1" as free text outside a check-in."""
+    checkin = conn.execute(
+        "SELECT id, current_step FROM checkins WHERE mother_id = ? AND status = 'active' AND kind != 'welcome'",
+        (mother_id,),
+    ).fetchone()
+    if checkin is None or checkin["current_step"] != 0:
+        return False
+    answered = conn.execute(
+        "SELECT 1 FROM messages WHERE checkin_id = ? AND direction = 'in' LIMIT 1", (checkin["id"],)
+    ).fetchone()
+    return answered is None
+
+
+def _first_name(conn: sqlite3.Connection, mother_id: str) -> str:
+    row = conn.execute("SELECT first_name FROM mothers WHERE id = ?", (mother_id,)).fetchone()
+    return row["first_name"] if row else mother_id
+
+
 @bp.route("/demo/play/<mother_id>", methods=["POST"])
 def demo_play(mother_id: str):
     if mother_id not in (scenarios.SARAH, scenarios.MEI, scenarios.CAMILLE, scenarios.LUCIA):
         abort(400)
     conn = _get_conn(current_app._get_current_object())
     try:
+        name = _first_name(conn, mother_id)
+        if not _story_waiting(conn, mother_id):
+            flash(f"{name}'s story has already been played. Reset the demo database to play it again.", "warning")
+            return redirect(url_for("web.demo_page"))
         scenarios.play(conn, mother_id)
-        flash(f"Story played for {mother_id}.", "success")
+        flash(f"{name}'s story played.", "success")
         return redirect(url_for("web.demo_page"))
     finally:
         conn.close()
@@ -369,8 +393,19 @@ def demo_play(mother_id: str):
 def demo_play_all():
     conn = _get_conn(current_app._get_current_object())
     try:
-        scenarios.play_all(conn)
-        flash("All four stories played.", "success")
+        played, skipped = [], []
+        for mother_id in scenarios.PLAY_ORDER:
+            name = _first_name(conn, mother_id)
+            if _story_waiting(conn, mother_id):
+                scenarios.play(conn, mother_id)
+                played.append(name)
+            else:
+                skipped.append(name)
+        if played:
+            flash(f"Played: {', '.join(played)}.", "success")
+        if skipped:
+            flash(f"Skipped, already played: {', '.join(skipped)}. Reset the demo database to play "
+                  f"{'it' if len(skipped) == 1 else 'them'} again.", "warning")
         return redirect(url_for("web.index"))
     finally:
         conn.close()

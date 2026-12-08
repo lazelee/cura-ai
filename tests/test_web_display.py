@@ -131,3 +131,51 @@ def test_the_item_page_hides_a_repeated_translation_and_keeps_a_real_one(web):
     assert 'class="msg-translation"' not in page      # the timeline line and its model tag
     stored = conn.execute("SELECT translation_en FROM triage_results WHERE message_id = ?", (lucia["id"],)).fetchone()
     assert stored["translation_en"] == scenarios.LUCIA_TEXT + "."          # display only
+
+
+# --- 4. a demo story can't be played twice --------------------------------------------------------------
+
+def _inbound(conn, mother_id):
+    return conn.execute("SELECT COUNT(*) FROM messages WHERE mother_id = ? AND direction = 'in'",
+                        (mother_id,)).fetchone()[0]
+
+
+def test_a_story_plays_once_then_says_it_was_already_played(web):
+    client, conn = web
+    page = client.post(f"/demo/play/{scenarios.LUCIA}", follow_redirects=True).get_data(as_text=True)
+    assert "Lucía&#39;s story played." in page
+    sent = _inbound(conn, scenarios.LUCIA)
+    assert sent == len(scenarios.STORIES[scenarios.LUCIA])
+    page = client.post(f"/demo/play/{scenarios.LUCIA}", follow_redirects=True).get_data(as_text=True)
+    assert ("Lucía&#39;s story has already been played. Reset the demo database to play it again.") in page
+    assert _inbound(conn, scenarios.LUCIA) == sent                   # nothing was sent the second time
+
+
+def test_play_all_plays_every_story_on_a_fresh_demo(web):
+    client, conn = web
+    page = client.post("/demo/play-all", follow_redirects=True).get_data(as_text=True)
+    assert "Played: Sarah, Mei, Camille, Lucía." in page and "Skipped" not in page
+    for mother_id, texts in scenarios.STORIES.items():
+        assert _inbound(conn, mother_id) == len(texts)
+
+
+def test_play_all_skips_stories_already_played_and_says_which(web):
+    client, conn = web
+    client.post(f"/demo/play/{scenarios.SARAH}")
+    sarah = _inbound(conn, scenarios.SARAH)
+    page = client.post("/demo/play-all", follow_redirects=True).get_data(as_text=True)
+    assert "Played: Mei, Camille, Lucía." in page
+    assert "Skipped, already played: Sarah. Reset the demo database to play it again." in page
+    assert _inbound(conn, scenarios.SARAH) == sarah
+    page = client.post("/demo/play-all", follow_redirects=True).get_data(as_text=True)
+    assert "Played:" not in page
+    assert "Skipped, already played: Sarah, Mei, Camille, Lucía." in page
+    assert all(_inbound(conn, m) == len(t) for m, t in scenarios.STORIES.items())
+
+
+def test_reset_lets_a_story_play_again(web):
+    client, conn = web
+    client.post(f"/demo/play/{scenarios.LUCIA}")
+    client.post("/demo/reset")
+    page = client.post(f"/demo/play/{scenarios.LUCIA}", follow_redirects=True).get_data(as_text=True)
+    assert "Lucía&#39;s story played." in page
