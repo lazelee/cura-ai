@@ -1,0 +1,21 @@
+# cura.demo check, cold start, 2 runs (round-7 prompt: commit 0b685f5), Dec 8 2026.
+# "Cold" = model unloaded between runs (ollama stop granite4.1:8b before each run).
+# Warm runs are in check_2026-12-06_granite4.1-8b_round4_warm_x10.txt (median 4.3 s, round-4 prompt)
+# and check_2026-12-06_granite4.1-8b_round5_warm_x10_battery.txt (median 14.7 s, round-5 prompt, battery).
+
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 22.7 s round trip
+Schema validation: passed (tier red, needs ['fever', 'needs_nurse_today'], confidence 0.95)
+CHECK PASSED
+--- run 1 exit 0
+AI mode: ollama
+OLLAMA_URL: http://localhost:11434
+OLLAMA_MODEL: granite4.1:8b
+Model pulled: yes (1 model(s) on this machine)
+Test chat call on a synthetic sentence: 23.9 s round trip
+Schema validation: passed (tier red, needs ['fever', 'needs_nurse_today'], confidence 0.95)
+CHECK PASSED
+--- run 2 exit 0
