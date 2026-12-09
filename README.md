@@ -42,6 +42,12 @@ The AI reads but never writes to mothers. Urgency can only go up automatically, 
 | Audit log | Stores references only, never message text, and cannot be edited | `cura/audit.py` |
 | Nurse dashboard | Provides the web app nurses use | `cura/web/` |
 
+Schedule: Cura imports the health unit's registry and builds each mother's check-in plan from her discharge and birth dates. Early check-ins focus on danger signs, and mood is screened with the PHQ-4 through month 12.
+Check in: The scheduler sends fixed, pre-written texts outside quiet hours, sends one reminder and flags silence for the nurse.
+Triage: Code catches known danger signs and scores the mood questions. IBM Granite (granite4.1:8b, run locally with Ollama) reads her free text, quotes her words, translates them for the nurse and runs a separate self-harm check. The strictest fixed message that applies goes out at once.
+Follow up: Each reply lands in one queue ranked red, yellow and green, with her words, a translation and a pre-call summary on screen. The nurse records the call outcome in an append-only audit log.
+
+The AI reads but never writes to mothers. Urgency can only go up automatically, and only a nurse can lower it, with a logged reason. When Granite is unsure, gives invalid output or cannot be reached, the reply is marked at least yellow so a nurse reads it.
 ## The nurse dashboard
 
 Nurses work from a web dashboard at http://127.0.0.1:8000 (see [Run it](#run-it)).
