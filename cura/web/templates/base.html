@@ -105,12 +105,36 @@
                value="{{ request.args.get('q', '') }}"
                aria-label="Find a mother by name or ID" autocomplete="off">
       </form>
-      <a href="{{ url_for('web.queue_page') }}" class="header-bell" aria-label="Open queue">
-        {% if counts is defined and counts.red %}
-          <span class="bell-dot" aria-label="{{ counts.red }} urgent item{{ 's' if counts.red != 1 else '' }}">{{ counts.red }}</span>
-        {% endif %}
-        🔔
-      </a>
+      <div class="bell-container" id="bell-container">
+        <button type="button" class="header-bell" id="bell-btn"
+                aria-label="Notifications"
+                aria-expanded="false"
+                aria-controls="bell-panel">
+          {% if counts is defined and counts.red %}
+            <span class="bell-dot" aria-label="{{ counts.red }} urgent item{{ 's' if counts.red != 1 else '' }}"
+                  id="bell-badge">{{ counts.red }}</span>
+          {% else %}
+            <span class="bell-dot bell-dot-hidden" id="bell-badge" aria-hidden="true"></span>
+          {% endif %}
+          🔔
+        </button>
+
+        {# Notification panel — hidden until bell is clicked #}
+        <div class="bell-panel" id="bell-panel" role="dialog" aria-label="New replies"
+             aria-modal="false" hidden>
+          <div class="bell-panel-header">
+            <strong>New replies</strong>
+            <button type="button" class="btn-link" id="bell-mark-all">Mark all as read</button>
+          </div>
+          <div class="bell-panel-entries" id="bell-entries" role="list">
+            <p class="muted" style="padding:0.75rem 1rem">Loading&hellip;</p>
+          </div>
+          <div class="bell-panel-footer">
+            <a href="{{ url_for('web.queue_page') }}">Open the queue</a>
+            <a href="{{ url_for('web.unmatched') }}" id="bell-unmatched-link" style="display:none">Unknown numbers</a>
+          </div>
+        </div>
+      </div>
       <div class="header-profile">
         <span>{{ signed_in.display_name }} ({{ signed_in.id }})</span>
         <form method="post" action="{{ url_for('web.signout') }}" style="display:inline">

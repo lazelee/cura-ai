@@ -1,37 +1,279 @@
 /* Cura nurse dashboard — vanilla JS, no build step, no alert() or confirm() */
 
-/* ── Mark-as-done form: show/hide discreet mode warning and required note hints ── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   Fix 1: Async Granite summary loader
+   Polls /api/item/<id>/summary once after the page loads.
+   Shows the quick summary immediately; swaps in Granite when ready.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  "use strict";
+
+  var meta = document.getElementById("summary-item-id");
+  if (!meta) return;
+  if (meta.dataset.hasGranite !== "true") return;
+
+  var itemId = meta.dataset.itemId;
+  var label   = document.getElementById("summary-label");
+  var textEl  = document.getElementById("summary-text");
+  var hint    = document.getElementById("summary-granite-hint");
+
+  function fetchSummary() {
+    fetch("/api/item/" + itemId + "/summary")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.status === "ready") {
+          if (textEl) textEl.textContent = data.note;
+          if (label)  label.textContent  = "Summary by " + (data.source || "Granite");
+          if (hint)   hint.style.display = "none";
+        } else {
+          // unavailable — keep quick summary, update label
+          if (label) label.textContent = "Quick summary (Granite summary unavailable)";
+          if (hint)  hint.textContent  = "Granite summary unavailable. Showing the quick summary.";
+        }
+      })
+      .catch(function () {
+        if (label) label.textContent = "Quick summary (Granite summary unavailable)";
+        if (hint)  hint.style.display = "none";
+      });
+  }
+
+  // Delay slightly so the page paints first
+  setTimeout(fetchSummary, 300);
+}());
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Fix 1: Mark-as-done form — show/hide hints and discreet mode warning
+   ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   "use strict";
 
   var form = document.getElementById("mark-done-form");
   if (!form) return;
 
-  var noteHint = document.getElementById("note-required-hint");
-  var noteField = document.getElementById("close-note");
-  var voicemailWarning = document.getElementById("voicemail-discreet-warning");
+  var noteHint            = document.getElementById("note-required-hint");
+  var noteField           = document.getElementById("close-note");
+  var voicemailWarning    = document.getElementById("voicemail-discreet-warning");
   var confirmNeutralLabel = document.getElementById("confirm-neutral-label");
 
   var needsNote = ["referred_emergency", "referred_crisis", "no_answer"];
 
-  form.addEventListener("change", function (e) {
+  form.addEventListener("change", function () {
     var checked = form.querySelector("input[name='outcome']:checked");
     if (!checked) return;
     var val = checked.value;
 
-    // Required-note hint
     if (noteHint) {
       noteHint.style.display = needsNote.indexOf(val) !== -1 ? "inline" : "none";
     }
     if (noteField) {
       noteField.required = needsNote.indexOf(val) !== -1;
     }
-
-    // Discreet-mode voicemail warning
     if (voicemailWarning) {
       var show = val === "left_message";
       voicemailWarning.style.display = show ? "block" : "none";
       if (confirmNeutralLabel) confirmNeutralLabel.style.display = show ? "flex" : "none";
     }
   });
+}());
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Fix 2: Bell notification panel
+   - Opens/closes on bell button click
+   - Esc closes it; click outside closes it
+   - Fetches /api/notifications when opened, refreshes every 15 s while open
+   - Arrow keys and Tab move through entries
+   - Mark all as read calls /api/notifications/mark-read
+   - Clicking an entry calls /api/notifications/mark-one then navigates
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  "use strict";
+
+  var btn      = document.getElementById("bell-btn");
+  var panel    = document.getElementById("bell-panel");
+  var entries  = document.getElementById("bell-entries");
+  var markAll  = document.getElementById("bell-mark-all");
+  var badge    = document.getElementById("bell-badge");
+
+  if (!btn || !panel) return;
+
+  var refreshTimer = null;
+
+  /* ── helpers ── */
+  function relativeTime(isoString) {
+    if (!isoString) return "";
+    var then = new Date(isoString);
+    var nowMs = Date.now();
+    var mins = Math.max(0, Math.floor((nowMs - then.getTime()) / 60000));
+    if (mins < 1)  return "just now";
+    if (mins < 60) return mins + " min ago";
+    var hrs = Math.floor(mins / 60);
+    if (hrs < 24)  return hrs + " h ago";
+    return Math.floor(hrs / 24) + " day" + (Math.floor(hrs / 24) !== 1 ? "s" : "") + " ago";
+  }
+
+  function tierTag(tier) {
+    var map = {
+      red:    ["tag-red",    "&#9679; RED"],
+      yellow: ["tag-yellow", "&#9650; YELLOW"],
+      green:  ["tag-green",  "&#10003; GREEN"],
+    };
+    var t = map[tier] || map.green;
+    return '<span class="tag ' + t[0] + '">' + t[1] + '</span>';
+  }
+
+  function renderEntries(data) {
+    var list = data.entries || [];
+    if (list.length === 0) {
+      entries.innerHTML = '<p class="bell-empty">No new replies.</p>';
+      return;
+    }
+    var html = "";
+    list.forEach(function (e) {
+      var readClass = e.read ? "read" : "unread";
+      var href = e.item_id
+        ? "/item/" + e.item_id
+        : "/mother/" + e.mother_id;
+      html += '<a class="bell-entry ' + readClass + '" href="' + href + '"'
+            + ' role="listitem"'
+            + ' data-msg-id="' + e.message_id + '">'
+            + '<div class="bell-entry-line1">'
+            + (e.read ? "" : '<span class="bell-entry-dot" aria-hidden="true"></span>')
+            + tierTag(e.tier)
+            + ' <span class="bell-entry-name">' + _esc(e.first_name) + '</span>'
+            + ' <span class="bell-entry-ago">' + relativeTime(e.at) + '</span>'
+            + '</div>'
+            + '<div class="bell-entry-line2">' + _esc(e.summary) + '</div>'
+            + '</a>';
+    });
+    entries.innerHTML = html;
+
+    // Attach click handlers to mark-one before navigating
+    entries.querySelectorAll(".bell-entry").forEach(function (el) {
+      el.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var msgId = parseInt(el.dataset.msgId, 10);
+        var dest = el.getAttribute("href");
+        fetch("/api/notifications/mark-one", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({message_id: msgId}),
+        }).then(function () { window.location.href = dest; });
+      });
+    });
+
+    // Update the unmatched link visibility (we show it if there are any unmatched)
+    var unmatchedLink = document.getElementById("bell-unmatched-link");
+    if (unmatchedLink) unmatchedLink.style.display = "";
+  }
+
+  function _esc(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function loadPanel() {
+    fetch("/api/notifications?limit=30")
+      .then(function (r) { return r.json(); })
+      .then(renderEntries)
+      .catch(function () {
+        entries.innerHTML = '<p class="bell-empty">Could not load replies.</p>';
+      });
+  }
+
+  function updateBadge(unread, unreadRed) {
+    if (!badge) return;
+    if (unread > 0) {
+      badge.textContent = unread;
+      badge.style.background = unreadRed > 0 ? "#da1e28" : "#6f6f6f";
+      badge.classList.remove("bell-dot-hidden");
+      badge.removeAttribute("aria-hidden");
+      badge.setAttribute("aria-label", unread + " unread repl" + (unread !== 1 ? "ies" : "y"));
+    } else {
+      badge.textContent = "";
+      badge.classList.add("bell-dot-hidden");
+      badge.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  /* ── open / close ── */
+  function openPanel() {
+    panel.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    loadPanel();
+    var firstEntry = panel.querySelector(".bell-entry, button, a");
+    if (firstEntry) firstEntry.focus();
+    refreshTimer = setInterval(function () {
+      if (!panel.hidden) loadPanel();
+    }, 15000);
+  }
+
+  function closePanel() {
+    panel.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    clearInterval(refreshTimer);
+    btn.focus();
+  }
+
+  btn.addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    if (panel.hidden) {
+      openPanel();
+    } else {
+      closePanel();
+    }
+  });
+
+  /* Esc closes the panel */
+  document.addEventListener("keydown", function (ev) {
+    if (!panel.hidden && (ev.key === "Escape" || ev.key === "Esc")) {
+      closePanel();
+    }
+  });
+
+  /* Click outside closes the panel */
+  document.addEventListener("click", function (ev) {
+    if (!panel.hidden && !panel.contains(ev.target) && ev.target !== btn) {
+      closePanel();
+    }
+  });
+
+  /* Arrow key navigation within the panel */
+  panel.addEventListener("keydown", function (ev) {
+    var focusable = Array.from(panel.querySelectorAll(".bell-entry, button, a[href]"));
+    var idx = focusable.indexOf(document.activeElement);
+    if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      var next = focusable[idx + 1] || focusable[0];
+      if (next) next.focus();
+    } else if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      var prev = focusable[idx - 1] || focusable[focusable.length - 1];
+      if (prev) prev.focus();
+    }
+  });
+
+  /* Mark all as read */
+  if (markAll) {
+    markAll.addEventListener("click", function () {
+      fetch("/api/notifications/mark-read", {method: "POST"})
+        .then(function () {
+          loadPanel();
+          updateBadge(0, 0);
+        });
+    });
+  }
+
+  /* ── Poll queue-version every 15 s to keep the badge fresh ── */
+  setInterval(function () {
+    fetch("/api/queue-version")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        updateBadge(data.unread || 0, data.unread_red || 0);
+        if (!panel.hidden) loadPanel();
+      })
+      .catch(function () {});
+  }, 15000);
 }());

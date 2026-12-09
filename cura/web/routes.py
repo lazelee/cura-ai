@@ -8,13 +8,16 @@ cura.scenarios so the audit trail is written exactly as it is from the CLI.
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime
+import threading
+import time
+from datetime import datetime, timedelta
 
 from flask import (
     Blueprint,
     abort,
     current_app,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -61,17 +64,121 @@ def _now_local(conn: sqlite3.Connection) -> datetime:
     return clock.to_local(clock.now(conn))
 
 
+# ---------------------------------------------------------------------------
+# Granite status cache (30-second TTL, 1-second timeout on the HTTP check)
+# ---------------------------------------------------------------------------
+
+_granite_cache: dict = {"status": None, "checked_at": 0.0}
+_granite_lock = threading.Lock()
+
+
 def _granite_status() -> str:
-    """Quick, non-blocking check: 'available' or 'offline'."""
+    """Cached Granite availability check. At most one HTTP call per 30 seconds."""
+    with _granite_lock:
+        age = time.monotonic() - _granite_cache["checked_at"]
+        if _granite_cache["status"] is not None and age < 30:
+            return _granite_cache["status"]
     s = get_settings()
     if s.ai_mode != "ollama":
-        return "offline"
-    try:
-        from cura import ollama
-        ollama.list_models(s)
-        return "available"
-    except Exception:
-        return "offline"
+        result = "offline"
+    else:
+        try:
+            import requests as _req
+            from cura import ollama as _ol
+            resp = _req.get(s.ollama_url + "/api/tags", timeout=1)
+            result = "available" if resp.status_code == 200 else "offline"
+        except Exception:
+            result = "offline"
+    with _granite_lock:
+        _granite_cache["status"] = result
+        _granite_cache["checked_at"] = time.monotonic()
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Pre-call summary cache: keyed by (mother_id, latest_triage_result_id)
+# Thread-safe; a new message from the mother changes the key.
+# ---------------------------------------------------------------------------
+
+_summary_cache: dict = {}      # key → {"note": str, "source": str, "generated_at": str}
+_summary_lock = threading.Lock()
+
+
+def _summary_key(conn: sqlite3.Connection, mother_id: str) -> tuple:
+    """Cache key: (mother_id, id of her most recent triage result)."""
+    row = conn.execute(
+        "SELECT id FROM triage_results WHERE mother_id = ? ORDER BY id DESC LIMIT 1",
+        (mother_id,),
+    ).fetchone()
+    return (mother_id, row["id"] if row else 0)
+
+
+def _cached_summary(key: tuple) -> dict | None:
+    with _summary_lock:
+        return _summary_cache.get(key)
+
+
+def _store_summary(key: tuple, note: str, source: str, generated_at: str) -> None:
+    with _summary_lock:
+        _summary_cache[key] = {"note": note, "source": source, "generated_at": generated_at}
+
+
+# ---------------------------------------------------------------------------
+# Background summary worker: one thread, one job at a time
+# ---------------------------------------------------------------------------
+
+_bg_queue: list = []           # list of (mother_id, db_path, actor) tuples
+_bg_lock = threading.Lock()
+_bg_running = False
+
+
+def _bg_worker() -> None:
+    """Background thread: generate Granite summaries for queued items one at a time."""
+    global _bg_running
+    from cura.db import connect as _connect
+    while True:
+        with _bg_lock:
+            if not _bg_queue:
+                _bg_running = False
+                return
+            mother_id, db_path, actor = _bg_queue.pop(0)
+        try:
+            conn = _connect(db_path)
+            try:
+                key = _summary_key(conn, mother_id)
+                if _cached_summary(key) is not None:
+                    continue   # already cached by a nurse request
+                if _granite_status() != "available":
+                    continue
+                result = summary.precall_summary(conn, mother_id, actor=actor, use_model=True)
+                _store_summary(key, result["note"], result["source"],
+                               clock.iso(clock.now(conn)))
+            finally:
+                conn.close()
+        except Exception:
+            pass   # never crash the worker
+
+
+def _enqueue_background_summaries(all_items: list[dict], db_path: str) -> None:
+    """Queue background Granite summary generation for items that have no cached summary.
+    Red items first, then yellow. No-op when Granite is offline."""
+    if _granite_status() != "available":
+        return
+    global _bg_running
+    ordered = (
+        [i for i in all_items if i["tier"] == "red"]
+        + [i for i in all_items if i["tier"] == "yellow"]
+    )
+    with _bg_lock:
+        queued_ids = {t[0] for t in _bg_queue}
+        for i in ordered:
+            mid = i["mother_id"]
+            if mid not in queued_ids:
+                _bg_queue.append((mid, db_path, "system"))
+        if not _bg_running and _bg_queue:
+            _bg_running = True
+            t = threading.Thread(target=_bg_worker, daemon=True)
+            t.start()
 
 
 def _tier_counts(items: list[dict]) -> dict:
@@ -316,9 +423,14 @@ def item_detail(item_id: int):
             (item["mother_id"],),
         ).fetchall()
 
-        # Pre-call summary (offline if Granite isn't reachable)
-        use_model = _granite_status() == "available"
-        sum_result = summary.precall_summary(conn, item["mother_id"], actor=nurse_id, use_model=use_model)
+        # Quick summary: template-built, instant, no Granite call during page render.
+        # Granite summary is loaded async via /api/item/<id>/summary after the page opens.
+        facts = summary.precall_facts(conn, item["mother_id"])
+        quick_note = summary.offline_summary(facts)
+
+        # Check if a cached Granite summary already exists (second visit = instant).
+        key = _summary_key(conn, item["mother_id"])
+        cached = _cached_summary(key)
 
         outcomes = queue.OUTCOMES
         lang_name = LANGUAGE_NAMES.get(mother["language"], mother["language"])
@@ -330,7 +442,8 @@ def item_detail(item_id: int):
             mother=mother,
             lang_name=lang_name,
             msgs=msgs,
-            sum_result=sum_result,
+            quick_note=quick_note,
+            cached_summary=cached,
             outcomes=outcomes,
             outcome_labels=_OUTCOME_LABELS,
             tiers=TIERS,
@@ -645,12 +758,60 @@ def unmatched():
 
 
 # ---------------------------------------------------------------------------
-# API endpoint for auto-refresh poll
+# API: pre-call summary (async Granite, cached)
+# ---------------------------------------------------------------------------
+
+@bp.route("/api/item/<int:item_id>/summary")
+def api_item_summary(item_id: int):
+    """Return the pre-call summary for an open item.
+
+    Status values:
+      "ready"       — Granite summary available (cached or just generated)
+      "unavailable" — Granite offline or failed; quick summary returned
+    """
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            return jsonify({"error": "unauthenticated"}), 401
+
+        item = conn.execute("SELECT * FROM queue_items WHERE id = ?", (item_id,)).fetchone()
+        if item is None:
+            return jsonify({"error": "not found"}), 404
+
+        mother_id = item["mother_id"]
+        key = _summary_key(conn, mother_id)
+        cached = _cached_summary(key)
+        if cached:
+            return jsonify({"status": "ready", **cached})
+
+        # Not cached. Try to generate now (this is the async call from JS).
+        if _granite_status() != "available":
+            facts = summary.precall_facts(conn, mother_id)
+            quick = summary.offline_summary(facts)
+            return jsonify({"status": "unavailable", "note": quick, "source": "template"})
+
+        # Generate the Granite summary synchronously (this call comes from JS, not page render).
+        try:
+            result = summary.precall_summary(conn, mother_id, actor=nurse["id"], use_model=True)
+            generated_at = clock.iso(clock.now(conn))
+            _store_summary(key, result["note"], result["source"], generated_at)
+            return jsonify({"status": "ready", "note": result["note"],
+                            "source": result["source"], "generated_at": generated_at})
+        except Exception:
+            facts = summary.precall_facts(conn, mother_id)
+            quick = summary.offline_summary(facts)
+            return jsonify({"status": "unavailable", "note": quick, "source": "template"})
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------------------
+# API endpoint for auto-refresh poll + bell counts
 # ---------------------------------------------------------------------------
 
 @bp.route("/api/queue-version")
 def api_queue_version():
-    from flask import jsonify
     conn = _get_conn(current_app._get_current_object())
     try:
         row = conn.execute(
@@ -660,13 +821,139 @@ def api_queue_version():
         red_count = conn.execute(
             "SELECT COUNT(*) AS n FROM queue_items WHERE status = 'open' AND tier = 'red'"
         ).fetchone()["n"]
+
+        # Unread counts for the bell (read state stored in session as a demo timestamp)
+        nurse_id = session.get("nurse_id")
+        last_read = session.get("notifications_last_read")
+        unread = 0
+        unread_red = 0
+        if nurse_id:
+            since_ts = last_read or "1970-01-01T00:00:00+00:00"
+            read_set = set(session.get("notifications_read", []))
+            rows = conn.execute(
+                "SELECT m.id, t.final_tier, m.mother_id, mo.safe_to_text "
+                "FROM messages m "
+                "JOIN triage_results t ON t.message_id = m.id "
+                "JOIN mothers mo ON mo.id = m.mother_id "
+                "WHERE m.direction = 'in' AND m.created_at > ? "
+                "ORDER BY m.id DESC LIMIT 100",
+                (since_ts,),
+            ).fetchall()
+            for r in rows:
+                if r["id"] not in read_set:
+                    unread += 1
+                    if r["final_tier"] == "red":
+                        unread_red += 1
+
         return jsonify({
             "latest": row["latest"],
             "total": row["total"],
             "red": red_count,
+            "unread": unread,
+            "unread_red": unread_red,
         })
     finally:
         conn.close()
+
+
+# ---------------------------------------------------------------------------
+# API: notifications panel
+# ---------------------------------------------------------------------------
+
+@bp.route("/api/notifications")
+def api_notifications():
+    """Recent inbound replies for the bell panel. Newest first, up to `limit`."""
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            return jsonify({"error": "unauthenticated"}), 401
+
+        limit = min(int(request.args.get("limit", 30)), 100)
+        # 48 hours of demo-clock time
+        since_dt = clock.now(conn) - timedelta(hours=48)
+        since_ts = clock.iso(since_dt)
+
+        rows = conn.execute(
+            "SELECT m.id AS message_id, m.mother_id, mo.first_name, "
+            "       t.final_tier, t.safety_action, mo.safe_to_text, "
+            "       m.body, t.translation_en, t.evidence, "
+            "       m.created_at, q.id AS item_id, t.model_name "
+            "FROM messages m "
+            "JOIN triage_results t ON t.message_id = m.id "
+            "JOIN mothers mo ON mo.id = m.mother_id "
+            "LEFT JOIN queue_items q ON q.mother_id = m.mother_id AND q.status = 'open' "
+            "WHERE m.direction = 'in' AND m.created_at > ? "
+            "ORDER BY m.id DESC LIMIT ?",
+            (since_ts, limit),
+        ).fetchall()
+
+        last_read = session.get("notifications_last_read") or "1970-01-01T00:00:00+00:00"
+        read_set = set(session.get("notifications_read", []))
+
+        from cura.web.display import plain_reason
+
+        entries = []
+        for r in rows:
+            msg_id = r["message_id"]
+            is_discreet = r["safe_to_text"] == "neutral"
+            # Build 70-char summary: never expose words for discreet mothers
+            if is_discreet:
+                summary_text = "Reply received (discreet mode)"
+            else:
+                reason = r["safety_action"] or ""
+                # Use plain_reason of the queue item reason or fall back to translation/words
+                plain = plain_reason(reason) if reason else None
+                if not plain:
+                    words = r["translation_en"] or r["body"] or ""
+                    plain = (words[:67] + "…") if len(words) > 70 else words
+                summary_text = plain[:70]
+
+            read = (msg_id in read_set) or (r["created_at"] <= last_read)
+            entries.append({
+                "message_id": msg_id,
+                "mother_id": r["mother_id"],
+                "first_name": r["first_name"],
+                "tier": r["final_tier"] or "green",
+                "summary": summary_text,
+                "at": r["created_at"],
+                "read": read,
+                "item_id": r["item_id"],
+            })
+
+        return jsonify({"entries": entries})
+    finally:
+        conn.close()
+
+
+@bp.route("/api/notifications/mark-read", methods=["POST"])
+def api_notifications_mark_read():
+    """Mark all notifications as read (sets last_read to demo-clock now)."""
+    nurse_id = session.get("nurse_id")
+    if not nurse_id:
+        return jsonify({"error": "unauthenticated"}), 401
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        session["notifications_last_read"] = clock.iso(clock.now(conn))
+        session["notifications_read"] = []
+        return jsonify({"ok": True})
+    finally:
+        conn.close()
+
+
+@bp.route("/api/notifications/mark-one", methods=["POST"])
+def api_notifications_mark_one():
+    """Mark a single notification as read."""
+    nurse_id = session.get("nurse_id")
+    if not nurse_id:
+        return jsonify({"error": "unauthenticated"}), 401
+    msg_id = request.json.get("message_id") if request.is_json else None
+    if msg_id is not None:
+        read_set = list(session.get("notifications_read", []))
+        if msg_id not in read_set:
+            read_set.append(msg_id)
+        session["notifications_read"] = read_set[-200:]  # cap at 200
+    return jsonify({"ok": True})
 
 
 # ---------------------------------------------------------------------------
