@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Check-ins{% endblock %}
+{% block heading %}Check-ins{% endblock %}
+
+{% block content %}
+
+<p class="muted" style="margin-bottom:1rem">
+  Check-ins send automatically. Quiet hours and nurse hours are respected.
+</p>
+
+{# ── Status bar ──────────────────────────────────────────────────────────── #}
+<div class="status-bar" role="navigation" aria-label="Filter by check-in status">
+  {% set status_labels = [("sent","Sent"), ("waiting","Waiting for reply"), ("answered","Answered"), ("no_reply","No reply")] %}
+  {% for key, label in status_labels %}
+    {% set active_cls = " status-bar-active" if status_filter == key else "" %}
+    <a href="{{ url_for('web.checkins_page', status='' if status_filter == key else key,
+                        period=period, lang=lang_filter, assigned=assigned_filter) }}"
+       class="status-bar-seg{{ active_cls }}" aria-pressed="{{ 'true' if status_filter == key else 'false' }}">
+      <span class="status-bar-count">{{ ci_counts.get(key, 0) }}</span>
+      {{ label }}
+    </a>
+  {% endfor %}
+</div>
+
+{# ── Filter bar ──────────────────────────────────────────────────────────── #}
+<form class="filter-bar" method="get" action="{{ url_for('web.checkins_page') }}"
+      aria-label="Filter check-ins">
+  <select name="period" aria-label="Period" onchange="this.form.submit()">
+    <option value="today"{% if period == "today" %} selected{% endif %}>Today</option>
+    <option value="week"{% if period == "week" %} selected{% endif %}>This week</option>
+  </select>
+
+  <select name="status" aria-label="Status">
+    <option value="">All statuses</option>
+    <option value="no_reply"{% if status_filter == "no_reply" %} selected{% endif %}>No reply</option>
+    <option value="waiting"{% if status_filter == "waiting" %} selected{% endif %}>Waiting for reply</option>
+    <option value="sent"{% if status_filter == "sent" %} selected{% endif %}>Sent</option>
+    <option value="answered"{% if status_filter == "answered" %} selected{% endif %}>Answered</option>
+    <option value="due_later"{% if status_filter == "due_later" %} selected{% endif %}>Due later</option>
+  </select>
+
+  {% if languages %}
+  <select name="lang" aria-label="Language">
+    <option value="">All languages</option>
+    {% for l in languages %}
+      <option value="{{ l }}"{% if l == lang_filter %} selected{% endif %}>{{ lang_names.get(l, l) }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+
+  <select name="assigned" aria-label="Assigned nurse">
+    <option value="">Everyone</option>
+    <option value="mine"{% if assigned_filter == "mine" %} selected{% endif %}>Mine</option>
+  </select>
+
+  <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+</form>
+
+{# ── Table ───────────────────────────────────────────────────────────────── #}
+{% if rows %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Mother</th>
+        <th>Check-in</th>
+        <th>Sent at</th>
+        <th>Status</th>
+        <th>Reminder sent?</th>
+        <th>Last reply</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a href="{{ url_for('web.mother_profile', mother_id=r.mother_id) }}">{{ r.first_name }}</a></td>
+        <td>{{ r.label }}</td>
+        <td>{{ (r.started_at or r.due_at) | local_time }}</td>
+        <td>
+          {% if r.display_status == "no_reply" %}
+            <span class="tag tag-red">No reply</span>
+          {% elif r.display_status == "waiting" %}
+            <span class="tag tag-yellow">Waiting</span>
+          {% elif r.display_status == "answered" %}
+            <span class="tag tag-green">Answered</span>
+          {% elif r.display_status == "due_later" %}
+            <span class="muted">Due later</span>
+          {% else %}
+            Sent
+          {% endif %}
+        </td>
+        <td>{{ r.reminder_sent_at | local_time("time") if r.reminder_sent_at else "—" }}</td>
+        <td>
+          {% if r.last_reply %}
+            {{ r.last_reply.at | waited(now_local) }}
+            {% if r.last_reply.tier == "red" %}<span class="tag tag-red">Call now</span>
+            {% elif r.last_reply.tier == "yellow" %}<span class="tag tag-yellow">Call today</span>{% endif %}
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="muted">No check-ins match these filters.</p>
+{% endif %}
+
+<p class="muted" style="font-size:0.75rem;margin-top:1.5rem">Demo data</p>
+
+{% endblock %}

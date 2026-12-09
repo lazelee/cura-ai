@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Enrol a mother{% endblock %}
+{% block heading %}Enrol a mother{% endblock %}
+
+{% block content %}
+
+<div class="card" style="max-width:640px">
+  <form method="post" action="{{ url_for('web.mothers_new') }}" novalidate>
+
+    {% if field_errors._general is defined %}
+      <div class="flash-error" role="alert">{{ field_errors._general }}</div>
+    {% endif %}
+
+    {# Registry ID #}
+    <div class="form-group">
+      <label for="enrol-id">Registry ID <span aria-hidden="true" style="color:#a2191f">*</span></label>
+      <input id="enrol-id" name="registry_id" type="text" required aria-required="true"
+             value="{{ form_values.get('registry_id', '') }}"
+             placeholder="e.g. TPH-20261201-01" autocomplete="off">
+      {% if field_errors.registry_id %}<p class="field-error" role="alert">{{ field_errors.registry_id }}</p>{% endif %}
+      <p class="helper">A unique ID from your health unit's registry (letters, numbers and hyphens).</p>
+    </div>
+
+    {# First name #}
+    <div class="form-group">
+      <label for="enrol-name">First name or nickname <span aria-hidden="true" style="color:#a2191f">*</span></label>
+      <input id="enrol-name" name="first_name" type="text" required aria-required="true"
+             value="{{ form_values.get('first_name', '') }}"
+             placeholder="e.g. Sarah" autocomplete="off">
+      {% if field_errors.first_name %}<p class="field-error" role="alert">{{ field_errors.first_name }}</p>{% endif %}
+    </div>
+
+    {# Phone #}
+    <div class="form-group">
+      <label for="enrol-phone">Mobile phone <span aria-hidden="true" style="color:#a2191f">*</span></label>
+      <input id="enrol-phone" name="phone" type="tel" required aria-required="true"
+             value="{{ form_values.get('phone', '') }}"
+             placeholder="e.g. 416 555 0101" autocomplete="off">
+      {% if field_errors.phone %}
+        <p class="field-error" role="alert">{{ field_errors.phone | safe }}</p>
+      {% endif %}
+      <p class="helper">10-digit Canadian or US number.</p>
+    </div>
+
+    {# Language #}
+    <div class="form-group">
+      <label for="enrol-lang">Language <span aria-hidden="true" style="color:#a2191f">*</span></label>
+      <select id="enrol-lang" name="language" required aria-required="true">
+        <option value="">— choose —</option>
+        {% for code in languages %}
+          <option value="{{ code }}"{% if form_values.get('language') == code %} selected{% endif %}>
+            {{ lang_names.get(code, code) }}
+          </option>
+        {% endfor %}
+      </select>
+      {% if field_errors.language %}<p class="field-error" role="alert">{{ field_errors.language }}</p>{% endif %}
+    </div>
+
+    {# Discharge date #}
+    <div class="form-group">
+      <label for="enrol-discharge">Discharge date <span aria-hidden="true" style="color:#a2191f">*</span></label>
+      <input id="enrol-discharge" name="discharge_date" type="date" required aria-required="true"
+             value="{{ form_values.get('discharge_date', '') }}">
+      {% if field_errors.discharge_date %}<p class="field-error" role="alert">{{ field_errors.discharge_date }}</p>{% endif %}
+    </div>
+
+    {# Baby's birth date #}
+    <div class="form-group">
+      <label for="enrol-birth">Baby's birth date <span aria-hidden="true" style="color:#a2191f">*</span></label>
+      <input id="enrol-birth" name="baby_birth_date" type="date" required aria-required="true"
+             value="{{ form_values.get('baby_birth_date', '') }}">
+      {% if field_errors.baby_birth_date %}<p class="field-error" role="alert">{{ field_errors.baby_birth_date }}</p>{% endif %}
+    </div>
+
+    {# Assigned nurse #}
+    <div class="form-group">
+      <label for="enrol-nurse">Assigned nurse</label>
+      <select id="enrol-nurse" name="nurse_id">
+        {% for n in nurses %}
+          <option value="{{ n.id }}"{% if form_values.get('nurse_id', nurse.id) == n.id %} selected{% endif %}>
+            {{ n.display_name }} ({{ n.id }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {# Safe to text #}
+    <fieldset class="form-group">
+      <legend style="font-weight:600;font-size:0.875rem;margin-bottom:0.5rem">
+        Is it safe to text her? <span aria-hidden="true" style="color:#a2191f">*</span>
+      </legend>
+      <label class="radio-label" style="display:flex;align-items:center;gap:0.5rem;min-height:44px;cursor:pointer">
+        <input type="radio" name="safe_to_text" value="yes" required
+               {% if form_values.get('safe_to_text', 'yes') == 'yes' %}checked{% endif %}>
+        <span>Yes</span>
+      </label>
+      <label class="radio-label" style="display:flex;align-items:center;gap:0.5rem;min-height:44px;cursor:pointer">
+        <input type="radio" name="safe_to_text" value="neutral"
+               {% if form_values.get('safe_to_text') == 'neutral' %}checked{% endif %}>
+        <span>Use neutral wording (she may not be safe at home)</span>
+      </label>
+    </fieldset>
+
+    {# Consent #}
+    <div class="form-group">
+      <label class="radio-label" style="display:flex;align-items:flex-start;gap:0.5rem;min-height:44px;cursor:pointer">
+        <input type="checkbox" name="consent" value="1" required aria-required="true"
+               {% if form_values.get('consent') == '1' %}checked{% endif %}
+               style="margin-top:0.25rem">
+        <span>
+          She agreed to text check-ins, and I recorded her consent.
+          <span aria-hidden="true" style="color:#a2191f">*</span>
+        </span>
+      </label>
+      {% if field_errors.consent %}<p class="field-error" role="alert">{{ field_errors.consent }}</p>{% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="min-height:44px">
+      Enrol
+    </button>
+    <a href="{{ url_for('web.mothers_list') }}" class="btn-link" style="margin-left:1rem">Cancel</a>
+  </form>
+</div>
+
+{% endblock %}

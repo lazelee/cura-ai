@@ -758,6 +758,212 @@ def unmatched():
 
 
 # ---------------------------------------------------------------------------
+# Mothers list
+# ---------------------------------------------------------------------------
+
+@bp.route("/mothers")
+def mothers_list():
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+
+        q_filter = request.args.get("q", "").strip()
+        lang_filter = request.args.get("lang", "").strip()
+        assigned_filter = request.args.get("assigned", "")
+        status_filter = request.args.get("status", "").strip()
+        has_open_filter = request.args.get("has_open", "")
+
+        has_open = True if has_open_filter == "1" else (False if has_open_filter == "0" else None)
+        nurse_id_filter = nurse["id"] if assigned_filter == "mine" else None
+
+        rows = metrics.mothers_overview(
+            conn,
+            q=q_filter or None,
+            language=lang_filter or None,
+            nurse_id=nurse_id_filter,
+            status=status_filter or None,
+            has_open=has_open,
+        )
+        status_counts = metrics.mothers_status_counts(conn)
+        languages = sorted({r["language"] for r in conn.execute("SELECT language FROM mothers").fetchall()})
+        any_filter = bool(q_filter or lang_filter or assigned_filter or status_filter or has_open_filter)
+
+        return render_template(
+            "mothers.html",
+            rows=rows,
+            status_counts=status_counts,
+            languages=languages,
+            q_filter=q_filter,
+            lang_filter=lang_filter,
+            assigned_filter=assigned_filter,
+            status_filter=status_filter,
+            has_open_filter=has_open_filter,
+            any_filter=any_filter,
+            nurse=nurse,
+            **_common(conn, nurse),
+        )
+    finally:
+        conn.close()
+
+
+@bp.route("/mothers/new", methods=["GET", "POST"])
+def mothers_new():
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+
+        from cura import registry
+        from cura.config import SUPPORTED_LANGUAGES
+
+        nurses = _nurses(conn)
+        field_errors: dict[str, str] = {}
+        form_values: dict = {}
+
+        if request.method == "POST":
+            form = request.form
+            consent_checked = form.get("consent") == "1"
+            if not consent_checked:
+                field_errors["consent"] = "Consent is required before enrolling."
+
+            now_local = _now_local(conn)
+            # Look up the health unit from the DB
+            unit_row = conn.execute("SELECT id, name FROM health_units LIMIT 1").fetchone()
+            unit_id = unit_row["id"] if unit_row else "TPH-DEMO"
+            unit_name = unit_row["name"] if unit_row else "Toronto Public Health (demo)"
+            row = {
+                "registry_id": form.get("registry_id", "").strip(),
+                "unit_id": unit_id,
+                "unit_name": unit_name,
+                "nurse_id": form.get("nurse_id", nurse["id"]).strip(),
+                "nurse_name": conn.execute(
+                    "SELECT display_name FROM nurses WHERE id = ?",
+                    (form.get("nurse_id", nurse["id"]).strip(),)
+                ).fetchone()["display_name"] if conn.execute(
+                    "SELECT 1 FROM nurses WHERE id = ?",
+                    (form.get("nurse_id", nurse["id"]).strip(),)
+                ).fetchone() else nurse["display_name"],
+                "first_name": form.get("first_name", "").strip(),
+                "phone": form.get("phone", "").strip(),
+                "language": form.get("language", "").strip(),
+                "discharge_date": form.get("discharge_date", "").strip(),
+                "baby_birth_date": form.get("baby_birth_date", "").strip(),
+                "consent_recorded_at": now_local.strftime("%Y-%m-%dT%H:%M:%S"),
+                "consent_by": nurse["id"],
+                "safe_to_text": form.get("safe_to_text", "yes").strip(),
+            }
+            form_values = dict(form)
+
+            if not field_errors:
+                result = registry.enrol_one(conn, row, actor=nurse["id"])
+                if result["ok"]:
+                    # Find the welcome check-in due_at for the success message
+                    welcome = conn.execute(
+                        "SELECT due_at FROM checkins WHERE mother_id = ? AND kind = 'welcome'",
+                        (result["mother_id"],)
+                    ).fetchone()
+                    welcome_time = ""
+                    if welcome:
+                        from cura.web.display import local_time
+                        welcome_time = local_time(welcome["due_at"])
+                    flash(
+                        f"Enrolled. Her welcome text is scheduled for {welcome_time}."
+                        if welcome_time else "Enrolled successfully.",
+                        "success",
+                    )
+                    conn.close()
+                    return redirect(url_for("web.mother_profile", mother_id=result["mother_id"]))
+                else:
+                    if result.get("duplicate_id"):
+                        field_errors["phone"] = (
+                            f"This number is already enrolled. "
+                            f"<a href=\"{url_for('web.mother_profile', mother_id=result['duplicate_id'])}\">View that mother.</a>"
+                        )
+                    for err in result["errors"]:
+                        # Map validation error text to field names
+                        if "first_name" in err:
+                            field_errors.setdefault("first_name", err)
+                        elif "phone" in err or "number" in err.lower():
+                            field_errors.setdefault("phone", err)
+                        elif "language" in err:
+                            field_errors.setdefault("language", err)
+                        elif "discharge_date" in err or "discharge" in err:
+                            field_errors.setdefault("discharge_date", err)
+                        elif "baby_birth_date" in err or "baby" in err.lower() or "birth" in err.lower():
+                            field_errors.setdefault("baby_birth_date", err)
+                        elif "consent" in err:
+                            field_errors.setdefault("consent", err)
+                        elif "registry_id" in err:
+                            field_errors.setdefault("registry_id", err)
+                        else:
+                            field_errors.setdefault("_general", err)
+
+        return render_template(
+            "mothers_new.html",
+            nurses=nurses,
+            field_errors=field_errors,
+            form_values=form_values,
+            languages=SUPPORTED_LANGUAGES,
+            nurse=nurse,
+            **_common(conn, nurse),
+        )
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Check-ins page
+# ---------------------------------------------------------------------------
+
+@bp.route("/checkins")
+def checkins_page():
+    conn = _get_conn(current_app._get_current_object())
+    try:
+        nurse, redir = _require_nurse(conn)
+        if redir:
+            conn.close()
+            return redir
+
+        period = request.args.get("period", "today")
+        if period not in ("today", "week"):
+            period = "today"
+        status_filter = request.args.get("status", "").strip()
+        lang_filter = request.args.get("lang", "").strip()
+        assigned_filter = request.args.get("assigned", "")
+        nurse_id_filter = nurse["id"] if assigned_filter == "mine" else None
+
+        rows = metrics.checkins_overview(
+            conn,
+            period=period,
+            status_filter=status_filter or None,
+            language=lang_filter or None,
+            nurse_id=nurse_id_filter,
+        )
+        ci_counts = metrics.checkins_status_counts(conn, period=period)
+        languages = sorted({r["language"] for r in rows})
+
+        return render_template(
+            "checkins.html",
+            rows=rows,
+            ci_counts=ci_counts,
+            period=period,
+            status_filter=status_filter,
+            lang_filter=lang_filter,
+            assigned_filter=assigned_filter,
+            languages=languages,
+            nurse=nurse,
+            **_common(conn, nurse),
+        )
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------------------
 # API: pre-call summary (async Granite, cached)
 # ---------------------------------------------------------------------------
 
