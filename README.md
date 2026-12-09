@@ -4,7 +4,7 @@ Cura is an SMS check-in and triage system for Ontario public-health nurses in th
 
 ## How IBM Bob was used
 
-IBM Bob was unavailable for the first days of the challenge, so we built the triage engine, test sets and first dashboard with another AI coding assistant. Once Bob became available on December 8, it took on the audit, the cleanup, the dashboard rebuild and the first draft of this README, building on the triage logic, phrase lists and holdout results that were already in place.
+IBM Bob was unavailable for the first days of development, so we built the triage engine, test sets and first dashboard with Claude Code. Once Bob became available on December 8, it took on the audit of our codebase, the cleanup, and the dashboard, building on the triage logic, phrase lists and holdout results that were already in place.
 
 - **Plan and Ask modes.** Bob set up project ground rules in `.bob/rules/` and the `Bob Logs/` evidence folder, then audited the repository read-only and wrote [AUDIT.md](Bob%20Logs/AUDIT.md) with 29 findings (3 bugs, 8 inconsistencies, 7 cleanup items, 5 style issues and 6 repo-hygiene items).
 - **Agent mode.** Bob then made the changes:
