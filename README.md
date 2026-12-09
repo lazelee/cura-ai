@@ -1,11 +1,5 @@
 # Cura
 
-**Text check-ins that help public-health nurses find the new mothers who need a call today, in their own language, for the baby's whole first year.**
-
-*Prototype · fictional data · not for clinical use · built for the IBM AI Builder Challenge*
-
-## Summary
-
 Cura is an SMS check-in and triage system for Ontario public-health nurses in the Healthy Babies Healthy Children (HBHC) program. After the routine 48-hour postpartum call, it texts each mother short check-ins in English, French, Spanish or Mandarin until her baby turns one, and every reply lands in one ranked queue so the nurse knows whom to call first and why. Code catches known danger signs and scores validated mood questions, while **IBM Granite** (`granite4.1:8b`, run locally with Ollama) reads the mother's own words, quotes them and translates them for the nurse. The AI reads but never writes: every text a mother receives is a fixed, pre-written message, and urgency can only go up automatically. On a sealed holdout of 300 replies in four languages, **170 of 180 urgent replies reached the urgent tier (94.4%)**, compared with 49 of 180 using rules alone ([evidence](docs/evidence/catch_rate_2026-12-07_granite4.1-8b_sealed_replies_holdout2.txt)).
 
 ## How IBM Bob was used
