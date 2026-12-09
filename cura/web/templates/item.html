@@ -109,8 +109,23 @@
         {% if m.evidence %}
           {% set ev = m.evidence | fromjson %}
           {% if ev %}
-            <div class="msg-evidence">Evidence: {{ ev | join(" · ") }}</div>
+            <div class="msg-evidence">
+              <strong>Evidence:</strong>
+              {% for phrase in ev %}
+                <span class="evidence-phrase">
+                  &ldquo;{{ phrase }}&rdquo;
+                  <span class="muted" style="font-size:0.7rem">
+                    {{ "Granite quoted this" if m.model_name else "Matched a danger-sign phrase" }}
+                  </span>
+                </span>{% if not loop.last %} &middot; {% endif %}
+              {% endfor %}
+            </div>
           {% endif %}
+        {% endif %}
+        {% if m.model_name and m.safety_action is none and m.final_tier and m.final_tier != item.tier %}
+          <div class="msg-granite-suggestion muted" style="font-size:0.8125rem;margin-top:0.25rem">
+            <em>Suggestion from IBM Granite; it didn&rsquo;t change her urgency or messages.</em>
+          </div>
         {% endif %}
       </li>
       {% endif %}
@@ -216,6 +231,7 @@
     {# Override tier #}
     <div>
       <h3>Change urgency (needs a reason)</h3>
+      <p class="muted" style="font-size:0.8125rem">Use when the automatic urgency doesn't match what she told you.</p>
       <form method="post" action="{{ url_for('web.item_override', item_id=item.id) }}">
         <div class="form-group">
           <label for="tier-select">New urgency</label>
@@ -239,6 +255,7 @@
     {# EPDS by phone #}
     <div>
       <h3>Record EPDS by phone</h3>
+      <p class="muted" style="font-size:0.8125rem">Use when the text screen is red and you've completed the full EPDS by phone.</p>
       <form method="post" action="{{ url_for('web.item_epds', item_id=item.id) }}">
         <div class="form-group">
           <label for="epds-total">Total (0–30)</label>
@@ -258,6 +275,7 @@
     {# Discreet mode #}
     <div>
       <h3>Discreet mode (safe-to-text)</h3>
+      <p class="muted" style="font-size:0.8125rem">Use when she tells you it isn't safe to receive health information by text.</p>
       <p class="muted" style="font-size:0.75rem">Current: <strong>{{ mother.safe_to_text }}</strong></p>
       <form method="post" action="{{ url_for('web.item_safe_to_text', item_id=item.id) }}">
         <div class="form-group">
@@ -278,6 +296,7 @@
     {# Pause / resume #}
     <div>
       <h3>Pause / resume check-in plan</h3>
+      <p class="muted" style="font-size:0.8125rem">Use when she asks to pause texts temporarily (e.g. while away or in hospital).</p>
       <form method="post" action="{{ url_for('web.item_pause', item_id=item.id) }}">
         <input type="hidden" name="paused" value="{{ '0' if mother.status == 'paused' else '1' }}">
         <div class="form-group">

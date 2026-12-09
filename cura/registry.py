@@ -208,3 +208,42 @@ def _upsert(conn: sqlite3.Connection, r: dict, report: ImportReport, actor: str)
         if any(c in _PLAN_FIELDS for c in changed):
             rebuild_future_plan(conn, conn.execute("SELECT * FROM mothers WHERE id = ?", (r["id"],)).fetchone())
         report.updated.append(r["id"])
+
+
+def enrol_one(conn: sqlite3.Connection, row: dict, actor: str) -> dict:
+    """Enrol a single mother via a form submission.
+
+    ``row`` must contain the same fields as a CSV row (registry_id, unit_id,
+    unit_name, nurse_id, nurse_name, first_name, phone, language,
+    discharge_date, baby_birth_date, consent_recorded_at, consent_by,
+    safe_to_text).  Behaves identically to importing a one-row CSV.
+
+    Returns a dict with keys:
+      ok (bool), mother_id (str|None), errors (list[str]),
+      not_enrolled (str|None), duplicate_id (str|None)
+    """
+    today = clock.to_local(clock.now(conn)).date()
+    record, errors, not_enrolled = validate_row(row, today)
+    if errors:
+        return {"ok": False, "mother_id": None, "errors": errors,
+                "not_enrolled": None, "duplicate_id": None}
+    if not_enrolled:
+        return {"ok": False, "mother_id": None, "errors": [],
+                "not_enrolled": not_enrolled, "duplicate_id": None}
+
+    # Check for duplicate phone in this unit (different mother id)
+    if record:
+        clash = conn.execute(
+            "SELECT id FROM mothers WHERE unit_id = ? AND phone = ? AND id != ?",
+            (record["unit_id"], record["phone"], record["id"]),
+        ).fetchone()
+        if clash:
+            return {"ok": False, "mother_id": None,
+                    "errors": ["This number is already enrolled."],
+                    "not_enrolled": None, "duplicate_id": clash["id"]}
+
+    report = ImportReport()
+    _upsert(conn, record, report, actor)
+    mother_id = record["id"]
+    return {"ok": True, "mother_id": mother_id, "errors": [],
+            "not_enrolled": None, "duplicate_id": None}

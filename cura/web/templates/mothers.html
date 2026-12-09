@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Mothers{% endblock %}
+{% block heading %}Mothers{% endblock %}
+
+{% block content %}
+
+{# ── Status bar ──────────────────────────────────────────────────────────── #}
+<div class="status-bar" role="navigation" aria-label="Filter by status">
+  {% set status_labels = [("active","Active"), ("paused","Paused"), ("stopped","Stopped"), ("completed","Plan finished")] %}
+  {% for key, label in status_labels %}
+    {% set active_cls = " status-bar-active" if status_filter == key else "" %}
+    <a href="{{ url_for('web.mothers_list', status='' if status_filter == key else key,
+                        q=q_filter, lang=lang_filter, assigned=assigned_filter, has_open=has_open_filter) }}"
+       class="status-bar-seg{{ active_cls }}" aria-pressed="{{ 'true' if status_filter == key else 'false' }}">
+      <span class="status-bar-count">{{ status_counts.get(key, 0) }}</span>
+      {{ label }}
+    </a>
+  {% endfor %}
+</div>
+
+{# ── Filter bar ──────────────────────────────────────────────────────────── #}
+<form class="filter-bar" method="get" action="{{ url_for('web.mothers_list') }}" role="search"
+      aria-label="Filter mothers">
+  <input type="search" name="q" value="{{ q_filter }}" placeholder="Name or ID"
+         aria-label="Search by name or ID" autocomplete="off">
+
+  {% if languages %}
+  <select name="lang" aria-label="Language">
+    <option value="">All languages</option>
+    {% for l in languages %}
+      <option value="{{ l }}"{% if l == lang_filter %} selected{% endif %}>{{ lang_names.get(l, l) }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+
+  <select name="assigned" aria-label="Assigned nurse">
+    <option value="">Everyone</option>
+    <option value="mine"{% if assigned_filter == "mine" %} selected{% endif %}>Mine</option>
+  </select>
+
+  <select name="status" aria-label="Status">
+    <option value="">All statuses</option>
+    <option value="active"{% if status_filter == "active" %} selected{% endif %}>Active</option>
+    <option value="paused"{% if status_filter == "paused" %} selected{% endif %}>Paused</option>
+    <option value="stopped"{% if status_filter == "stopped" %} selected{% endif %}>Stopped</option>
+    <option value="completed"{% if status_filter == "completed" %} selected{% endif %}>Plan finished</option>
+  </select>
+
+  <select name="has_open" aria-label="Open queue item">
+    <option value="">Any</option>
+    <option value="1"{% if has_open_filter == "1" %} selected{% endif %}>Has open item</option>
+    <option value="0"{% if has_open_filter == "0" %} selected{% endif %}>No open item</option>
+  </select>
+
+  <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+  {% if any_filter %}
+    <a href="{{ url_for('web.mothers_list') }}" class="btn-link btn-sm">Clear all</a>
+  {% endif %}
+</form>
+
+<p class="muted" style="margin-bottom:0.75rem">
+  Showing {{ rows | length }} of {{ status_counts.values() | sum }} mothers.
+  <a href="{{ url_for('web.mothers_new') }}" class="btn btn-primary btn-sm" style="float:right">+ Enrol a mother</a>
+</p>
+
+{# ── Table ───────────────────────────────────────────────────────────────── #}
+{% if rows %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Mother</th>
+        <th>Language</th>
+        <th>Baby's age</th>
+        <th>Nurse</th>
+        <th>Status</th>
+        <th>Next check-in</th>
+        <th>Last reply</th>
+        <th>Open item</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>
+          <a href="{{ url_for('web.mother_profile', mother_id=r.id) }}">{{ r.first_name }}</a>
+          <br><span class="muted" style="font-size:0.8rem">{{ r.id }}</span>
+        </td>
+        <td>{{ lang_names.get(r.language, r.language) }}</td>
+        <td>{{ r.baby_age or "—" }}</td>
+        <td>{{ r.nurse_name }} ({{ r.nurse_id }})</td>
+        <td>
+          {% if r.status == "active" %}Active
+          {% elif r.status == "paused" %}Paused
+          {% elif r.status == "stopped" %}Stopped
+          {% else %}Plan finished{% endif %}
+        </td>
+        <td>
+          {% if r.next_checkin %}
+            {{ r.next_checkin.label }}
+            <br><span class="muted" style="font-size:0.8rem">{{ r.next_checkin.due_at | local_time("date") }}</span>
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if r.last_reply %}
+            {{ r.last_reply.at | waited(now_local) }}
+            {% if r.last_reply.tier == "red" %}<span class="tag tag-red">Call now</span>
+            {% elif r.last_reply.tier == "yellow" %}<span class="tag tag-yellow">Call today</span>
+            {% elif r.last_reply.tier %}<span class="tag tag-green">Read when you can</span>{% endif %}
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if r.item_id %}
+            <a href="{{ url_for('web.item_detail', item_id=r.item_id) }}">
+              {% if r.item_tier == "red" %}<span class="tag tag-red">Call now</span>
+              {% elif r.item_tier == "yellow" %}<span class="tag tag-yellow">Call today</span>
+              {% else %}<span class="tag tag-green">Read when you can</span>{% endif %}
+            </a>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="muted">No mothers match these filters.</p>
+{% endif %}
+
+<p class="muted" style="font-size:0.75rem;margin-top:1.5rem">Demo data</p>
+
+{% endblock %}

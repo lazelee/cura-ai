@@ -45,6 +45,22 @@
         </a>
       </li>
       <li>
+        <a href="{{ url_for('web.mothers_list') }}"
+           class="sidebar-link{% if request.endpoint in ('web.mothers_list', 'web.mothers_new') %} active{% endif %}"
+           aria-current="{% if request.endpoint in ('web.mothers_list', 'web.mothers_new') %}page{% endif %}">
+          <span class="sidebar-icon" aria-hidden="true">♀</span>
+          <span class="sidebar-label">Mothers</span>
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('web.checkins_page') }}"
+           class="sidebar-link{% if request.endpoint == 'web.checkins_page' %} active{% endif %}"
+           aria-current="{% if request.endpoint == 'web.checkins_page' %}page{% endif %}">
+          <span class="sidebar-icon" aria-hidden="true">✉</span>
+          <span class="sidebar-label">Check-ins</span>
+        </a>
+      </li>
+      <li>
         <a href="{{ url_for('web.unmatched') }}"
            class="sidebar-link{% if request.endpoint == 'web.unmatched' %} active{% endif %}"
            aria-current="{% if request.endpoint == 'web.unmatched' %}page{% endif %}">
