@@ -3,120 +3,139 @@
 {% block heading %}Mothers{% endblock %}
 
 {% block content %}
+{% set total = status_counts.values() | sum %}
 
-{# ── Status bar ──────────────────────────────────────────────────────────── #}
-<div class="status-bar" role="navigation" aria-label="Filter by status">
-  {% set status_labels = [("active","Active"), ("paused","Paused"), ("stopped","Stopped"), ("completed","Plan finished")] %}
-  {% for key, label in status_labels %}
-    {% set active_cls = " status-bar-active" if status_filter == key else "" %}
-    <a href="{{ url_for('web.mothers_list', status='' if status_filter == key else key,
-                        q=q_filter, lang=lang_filter, assigned=assigned_filter, has_open=has_open_filter) }}"
-       class="status-bar-seg{{ active_cls }}" aria-pressed="{{ 'true' if status_filter == key else 'false' }}">
-      <span class="status-bar-count">{{ status_counts.get(key, 0) }}</span>
-      {{ label }}
-    </a>
-  {% endfor %}
+{# ── Intro + primary action ──────────────────────────────────────────────── #}
+<div class="page-intro">
+  <p>Every mother enrolled in text check-ins, with her nurse, her next check-in and anything waiting in the queue.</p>
+  <div class="page-intro-actions">
+    <a href="{{ url_for('web.mothers_new') }}" class="btn btn-primary">+ Enrol a mother</a>
+  </div>
 </div>
 
-{# ── Filter bar ──────────────────────────────────────────────────────────── #}
+{# ── Status summary (click to filter) ────────────────────────────────────── #}
+<nav class="status-bar" aria-label="Filter by plan status">
+  {% set status_labels = [("", "All mothers"), ("active","Active"), ("paused","Paused"), ("stopped","Stopped"), ("completed","Plan finished")] %}
+  {% for key, label in status_labels %}
+    {% set is_active = (status_filter == key) %}
+    {% set n = total if key == "" else status_counts.get(key, 0) %}
+    <a href="{{ url_for('web.mothers_list', status=key, q=q_filter, lang=lang_filter,
+                        assigned=assigned_filter, has_open=has_open_filter) }}"
+       class="status-bar-seg{{ ' status-bar-active' if is_active else '' }}{{ ' status-bar-zero' if n == 0 else '' }}"
+       aria-current="{{ 'true' if is_active else 'false' }}">
+      <span class="status-bar-count">{{ n }}</span>
+      <span class="status-bar-label">{{ label }}</span>
+    </a>
+  {% endfor %}
+</nav>
+
+{# ── Filters ─────────────────────────────────────────────────────────────── #}
 <form class="filter-bar" method="get" action="{{ url_for('web.mothers_list') }}" role="search"
       aria-label="Filter mothers">
-  <input type="search" name="q" value="{{ q_filter }}" placeholder="Name or ID"
-         aria-label="Search by name or ID" autocomplete="off">
+  {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+
+  <div class="filter-field filter-field-grow">
+    <label for="f-q">Search</label>
+    <input id="f-q" type="search" name="q" value="{{ q_filter }}" placeholder="Name or ID, e.g. M012"
+           autocomplete="off">
+  </div>
 
   {% if languages %}
-  <select name="lang" aria-label="Language">
-    <option value="">All languages</option>
-    {% for l in languages %}
-      <option value="{{ l }}"{% if l == lang_filter %} selected{% endif %}>{{ lang_names.get(l, l) }}</option>
-    {% endfor %}
-  </select>
+  <div class="filter-field">
+    <label for="f-lang">Language</label>
+    <select id="f-lang" name="lang">
+      <option value="">All languages</option>
+      {% for l in languages %}
+        <option value="{{ l }}"{% if l == lang_filter %} selected{% endif %}>{{ lang_names.get(l, l) }}</option>
+      {% endfor %}
+    </select>
+  </div>
   {% endif %}
 
-  <select name="assigned" aria-label="Assigned nurse">
-    <option value="">Everyone</option>
-    <option value="mine"{% if assigned_filter == "mine" %} selected{% endif %}>Mine</option>
-  </select>
+  <div class="filter-field">
+    <label for="f-assigned">Nurse</label>
+    <select id="f-assigned" name="assigned">
+      <option value="">All nurses</option>
+      <option value="mine"{% if assigned_filter == "mine" %} selected{% endif %}>My mothers</option>
+    </select>
+  </div>
 
-  <select name="status" aria-label="Status">
-    <option value="">All statuses</option>
-    <option value="active"{% if status_filter == "active" %} selected{% endif %}>Active</option>
-    <option value="paused"{% if status_filter == "paused" %} selected{% endif %}>Paused</option>
-    <option value="stopped"{% if status_filter == "stopped" %} selected{% endif %}>Stopped</option>
-    <option value="completed"{% if status_filter == "completed" %} selected{% endif %}>Plan finished</option>
-  </select>
+  <div class="filter-field">
+    <label for="f-open">Queue item</label>
+    <select id="f-open" name="has_open">
+      <option value="">Any</option>
+      <option value="1"{% if has_open_filter == "1" %} selected{% endif %}>Has an open item</option>
+      <option value="0"{% if has_open_filter == "0" %} selected{% endif %}>No open item</option>
+    </select>
+  </div>
 
-  <select name="has_open" aria-label="Open queue item">
-    <option value="">Any</option>
-    <option value="1"{% if has_open_filter == "1" %} selected{% endif %}>Has open item</option>
-    <option value="0"{% if has_open_filter == "0" %} selected{% endif %}>No open item</option>
-  </select>
-
-  <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
-  {% if any_filter %}
-    <a href="{{ url_for('web.mothers_list') }}" class="btn-link btn-sm">Clear all</a>
-  {% endif %}
+  <div class="filter-actions">
+    <button type="submit" class="btn btn-secondary btn-sm">Apply filters</button>
+    {% if any_filter %}
+      <a href="{{ url_for('web.mothers_list') }}" class="btn btn-ghost btn-sm">Clear all</a>
+    {% endif %}
+  </div>
 </form>
 
-<p class="muted" style="margin-bottom:0.75rem">
-  Showing {{ rows | length }} of {{ status_counts.values() | sum }} mothers.
-  <a href="{{ url_for('web.mothers_new') }}" class="btn btn-primary btn-sm" style="float:right">+ Enrol a mother</a>
-</p>
-
 {# ── Table ───────────────────────────────────────────────────────────────── #}
+<div class="table-toolbar">
+  <span>Showing <strong>{{ rows | length }}</strong> of <strong>{{ total }}</strong> mother{{ '' if total == 1 else 's' }}</span>
+</div>
+
 {% if rows %}
 <div class="table-wrap">
-  <table class="data-table">
+  <table class="data-table list-table">
     <thead>
       <tr>
-        <th>Mother</th>
-        <th>Language</th>
-        <th>Baby's age</th>
-        <th>Nurse</th>
-        <th>Status</th>
-        <th>Next check-in</th>
-        <th>Last reply</th>
-        <th>Open item</th>
+        <th scope="col">Mother</th>
+        <th scope="col">Language</th>
+        <th scope="col">Baby's age</th>
+        <th scope="col">Nurse</th>
+        <th scope="col">Plan</th>
+        <th scope="col">Next check-in</th>
+        <th scope="col">Last reply</th>
+        <th scope="col">Open item</th>
       </tr>
     </thead>
     <tbody>
       {% for r in rows %}
       <tr>
-        <td>
+        <td class="cell-primary">
           <a href="{{ url_for('web.mother_profile', mother_id=r.id) }}">{{ r.first_name }}</a>
-          <br><span class="muted" style="font-size:0.8rem">{{ r.id }}</span>
+          <span class="cell-sub">{{ r.id }}</span>
         </td>
-        <td>{{ lang_names.get(r.language, r.language) }}</td>
-        <td>{{ r.baby_age or "—" }}</td>
-        <td>{{ r.nurse_name }} ({{ r.nurse_id }})</td>
-        <td>
-          {% if r.status == "active" %}Active
-          {% elif r.status == "paused" %}Paused
-          {% elif r.status == "stopped" %}Stopped
-          {% else %}Plan finished{% endif %}
+        <td class="nowrap">{{ lang_names.get(r.language, r.language) }}</td>
+        <td class="nowrap">{{ r.baby_age or "—" }}</td>
+        <td class="nowrap">
+          {{ (r.nurse_name or r.nurse_id) | replace(" (demo nurse)", "") }}
+          <span class="cell-sub">{{ r.nurse_id }}</span>
         </td>
         <td>
+          {% if r.status == "active" %}<span class="state state-active">Active</span>
+          {% elif r.status == "paused" %}<span class="state state-paused">Paused</span>
+          {% elif r.status == "stopped" %}<span class="state state-stopped">Stopped</span>
+          {% else %}<span class="state state-completed">Plan finished</span>{% endif %}
+        </td>
+        <td class="nowrap">
           {% if r.next_checkin %}
             {{ r.next_checkin.label }}
-            <br><span class="muted" style="font-size:0.8rem">{{ r.next_checkin.due_at | local_time("date") }}</span>
-          {% else %}—{% endif %}
+            <span class="cell-sub">{{ r.next_checkin.due_at | local_time("day") }}</span>
+          {% else %}<span class="none">—</span>{% endif %}
         </td>
-        <td>
+        <td class="nowrap">
           {% if r.last_reply %}
-            {{ r.last_reply.at | waited(now_local) }}
-            {% if r.last_reply.tier == "red" %}<span class="tag tag-red">Call now</span>
-            {% elif r.last_reply.tier == "yellow" %}<span class="tag tag-yellow">Call today</span>
-            {% elif r.last_reply.tier %}<span class="tag tag-green">Read when you can</span>{% endif %}
-          {% else %}—{% endif %}
+            {% set w = r.last_reply.at | waited(now_local) %}{{ "Just now" if w == "0 min" else w ~ " ago" }}
+          {% else %}<span class="none">—</span>{% endif %}
         </td>
-        <td>
+        <td class="nowrap">
           {% if r.item_id %}
-            <a href="{{ url_for('web.item_detail', item_id=r.item_id) }}">
-              {% if r.item_tier == "red" %}<span class="tag tag-red">Call now</span>
-              {% elif r.item_tier == "yellow" %}<span class="tag tag-yellow">Call today</span>
-              {% else %}<span class="tag tag-green">Read when you can</span>{% endif %}
+            <a class="tag-link" href="{{ url_for('web.item_detail', item_id=r.item_id) }}"
+               aria-label="Open {{ r.first_name }}'s queue item">
+              {% if r.item_tier == "red" %}<span class="tag tag-red"><span aria-hidden="true">&#9679;</span> Call now</span>
+              {% elif r.item_tier == "yellow" %}<span class="tag tag-yellow"><span aria-hidden="true">&#9650;</span> Call today</span>
+              {% else %}<span class="tag tag-green"><span aria-hidden="true">&#10003;</span> Read when you can</span>{% endif %}
             </a>
-          {% else %}—{% endif %}
+          {% else %}<span class="none">—</span>{% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -124,9 +143,10 @@
   </table>
 </div>
 {% else %}
-  <p class="muted">No mothers match these filters.</p>
+  <div class="card"><p class="muted" style="margin:0">No mothers match these filters.
+    <a href="{{ url_for('web.mothers_list') }}">Clear all filters</a></p></div>
 {% endif %}
 
-<p class="muted" style="font-size:0.75rem;margin-top:1.5rem">Demo data</p>
+<p class="demo-note">Demo data</p>
 
 {% endblock %}

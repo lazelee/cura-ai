@@ -29,7 +29,7 @@ def _clock_time(dt: datetime) -> str:
 
 def local_time(value: str | datetime | None, style: str = "datetime") -> str:
     """A stored UTC timestamp in local time. style: "time" (10:07 AM), "date" (Wed Dec 9, 2026),
-    or "datetime" (Wed Dec 9, 10:07 AM)."""
+    "day" (Wed Dec 9), or "datetime" (Wed Dec 9, 10:07 AM)."""
     dt = _parse(value)
     if dt is None:
         return "—"
@@ -39,6 +39,8 @@ def local_time(value: str | datetime | None, style: str = "datetime") -> str:
         return _clock_time(local)
     if style == "date":
         return f"{date}, {local.year}"
+    if style == "day":
+        return date
     return f"{date}, {_clock_time(local)}"
 
 
