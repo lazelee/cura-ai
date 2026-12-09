@@ -57,15 +57,33 @@ Only the AI can catch Lucía and Camille: tests make sure no rule phrase matches
 - Immigrant women have [2 to 3 times the risk](https://macsphere.mcmaster.ca/handle/11375/18583?mode=full) of postpartum depression; refugee women [almost 5 times](https://bmcpregnancychildbirth.biomedcentral.com/track/pdf/10.1186/s12884-017-1433-2).
 - [44.9% of Toronto residents](https://www.toronto.ca/wp-content/uploads/2022/08/868f-2021-Census-Backgrounder-Language-FINAL.pdf) speak a non-official language at home. Mandarin and Spanish are the city's first and fourth.
 
+### Why this cannot wait
+
+- **Most of these deaths are preventable, and most happen after discharge.** US review committees found that [more than 4 in 5 pregnancy-related deaths were preventable, and over half happened between 7 days and one year after delivery](https://archive.cdc.gov/www_cdc_gov/media/releases/2022/p0919-pregnancy-related-deaths.html) (US). That is the window after the hospital has let her go.
+- **Canada's numbers are going the wrong way, and are likely undercounted.** Canada's maternal deaths [rose by nearly a fifth from 2015 to 2023](https://www.thinkglobalhealth.org/article/the-mysterious-rise-in-canadas-maternal-mortality), and the Society of Obstetricians and Gynaecologists of Canada says [late maternal deaths, typically from heart or mental-health causes, now make up most maternal deaths and are the ones least captured](https://sogc.org/en/content/featured-news/Canada-needs-better-data-on-why-women-are-dying-during-and-after-pregnancy.aspx).
+- **The mothers at highest risk get the least care.** In Ontario, [about 1 in 7 immigrant mothers used postpartum mental-health services, against about 1 in 5 other mothers](https://pmc.ncbi.nlm.nih.gov/articles/PMC5066549), even though immigrant mothers carry roughly twice the risk.
+- **Missing it is expensive.** Untreated perinatal depression and anxiety cost about [US$31,800 for each affected mother and child](https://pmc.ncbi.nlm.nih.gov/articles/PMC7204436) through the child's fifth birthday (US), in health care, lost earnings and the child's health.
+- **Today, the system waits for her to call.** After the 48-hour call, a mother who is not flagged as high risk has to notice a problem, decide it is serious and find someone who speaks her language. The mothers least able to do that are the ones most at risk.
+
 **Question.** How can a nurse team keep watch over every mother for a whole year, in her language, without more nurse hours?
 
-**Answer.** Cura sends scheduled text check-ins, scores the mood questions in code, reads free text with IBM Granite and puts only the mothers who need a call at the top of one queue, with the evidence already on screen.
+**Answer.** Cura sends scheduled text check-ins, scores the mood questions in code, reads free text with IBM Granite and puts only the mothers who need a call at the top of one queue, with the evidence already on screen. Nurses spend their time on the calls that matter, and no one has to wait until she reaches out.
 
 ## Why this approach
 
-- **Texting reaches mothers whom clinic visits miss.** In a US trial at Penn Medicine, [92% of mothers responded by text, against 44% who came to an in-person visit, and the racial gap closed](https://www.pennmedicine.org/news/turning-text-messages-into-a-lifeline).
-- **Validated questions.** The danger signs follow AWHONN POST-BIRTH and WHO guidance. The mood questions are the PHQ-4 (GAD-2 and PHQ-2) and PHQ-9 item 9, scored by code, never by the AI.
-- **A deliberate limit.** Cura does not analyse blood pressure, because Health Canada [classes range-based BP alerting as a Class II medical device](https://www.canada.ca/en/health-canada/services/drugs-health-products/medical-devices/application-information/guidance-documents/software-medical-device-guidance/examples.html).
+Each design choice answers a specific part of the problem.
+
+| Choice | Why we made it |
+|---|---|
+| **Text messages, not an app** | Texting works on any phone, with no download, data plan or account. In a US trial at Penn Medicine, [92% of mothers responded by text, against 44% who came to an in-person visit, and the racial gap closed](https://www.pennmedicine.org/news/turning-text-messages-into-a-lifeline). |
+| **Cura asks on a schedule** | A mother should not have to recognise a danger sign before anyone hears about it. Check-ins are timed to the risk: danger signs early, mood all year, through the late months when perinatal suicides cluster. |
+| **Her public-health nurse follows up** | HBHC nurses already meet her at the 48-hour call and already have the mandate. Cura extends their reach instead of adding a new service or a call centre, and every call outcome is recorded. |
+| **Validated questions, scored by code** | The danger signs follow AWHONN POST-BIRTH and WHO guidance. The mood questions are the PHQ-4 and PHQ-9 item 9. Scores are consistent, auditable and comparable over time. |
+| **AI that reads her words** | Mothers write in their own words, with typos, slang and mixed languages. On the sealed holdout, rules alone caught 49 of 180 urgent replies; with IBM Granite reading her words, 170 of 180. |
+| **AI that never writes to her** | A generated message can be wrong at the worst moment. Every text she receives is fixed, pre-written and reviewable, so the AI can only raise urgency, never give advice. |
+| **A local, open model** | IBM Granite is open and runs on the health unit's own machines, so replies never leave its control. That fits PHIPA and keeps costs predictable. |
+| **Four languages first** | Mandarin and Spanish are Toronto's first and fourth non-official home languages; English and French are Canada's official languages. Spanish and Mandarin messages point to 811 first, because 9-8-8 texting answers only in English and French. |
+| **No blood-pressure analysis** | Health Canada [classes range-based BP alerting as a Class II medical device](https://www.canada.ca/en/health-canada/services/drugs-health-products/medical-devices/application-information/guidance-documents/software-medical-device-guidance/examples.html). Cura records a reading for the nurse but never interprets it. |
 
 ### An honest caveat: texting alone does not get mothers to act on danger signs
 
