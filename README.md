@@ -47,27 +47,44 @@ Only the AI can catch Lucía and Camille: tests make sure no rule phrase matches
 
 ## Why this matters
 
-**Situation.** Ontario health units aim to reach every new mother within [48 hours of discharge](https://pmc.ncbi.nlm.nih.gov/articles/PMC6964612). After that, support goes mainly to families already screened as at risk.
+The months after birth, sometimes called the fourth trimester, are when most of the danger is and the least care is.
 
-**Complication.**
-- In Ontario, [nearly 3 in 10 severe maternal complications happened after birth](https://www.cmaj.ca/lookup/doi/10.1503/cmaj.251425/tab-related-content), once the mother had left hospital care.
-- [1 in 5 people in Canada](https://cmaj.ca/content/196/26/E908.full.pdf) have no regular primary care provider.
-- [Almost 1 in 4 recent mothers](https://www.cbc.ca/lite/story/1.5188143) reported symptoms consistent with postpartum depression or anxiety (Statistics Canada).
-- Ontario perinatal suicides [cluster late in the first postpartum year (median 29 weeks), and about 3 in 5 of these mothers had no mental-health contact in the 30 days before](https://www.cmaj.ca/content/189/34/E1085).
-- Immigrant women have [2 to 3 times the risk](https://macsphere.mcmaster.ca/handle/11375/18583?mode=full) of postpartum depression; refugee women [almost 5 times](https://bmcpregnancychildbirth.biomedcentral.com/track/pdf/10.1186/s12884-017-1433-2).
-- [44.9% of Toronto residents](https://www.toronto.ca/wp-content/uploads/2022/08/868f-2021-Census-Backgrounder-Language-FINAL.pdf) speak a non-official language at home. Mandarin and Spanish are the city's first and fourth.
+**Situation.** Ontario health units aim to reach every new mother within [48 hours of discharge](https://pmc.ncbi.nlm.nih.gov/articles/PMC6964612). After that call, support goes mainly to families already screened as at risk, and everyone else is expected to reach out if something goes wrong.
 
-### Why this cannot wait
+### 1. Most of the danger comes after she goes home
 
-- **Most of these deaths are preventable, and most happen after discharge.** US review committees found that [more than 4 in 5 pregnancy-related deaths were preventable, and over half happened between 7 days and one year after delivery](https://archive.cdc.gov/www_cdc_gov/media/releases/2022/p0919-pregnancy-related-deaths.html) (US). That is the window after the hospital has let her go.
-- **Canada's numbers are going the wrong way, and are likely undercounted.** Canada's maternal deaths [rose by nearly a fifth from 2015 to 2023](https://www.thinkglobalhealth.org/article/the-mysterious-rise-in-canadas-maternal-mortality), and the Society of Obstetricians and Gynaecologists of Canada says [late maternal deaths, typically from heart or mental-health causes, now make up most maternal deaths and are the ones least captured](https://sogc.org/en/content/featured-news/Canada-needs-better-data-on-why-women-are-dying-during-and-after-pregnancy.aspx).
-- **The mothers at highest risk get the least care.** In Ontario, [about 1 in 7 immigrant mothers used postpartum mental-health services, against about 1 in 5 other mothers](https://pmc.ncbi.nlm.nih.gov/articles/PMC5066549), even though immigrant mothers carry roughly twice the risk.
-- **Missing it is expensive.** Untreated perinatal depression and anxiety cost about [US$31,800 for each affected mother and child](https://pmc.ncbi.nlm.nih.gov/articles/PMC7204436) through the child's fifth birthday (US), in health care, lost earnings and the child's health.
-- **Today, the system waits for her to call.** After the 48-hour call, a mother who is not flagged as high risk has to notice a problem, decide it is serious and find someone who speaks her language. The mothers least able to do that are the ones most at risk.
+- **Most deaths are preventable, and most happen after discharge.** US review committees found that [more than 4 in 5 pregnancy-related deaths were preventable, and over half happened between 7 days and one year after delivery](https://archive.cdc.gov/www_cdc_gov/media/releases/2022/p0919-pregnancy-related-deaths.html) (US).
+- **Mental health is the leading cause.** Mental health conditions, including suicide and overdose, caused [almost 1 in 4 pregnancy-related deaths, more than any other cause](https://archive.cdc.gov/www_cdc_gov/media/releases/2022/p0919-pregnancy-related-deaths.html) (US), and these deaths [happen disproportionately later in the postpartum period](https://www.npr.org/sections/health-shots/2022/10/21/1129115162/maternal-mortality-childbirth-deaths-prevention).
+- **Ontario shows the same pattern.** [Nearly 3 in 10 severe maternal complications happened after birth](https://www.cmaj.ca/lookup/doi/10.1503/cmaj.251425/tab-related-content). Ontario perinatal suicides [cluster late in the first year (median 29 weeks), and about 3 in 5 of these mothers had no mental-health contact in the 30 days before](https://www.cmaj.ca/content/189/34/E1085).
+- **Canada's numbers are rising, and likely undercounted.** Canada's maternal deaths [rose by nearly a fifth from 2015 to 2023](https://www.thinkglobalhealth.org/article/the-mysterious-rise-in-canadas-maternal-mortality). The Society of Obstetricians and Gynaecologists of Canada says [late maternal deaths, typically from heart or mental-health causes, now make up most maternal deaths and are the ones least captured](https://sogc.org/en/content/featured-news/Canada-needs-better-data-on-why-women-are-dying-during-and-after-pregnancy.aspx).
+- **Mood problems are common.** [Almost 1 in 4 recent mothers in Canada](https://www.cbc.ca/lite/story/1.5188143) reported symptoms consistent with postpartum depression or anxiety (Statistics Canada).
+
+### 2. The usual follow-up does not reach her
+
+- **Visits get missed.** [As many as 2 in 5 women skip their postpartum visit, more among low-income women of colour, and almost 1 in 4 employed mothers are back at work within 10 days](https://www.propublica.org/article/maternal-care-ob-gyns-american-college-of-obstetricians-and-gynecologists) (US, ACOG).
+- **Clinic-based checks leave mothers behind.** At Penn Medicine, when mothers were asked to come back to the office for a blood-pressure check, [only 1 in 3 Black mothers returned, against 56% of other mothers](https://community.the-hospitalist.org/content/texting-improves-postpregnancy-hypertension-monitoring-black-women) (US).
+- **Warning-sign teaching is squeezed into discharge.** In one US study, [85% of postpartum nurses spent 15 minutes or less on warning signs before discharge](https://lamaze.org/Connecting-the-Dots/Post/postbirth-an-acronym-that-can-reduce-maternal-mortality-and-morbidity-in-the-postpartum-period), during the most exhausting days of a mother's life.
+- **Many have no one else to call.** [1 in 5 people in Canada](https://cmaj.ca/content/196/26/E908.full.pdf) have no regular primary care provider.
+- **The mothers at highest risk get the least care.** Immigrant women have [2 to 3 times the risk](https://macsphere.mcmaster.ca/handle/11375/18583?mode=full) of postpartum depression, and refugee women [almost 5 times](https://bmcpregnancychildbirth.biomedcentral.com/track/pdf/10.1186/s12884-017-1433-2). Yet in Ontario, [about 1 in 7 immigrant mothers used postpartum mental-health services, against about 1 in 5 other mothers](https://pmc.ncbi.nlm.nih.gov/articles/PMC5066549).
+- **Language is a barrier.** [44.9% of Toronto residents](https://www.toronto.ca/wp-content/uploads/2022/08/868f-2021-Census-Backgrounder-Language-FINAL.pdf) speak a non-official language at home. Mandarin and Spanish are the city's first and fourth.
+
+### 3. Texting works when someone acts on every reply
+
+- **Mothers answer texts.** In Penn's trial, [92% of mothers texted their blood pressure, against 44% who came to an office visit](https://nudgeunit.upenn.edu/heart-safe-motherhood) (US).
+- **The equity gap closed.** In the same program, [text-based monitoring eliminated the racial gap](https://community.the-hospitalist.org/content/texting-improves-postpregnancy-hypertension-monitoring-black-women) that office visits had left.
+- **Outcomes improved.** Readmissions for blood-pressure complications at Penn [fell from 1 in 20 mothers to 1 in 100](https://inquirer.com/health/philadelphia-hospitals-postpartum-blood-pressure-readmissions-20240717.html), and participants had [fewer emergency visits, fewer hospitalisations and lower health-care costs](https://www.pennmedicine.org/news/turning-text-messages-into-a-lifeline).
+- **The lesson.** Penn's program worked because a clinical team acted on every reading. Information alone is not enough (see the PROMPTS caveat below). Cura applies the same idea to the whole first year, to danger signs and mood rather than blood pressure, and to replies written in the mother's own words and language, with her public-health nurse acting on them.
+
+### 4. Missing it is expensive
+
+- Untreated perinatal depression and anxiety cost about [US$31,800 for each affected mother and child](https://pmc.ncbi.nlm.nih.gov/articles/PMC7204436) through the child's fifth birthday, in health care, lost earnings and the child's health (US).
+- In Canada, [up to 105,000 people a year may experience perinatal mood and anxiety disorders, the most common complication of pregnancy](https://openparliament.ca/committees/health/44-1/108/dr-tina-montreuil-1/only).
+
+**The gap in one line.** After the 48-hour call, a mother who is not flagged as high risk has to notice a problem, decide it is serious and find someone who speaks her language. The mothers least able to do that are the ones most at risk.
 
 **Question.** How can a nurse team keep watch over every mother for a whole year, in her language, without more nurse hours?
 
-**Answer.** Cura sends scheduled text check-ins, scores the mood questions in code, reads free text with IBM Granite and puts only the mothers who need a call at the top of one queue, with the evidence already on screen. Nurses spend their time on the calls that matter, and no one has to wait until she reaches out.
+**Answer.** Cura sends scheduled text check-ins, scores the mood questions in code, reads free text with IBM Granite and puts only the mothers who need a call at the top of one queue, with the evidence already on screen. Nurses spend their time on the calls that matter, and no mother has to wait until she reaches out.
 
 ## Why this approach
 
@@ -75,7 +92,7 @@ Each design choice answers a specific part of the problem.
 
 | Choice | Why we made it |
 |---|---|
-| **Text messages, not an app** | Texting works on any phone, with no download, data plan or account. In a US trial at Penn Medicine, [92% of mothers responded by text, against 44% who came to an in-person visit, and the racial gap closed](https://www.pennmedicine.org/news/turning-text-messages-into-a-lifeline). |
+| **Text messages, not an app** | Texting works on any phone, with no download, data plan or account, and mothers answer texts far more often than they come to a visit (section 3 above). |
 | **Cura asks on a schedule** | A mother should not have to recognise a danger sign before anyone hears about it. Check-ins are timed to the risk: danger signs early, mood all year, through the late months when perinatal suicides cluster. |
 | **Her public-health nurse follows up** | HBHC nurses already meet her at the 48-hour call and already have the mandate. Cura extends their reach instead of adding a new service or a call centre, and every call outcome is recorded. |
 | **Validated questions, scored by code** | The danger signs follow AWHONN POST-BIRTH and WHO guidance. The mood questions are the PHQ-4 and PHQ-9 item 9. Scores are consistent, auditable and comparable over time. |
