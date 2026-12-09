@@ -51,16 +51,30 @@
 
 {# ── Step 1: Pre-call summary ────────────────────────────────────────────── #}
 {% if item.status == "open" %}
-<div class="card step-card">
+<div class="card step-card" id="summary-card">
   <div class="step-number" aria-hidden="true">1</div>
   <div class="step-body">
     <h2>Before you call</h2>
-    {% if sum_result.source != "template" %}
-      <p class="muted" style="font-size:0.75rem">Summary by {{ sum_result.source }}</p>
+
+    {# If we already have a cached Granite summary, show it immediately #}
+    {% if cached_summary %}
+      <p class="muted" style="font-size:0.75rem">Summary by {{ cached_summary.source }}</p>
+      <div class="summary-note" aria-label="Pre-call summary" id="summary-text">{{ cached_summary.note }}</div>
     {% else %}
-      <p class="muted" style="font-size:0.75rem">Template summary (Granite not available)</p>
+      {# Show the quick template summary now; JS will swap in Granite if available #}
+      <p class="muted" style="font-size:0.75rem" id="summary-label">Quick summary</p>
+      <div class="summary-note" aria-label="Pre-call summary" id="summary-text">{{ quick_note }}</div>
+      {% if granite == "available" %}
+      <p class="summary-granite-status muted" id="summary-granite-hint" style="margin-top:0.5rem;font-size:0.8125rem">
+        <em>Granite is writing a fuller summary&hellip; (usually 5&ndash;20 seconds)</em>
+      </p>
+      {% endif %}
     {% endif %}
-    <div class="summary-note" aria-label="Pre-call summary">{{ sum_result.note }}</div>
+
+    {# Data attribute used by JS to know the item ID and whether to poll #}
+    <span id="summary-item-id" data-item-id="{{ item.id }}"
+          data-has-granite="{{ 'true' if granite == 'available' and not cached_summary else 'false' }}"
+          hidden></span>
   </div>
 </div>
 
