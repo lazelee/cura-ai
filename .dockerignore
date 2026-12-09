@@ -1,0 +1,10 @@
+.git
+.bob
+.env
+var/
+docs/
+tests/
+scripts/
+Bob Logs/
+**/__pycache__
+*holdout*

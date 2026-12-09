@@ -1201,6 +1201,14 @@ def demo_page():
 
 @bp.route("/demo/reset", methods=["POST"])
 def demo_reset():
+    from . import hosted
+    if hosted.is_hosted():
+        app = current_app._get_current_object()
+        hosted.restore(app.config.get("CURA_DB_PATH") or str(get_settings().db_path))
+        with _summary_lock:
+            _summary_cache.clear()
+        flash("Demo reset to the recorded Granite results.", "success")
+        return redirect(url_for("web.demo_page"))
     conn = _get_conn(current_app._get_current_object())
     try:
         from cura.db import init_db

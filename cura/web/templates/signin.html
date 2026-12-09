@@ -18,6 +18,12 @@
     <p class="signin-sub">{{ health_unit }}</p>
     <h2 class="signin-prompt">Who's working today?</h2>
 
+    {% if hosted_demo %}
+    <ul class="flash-list" role="note">
+      <li class="flash-info">This is a hosted demo. Choose any demo nurse to sign in. The four demo stories were played with IBM Granite on our laptop, and their recorded results are loaded here.</li>
+    </ul>
+    {% endif %}
+
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         <ul class="flash-list" role="status" aria-live="polite">

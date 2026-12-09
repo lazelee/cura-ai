@@ -26,3 +26,6 @@ docs/evidence/cache/
 # Holdout CSVs — sealed test sets that must never be re-opened
 *holdout*.csv
 data/testset/*holdout*
+
+# Recorded demo for the hosted dashboard (fictional mothers only; four stories played with Granite)
+!data/demo/hosted_snapshot.db

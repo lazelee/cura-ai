@@ -4,6 +4,12 @@
 
 {% block content %}
 
+{% if hosted_demo %}
+<ul class="flash-list" role="note">
+  <li class="flash-info">Hosted demo: IBM Granite does not run on this server. The four stories show results recorded with Granite on our laptop, and Reset restores them. Messages typed into the phone simulator here use the offline stand-in, so run Cura locally to test new messages with Granite.</li>
+</ul>
+{% endif %}
+
 <div class="action-grid">
 
   {# ── Reset ─────────────────────────────────────────────────────────── #}

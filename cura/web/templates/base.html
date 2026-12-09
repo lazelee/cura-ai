@@ -97,7 +97,7 @@
       {% if on_hours %}<strong>Nurses on duty</strong>{% else %}After hours{% endif %}
     </div>
     <div class="sidebar-granite">
-      Granite: {% if granite == "available" %}<strong>available</strong>{% else %}offline{% endif %}
+      Granite: {% if granite == "available" %}<strong>available</strong>{% elif hosted_demo %}recorded results{% else %}offline{% endif %}
     </div>
     {% if signed_in %}
     <div class="sidebar-sso">Prototype sign-in; a pilot would use the health unit's single sign-on.</div>

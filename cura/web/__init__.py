@@ -36,6 +36,9 @@ def create_app(db_path: str | Path | None = None) -> Flask:
     from .routes import bp
     app.register_blueprint(bp)
 
+    from . import hosted
+    hosted.install(app)
+
     return app
 
 
