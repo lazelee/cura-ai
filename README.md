@@ -9,19 +9,14 @@ Cura is an SMS check-in and triage system that helps Ontario public-health nurse
 Cura runs as one pipeline from the health unit's registry to the nurse's call, and every step is recorded in an append-only audit log.
 
 ```mermaid
-flowchart TD
-    A[Registry import] --> B[Check-in plan<br/>from discharge and birth dates]
-    B --> C[Scheduler<br/>quiet hours, reminders]
-    C --> D[SMS<br/>fixed messages only]
-    D --> E[Mother replies]
-    E --> F[Rules and mood scoring]
-    E --> G[IBM Granite<br/>reads, quotes, translates,<br/>self-harm check]
-    F --> H[Strictest fixed reply wins]
-    G --> H
-    H --> I[Ranked nurse queue]
-    I --> J[Pre-call summary]
-    J --> K[Nurse call and outcome]
-    K --> L[Append-only audit log]
+flowchart LR
+    A[Registry and<br/>check-in plan] --> B[Fixed SMS<br/>check-in]
+    B --> C[Mother<br/>replies]
+    C --> D[Rules and<br/>mood scoring]
+    C --> E[IBM Granite<br/>reads and translates]
+    D --> F[Ranked<br/>nurse queue]
+    E --> F
+    F --> G[Nurse call<br/>and audit log]
 ```
 
 1. **Schedule:** Cura imports the health unit's registry and builds each mother's check-in plan from her discharge and birth dates. Early check-ins focus on danger signs, and mood is screened with the PHQ-4 through month 12.
