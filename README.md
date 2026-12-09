@@ -1,452 +1,294 @@
-# Cura: text check-ins that help public-health nurses find the new mothers who need a call today, in their own language, all year
+# Cura
+
+**Text check-ins that help public-health nurses find the new mothers who need a call today, in their own language, for the baby's whole first year.**
 
 *Prototype · fictional data · not for clinical use · built for the IBM AI Builder Challenge*
 
----
-
 ## In brief
 
-Cura is an SMS check-in and triage system for Ontario public-health nurses running the Healthy Babies Healthy Children (HBHC) program. After the 48-hour postpartum call, it texts every enrolled mother short check-ins in English, French, Spanish or Mandarin until her baby turns one, then ranks every reply into one queue so the nurse knows whom to call first and why.
+Cura is an SMS check-in and triage system for Ontario public-health nurses in the Healthy Babies Healthy Children (HBHC) program. After the routine 48-hour postpartum call, it texts each mother short check-ins in English, French, Spanish or Mandarin until her baby turns one. Every reply lands in one ranked queue, so the nurse knows whom to call first and why.
 
-**Headline result:** on a sealed holdout of 300 replies drafted independently, Cura reached red with 170 of 180 red replies — **94.4% across four languages** — compared with 49 of 180 (27%) using rules alone ([evidence](docs/evidence/catch_rate_2026-12-07_granite4.1-8b_sealed_replies_holdout2.txt), SHA-256 committed first: [holdout2_sha256.txt](docs/evidence/holdout2_sha256.txt)).
+- **Result.** On a sealed holdout of 300 replies in four languages, **170 of 180 urgent replies reached the urgent tier (94.4%)**, against 49 of 180 with rules alone ([evidence](docs/evidence/catch_rate_2026-12-07_granite4.1-8b_sealed_replies_holdout2.txt)).
+- **How.** Code catches known danger signs and scores validated mood questions. **IBM Granite** (`granite4.1:8b`, run locally with Ollama) reads the mother's own words, quotes them and translates them for the nurse.
+- **Safety.** The AI reads but never writes. Every text a mother receives is a fixed, pre-written message. Urgency can only go up automatically; only a nurse can lower it, and the reason is logged.
+- **Status.** Working prototype on fictional data. The triage rules have had informal nursing review; formal clinical sign-off comes before any pilot.
 
-**Safety promise:** the AI reads but never writes. Every outbound message is a fixed, pre-approved template. Urgency only goes up automatically; only a nurse can lower it, with a logged reason.
+## How IBM Bob was used
 
-**Status:** working prototype on fictional data. Triage rules have received informal nursing review; full clinical sign-off is the next required step before any pilot.
+Development began on December 4, 2026, during the IBM Bob outage, with another AI coding assistant building the triage engine, test sets and first dashboard. IBM Bob took over on December 8 for the audit, cleanup, dashboard rebuild and this README. The triage logic, phrase lists and holdout results predate Bob's work.
 
----
+- **Plan and Ask modes.** Set up project ground rules in `.bob/rules/` and the `Bob Logs/` evidence folder. Audited the repository read-only and wrote [AUDIT.md](Bob%20Logs/AUDIT.md): 29 findings (3 bugs, 8 inconsistencies, 7 cleanup items, 5 style issues, 6 repo-hygiene items).
+- **Agent mode:**
+  - Applied the audit fixes: updated `docs/pipeline.md`, added `.env.example`, cleaned `.gitignore`, compacted the Granite answer cache and archived 36 superseded evidence files.
+  - Rebuilt the nurse dashboard: sidebar, header, sign-in, home page with live counts, queue grouped by urgency and the completed-items page.
+  - Cut the item page load from about 35 s to about 13 ms by moving the Granite summary to a background thread with a cache.
+  - Added the notification bell with a short summary of each new reply.
+  - Built the Mothers list, the enrolment form and the Check-ins page.
+  - Rewrote this README.
+- **Rules and logging.** A ground-rules file governed every session: no clinical changes, behaviour-preserving refactors only, plain commit messages. Bob wrote a session log after every task.
+- **Verification.** After every code change, Bob ran the full test suite (2488 tests) and a row-for-row cached rescore to confirm that no triage result changed.
+
+Evidence: [session log](Bob%20Logs/SESSION_LOG.md) · [audit](Bob%20Logs/AUDIT.md) · [session notes](Bob%20Logs/sessions/) · [exported tasks](Bob%20Logs/exports/)
 
 ## Demo
 
-**Demo video:** link coming soon
+**Demo video:** link coming soon.
 
-**Dashboard screenshots:**
-
-![Queue page — red and yellow items ranked by urgency](docs/media/dashboard_queue.png)
-
-*Queue page: red and yellow items ranked by urgency, with inline evidence and plain-language reasons.*
-
-![Demo tools — play stories, advance the clock](docs/media/dashboard_demo_controls.png)
-
-*Demo tools page: play the four fictional stories and step through the check-in timeline.*
-
-**Four demo stories (fictional data):**
+Four fictional mothers show the main paths. Run `python -m cura.demo run`, or play them from **Demo tools** in the dashboard.
 
 | Mother | Language, check-in | What happens |
 |---|---|---|
-| Lucía | Spanish, Day 3 | Heavier bleeding and dizziness → no rule matches → Granite reads her words → emergency message sent ("go to emergency now or call 911") → red in queue |
-| Camille | French, Month 3 | Mood screen fine, but passive suicidal thought in free text → Granite flags it → 9-8-8 crisis message in French → crisis item in queue |
-| Mei | Mandarin, Week 2 | Mood screen red (GAD-2 = 4, PHQ-2 = 6), mixed Traditional Chinese and English free text → "your nurse will call you" → Granite translation in queue |
-| Sarah | English, Week 4 | No danger signs, every mood answer "not at all", positive free text → green FYI item at the bottom of the queue |
+| Lucía | Spanish, day 3 | Writes that her bleeding is much heavier and she feels dizzy. No rule matches; Granite reads her words, and she gets the emergency message (go to emergency now or call 911). Red in the queue. |
+| Camille | French, month 3 | Mood screen is fine, but she writes that it would be simpler for everyone if she weren't here. Granite recognises passive suicidal thoughts, and she gets the 9-8-8 crisis message in French. |
+| Mei | Mandarin, week 2 | Mood screen is positive (GAD-2 = 4, PHQ-2 = 6). She writes in mixed Traditional Chinese and English. She is told her nurse will call, and the queue shows Granite's translation. |
+| Sarah | English, week 4 | No danger signs, every mood answer "not at all". She is told a nurse will read her message today, and a green item sits at the bottom of the queue. |
 
-Lucía and Camille can only be caught by the AI: tests confirm that no rule phrase matches their replies. Run `python -m cura.demo run` to see all four.
-
----
+Only the AI can catch Lucía and Camille: tests make sure no rule phrase matches their replies.
 
 ## Why this matters
 
-**Situation.** Ontario health units aim to reach every new mother within [48 hours of discharge](https://pmc.ncbi.nlm.nih.gov/articles/PMC6964612). After that, support concentrates on families already screened as at risk.
+**Situation.** Ontario health units aim to reach every new mother within [48 hours of discharge](https://pmc.ncbi.nlm.nih.gov/articles/PMC6964612). After that, support goes mainly to families already screened as at risk.
 
-**Complication.** The gaps are wide:
+**Complication.**
+- In Ontario, [29% of severe maternal complications happened after birth](https://www.cmaj.ca/lookup/doi/10.1503/cmaj.251425/tab-related-content).
+- [1 in 5 people in Canada](https://cmaj.ca/content/196/26/E908.full.pdf) have no regular primary care provider.
+- [23% of recent mothers](https://www.cbc.ca/lite/story/1.5188143) reported symptoms consistent with postpartum depression or anxiety (Statistics Canada).
+- Ontario perinatal suicides [cluster late in the first postpartum year (median 29 weeks), and only 39% had mental-health contact in the 30 days before](https://www.cmaj.ca/content/189/34/E1085).
+- Immigrant women have [2 to 3 times the risk](https://macsphere.mcmaster.ca/handle/11375/18583?mode=full) of postpartum depression; refugee women [almost 5 times](https://bmcpregnancychildbirth.biomedcentral.com/track/pdf/10.1186/s12884-017-1433-2).
+- [44.9% of Toronto residents](https://www.toronto.ca/wp-content/uploads/2022/08/868f-2021-Census-Backgrounder-Language-FINAL.pdf) speak a non-official language at home. Mandarin and Spanish are the city's first and fourth.
 
-- [29% of severe maternal complications in Ontario happen after birth](https://www.cmaj.ca/lookup/doi/10.1503/cmaj.251425/tab-related-content), when hospital contact has ended.
-- [1 in 5 people in Canada have no regular primary care provider](https://cmaj.ca/content/196/26/E908.full.pdf).
-- [23% of recent mothers reported symptoms consistent with postpartum depression or anxiety](https://www.cbc.ca/lite/story/1.5188143) (Statistics Canada).
-- In Ontario, [perinatal suicides cluster late in the first postpartum year (median 29 weeks), and only 39% had mental-health contact in the 30 days before](https://www.cmaj.ca/content/189/34/E1085).
-- Immigrant women face [2–3× the risk of postpartum depression](https://macsphere.mcmaster.ca/handle/11375/18583?mode=full); refugee women [almost 5×](https://bmcpregnancychildbirth.biomedcentral.com/track/pdf/10.1186/s12884-017-1433-2).
-- [44.9% of Toronto residents speak a non-official language at home](https://www.toronto.ca/wp-content/uploads/2022/08/868f-2021-Census-Backgrounder-Language-FINAL.pdf) (2021 census). Mandarin and Spanish are the city's #1 and #4 non-official home languages.
+**Question.** How can a nurse team keep watch over every mother for a whole year, in her language, without more nurse hours?
 
-**Question.** How can a nurse team stay in contact with every mother for a whole year, in her language, without more nurse hours?
-
-**Answer.** Cura schedules regular text check-ins, scores the validated mood questions automatically, reads her own words with IBM Granite, and surfaces only the mothers who need a call — ranked by urgency, with the evidence already on screen.
-
----
+**Answer.** Cura sends scheduled text check-ins, scores the mood questions in code, reads free text with IBM Granite and puts only the mothers who need a call at the top of one queue, with the evidence already on screen.
 
 ## Why this approach
 
-**Texting reaches mothers that clinic visits miss.** A US trial at Penn Medicine found [92% of mothers engaged by text, versus 44% by traditional follow-up, and the racial equity gap closed](https://www.pennmedicine.org/news/turning-text-messages-into-a-lifeline).
+- **Texting reaches mothers whom clinic visits miss.** In a US trial at Penn Medicine, [92% of mothers responded by text, against 44% who came to an in-person visit, and the racial gap closed](https://www.pennmedicine.org/news/turning-text-messages-into-a-lifeline).
+- **Validated questions.** The danger signs follow AWHONN POST-BIRTH and WHO guidance. The mood questions are the PHQ-4 (GAD-2 and PHQ-2) and PHQ-9 item 9, scored by code, never by the AI.
+- **A deliberate limit.** Cura does not analyse blood pressure, because Health Canada [classes range-based BP alerting as a Class II medical device](https://www.canada.ca/en/health-canada/services/drugs-health-products/medical-devices/application-information/guidance-documents/software-medical-device-guidance/examples.html).
+- **An honest caveat.** Kenya's [PROMPTS evaluation](https://www.hks.harvard.edu/centers/cid/publications/impact-evaluation-digital-health-platform-empowering-kenyan-women-across) found no effect on care-seeking for danger signs. Cura claims faster follow-up and wider screening, not lives saved.
 
-**Validated instruments.** The danger-sign list follows AWHONN POST-BIRTH and WHO guidance. The mood questions are the PHQ-4 (GAD-2 + PHQ-2) and PHQ-9 item 9, scored by code, never by the AI.
-
-**Deliberate limit.** There is no automated blood-pressure analysis. Health Canada [classes range-based BP alerting as a Class II medical device](https://www.canada.ca/en/health-canada/services/drugs-health-products/medical-devices/application-information/guidance-documents/software-medical-device-guidance/examples.html). Cura records any BP reading in full and flags it red for a nurse; it never interprets the value.
-
-**An honest caveat.** Kenya's [PROMPTS trial](https://www.hks.harvard.edu/centers/cid/publications/impact-evaluation-digital-health-platform-empowering-kenyan-women-across) found no effect on care-seeking for danger signs. Cura therefore claims faster follow-up and screening coverage, not lives saved.
-
-**How Cura compares:**
-
-| System | Approach | AI role | Messages |
-|---|---|---|---|
-| [PROMPTS (Kenya)](https://www.hks.harvard.edu/centers/cid/publications/impact-evaluation-digital-health-platform-empowering-kenyan-women-across) | Mothers ask questions; AI flags urgent texts for a helpdesk | Flags for human review | Free text |
-| Penn Heart Safe Motherhood (US) | Blood pressure only, hospital-run | None | Structured |
-| MomConnect | Information plus a helpdesk | None | Broadcast |
-| **Cura** | Scheduled check-ins, validated mood questions, run by public-health nurses, year one, newcomer languages | Reads, never writes; urgency only goes up | Fixed templates only |
-
----
+| Program | What it does | Role of AI |
+|---|---|---|
+| PROMPTS (Kenya) | Mothers ask questions; a helpdesk answers | Flags urgent texts for the helpdesk |
+| Penn Heart Safe Motherhood (US) | Blood-pressure texting, hospital-run | None |
+| MomConnect (South Africa) | Information messages plus a helpdesk | None |
+| **Cura** | Scheduled check-ins and validated mood questions through year one, run by public-health nurses, in newcomer languages | Reads her words and raises urgency; never writes to her |
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[Registry CSV] --> B[Validated import]
-    B --> C[Check-in plan\ndischarge + birth dates]
-    C --> D[Scheduler tick\nquiet hours · reminders]
-    D --> E[SMS gateway\napproved templates only]
-    E --> F[Mother replies]
-    F --> G{Triage}
-    G --> H[Rules\ndanger signs · mood score]
-    G --> I[IBM Granite\nreads free text · quotes · translates\nself-harm check]
-    H --> J[Fixed safety reply\nat once if urgent]
-    I --> J
-    H --> K[Ranked nurse queue]
-    I --> K
-    K --> L[Pre-call summary\n~13 ms page load\nGranite narrative in background]
-    L --> M[Nurse call · outcome]
-    M --> N[Append-only audit log]
+    A[Registry import] --> B[Check-in plan<br/>from discharge and birth dates]
+    B --> C[Scheduler<br/>quiet hours, reminders]
+    C --> D[SMS<br/>fixed messages only]
+    D --> E[Mother replies]
+    E --> F[Rules and mood scoring]
+    E --> G[IBM Granite<br/>reads, quotes, translates,<br/>self-harm check]
+    F --> H[Strictest fixed reply wins]
+    G --> H
+    H --> I[Ranked nurse queue]
+    I --> J[Pre-call summary]
+    J --> K[Nurse call and outcome]
+    K --> L[Append-only audit log]
 ```
 
-**Component table:**
-
-| Component | What it does | File |
+| Part | What it does | Code |
 |---|---|---|
-| Registry import | Validates the row, creates the mother, builds her check-in plan | `cura/registry.py` |
-| Scheduler | Sends due check-ins outside quiet hours, one reminder after a day, flags silence | `cura/schedule.py` |
-| SMS gateway | Simulated text in/out; swap for a Canadian SMS provider in a pilot | `cura/gateway.py` |
-| Triage pipeline | Rules → mood scoring → Granite → self-harm check → strictest message wins | `cura/triage/` |
-| Nurse queue | One open item per mother; tier can only go up except by a nurse with a reason | `cura/queue.py` |
-| Pre-call summary | Facts from the database; Granite writes the narrative in a background thread | `cura/summary.py` |
-| Audit log | Append-only; holds references, never message content | `cura/audit.py` |
-| Nurse dashboard | Full web UI; see below | `cura/web/` |
+| Registry import | Validates each row, enrols the mother and builds her check-in plan | `cura/registry.py` |
+| Scheduler | Sends due check-ins outside quiet hours, sends one reminder, flags silence | `cura/schedule.py` |
+| SMS gateway | Simulated texting; a pilot swaps in a Canadian SMS provider | `cura/gateway.py` |
+| Triage | Rules, mood scoring, Granite and a self-harm check; the strictest message wins | `cura/triage/` |
+| Nurse queue | One open item per mother; urgency only goes up unless a nurse lowers it with a reason | `cura/queue.py` |
+| Pre-call summary | Facts from the database, with a Granite narrative written in the background | `cura/summary.py` |
+| Audit log | Append-only; stores references, never message text | `cura/audit.py` |
+| Nurse dashboard | The web app nurses use | `cura/web/` |
 
-**Check-in schedule (from discharge date and birth date):**
+**Check-in schedule.**
 
-| When | Check-in type | Questions asked |
-|---|---|---|
-| Enrolment | Welcome | Fixed welcome text; confirms STOP, 911 |
-| Days 3 and 7 | Danger signs + self-harm | 6 danger-sign options + PHQ-9 item 9 (round 7) |
-| Weeks 2, 4 and 6 | Danger signs + mood | Danger signs, then PHQ-4 + PHQ-9 item 9, then open question |
-| Months 2–12 | Mood | PHQ-4 + PHQ-9 item 9, then open question |
+| When | What she is asked |
+|---|---|
+| Enrolment | Welcome text, how to stop, when to call 911 |
+| Days 3 and 7 | Danger signs and the self-harm question |
+| Weeks 2, 4 and 6 | Danger signs, the PHQ-4, the self-harm question, then an open question |
+| Months 2 to 12 | The PHQ-4, the self-harm question, then an open question |
 
-**Message levels (strictest wins):**
+**Message levels (the strictest one wins).**
 
 | Signal | Tier | Fixed message |
 |---|---|---|
-| Baby cardiac arrest signs, Granite confident and quoting | Red | "Call 911 now" (baby) |
-| Crisis plan/intent, psychosis, harm to baby | Red | "Get help now: 911" (`crisis_now`) |
-| Crisis phrase or self-harm question positive | Red | 9-8-8 crisis (rewritten round 7) |
-| Danger sign, her temperature ≥ 38 °C | Red | "Go to emergency now or call 911" |
-| Baby fever/unwell; Granite's `baby_unwell` | Red | "Take your baby to emergency" / "Call the doctor now" |
-| Granite red with danger-sign need, quoted | Red | Emergency message |
-| Granite red otherwise | Red | "Your nurse will call you" |
-| Safety at home (phrase or Granite) | Red | Neutral wording; "If you are in danger, call 911" |
-| PHQ-2 or GAD-2 ≥ 3 | Red | "Your nurse will call you" (after check-in) |
-| Low-grade fever, mastitis, negated danger sign | Yellow | "Your nurse will read your message" |
-| All fine | Green | "A nurse will read your message today" (FYI item in queue) |
+| Baby emergency signs | Red | Call 911 for the baby |
+| Crisis with a plan or intent, psychosis, harm to the baby | Red | Get help now: call 911 |
+| Crisis phrase, or a positive self-harm answer | Red | 9-8-8 crisis message |
+| Danger sign, or her temperature 38 °C or higher | Red | Go to emergency now or call 911 |
+| Baby fever or unwell | Red | Take your baby to emergency, or call the doctor now |
+| Not safe at home | Red | Neutral wording; if you are in danger, call 911 |
+| PHQ-2 or GAD-2 score of 3 or more, or Granite red | Red | Your nurse will call you |
+| Low-grade fever, possible mastitis, a danger sign she says she does not have | Yellow | Your nurse will read your message |
+| All fine | Green | A nurse will read your message today |
 
-Spanish and Mandarin messages name 811 first ("say Spanish" / "say Mandarin"), then 9-8-8 ("English or French; you may get an interpreter"), then 911.
-
----
+Spanish and Mandarin messages name 811 first, then 9-8-8 (which answers in English or French, with an interpreter by phone), then 911.
 
 ## The nurse dashboard
 
-The dashboard runs at `python -m cura.web` → http://127.0.0.1:8000. The item page opens in about **13 ms** (source: [dashboard-fixes session log](Bob%20Logs/sessions/2026-12-11_1700_dashboard-v2-fixes.md)); IBM Granite writes a fuller pre-call summary in the background (5–20 s, depending on the laptop) and it appears on screen without a reload. The notification bell shows the last 48 hours of replies, with urgency tags and plain-language summaries.
+Start it with `python -m cura.web`, then open http://127.0.0.1:8000. The item page opens in about 13 ms; Granite's fuller pre-call summary appears a few seconds later without a reload.
 
-| Page | What it does |
+| Page | What it shows |
 |---|---|
-| Sign in | Prototype sign-in; a pilot would use the health unit's SSO |
-| Home | Calls-to-make counts, oldest red item, not-responding mothers, completed today |
-| Queue | Red/yellow/green items ranked by urgency; tier, plain-language reason, inline flags |
-| Item page | 4-step guided call: pre-call summary → what she wrote (evidence highlighted) → what Cura sent → mark as done with outcome and sign-off |
-| Mothers | Full caseload list with filters; link to each mother's record |
-| Enrol a mother | Single-mother enrolment form from the queue dashboard |
-| Check-ins | Today's or this week's check-ins by status (sent, waiting, answered, no reply) |
+| Home | Calls to make, the oldest red item, mothers not responding, work done today |
+| Queue | Red, yellow and green items ranked by urgency, with the reason and her words |
+| Item | Pre-call summary, what she wrote, what Cura sent, and the call outcome |
+| Mothers | Every enrolled mother, with her nurse, next check-in and any open item |
+| Enrol a mother | A form for a single new mother |
+| Check-ins | Today's or this week's check-ins by status: no reply, waiting, sent, answered, due later |
 | Unknown numbers | Texts from numbers not in the registry |
-| Completed | Closed items with filters by outcome, nurse, date |
-| Demo tools | Play the four fictional stories; advance the demo clock |
+| Completed | Closed items by outcome, nurse and date |
+| Demo tools | Play the four stories and move the demo clock forward |
 
----
+## Where AI is used, and where it is not
 
-## Where AI is used — and where it deliberately isn't
-
-| AI is used | AI is not used |
+| IBM Granite does | Code does |
 |---|---|
-| Reading her free text in any of the four languages | Parsing numbered answers (code only) |
-| Picking which of 12 clinical needs apply | Setting any threshold or score |
-| Quoting her exact words as evidence | Writing any message to a mother |
-| Translating for the nurse | Lowering urgency |
-| Running the separate self-harm check | Closing or overriding queue items |
-| Writing the pre-call narrative (background thread) | Decisions about discreet mode |
+| Reads free text in all four languages, including romanized and mixed text | Reads numbered answers |
+| Picks which needs apply (bleeding, self-harm, baby unwell and others) | Sets every threshold and scores the mood questions |
+| Quotes her exact words as evidence | Writes every message she receives |
+| Translates her reply for the nurse | Decides the final tier; never lowers it |
+| Runs a separate self-harm check | Checks that quoted evidence really appears in her reply |
+| Drafts the pre-call narrative | Falls back to at least yellow when Granite is unsure, invalid or unreachable |
 
-**IBM Granite** (`granite4.1:8b`, local via Ollama) does all the AI work. It runs locally: no message data leaves the machine in the demo, and a pilot would use the same open-source model on the health unit's own servers or in Canadian cloud.
-
-**Code makes every final decision** and writes every message. Rules are the fast offline floor: danger-sign phrases and mood scores answer immediately, before Granite runs. Invalid Granite output, low confidence or an unreachable model all default to at least yellow.
-
----
+Granite runs locally, so no message leaves the machine. A pilot can run the same open model on the health unit's own servers or in a Canadian cloud region.
 
 ## Results
 
-### Headline: second sealed holdout (round 6, 300 replies)
+All replies are synthetic. See the limitations below.
 
-300 replies, 75 per language: 180 labelled red, 60 yellow, 60 green. Drafted in a separate session that never saw Cura's rules, prompts, code or dev set. SHA-256 committed before the file entered the repository ([holdout2_sha256.txt](docs/evidence/holdout2_sha256.txt)). Scored once, totals only, on the code frozen at the `round6-holdout` tag, Dec 7, 2026 ([evidence](docs/evidence/catch_rate_2026-12-07_granite4.1-8b_sealed_replies_holdout2.txt)).
+**Headline: second sealed holdout.** 300 replies, 75 per language (180 red, 60 yellow, 60 green), drafted with AI in a separate session that never saw Cura's rules, prompts, code or dev set. Its SHA-256 was committed before the file entered the repository ([holdout2_sha256.txt](docs/evidence/holdout2_sha256.txt)). The code was frozen at the `round6-holdout` tag, and the set was scored once, totals only, on December 7, 2026 ([evidence](docs/evidence/catch_rate_2026-12-07_granite4.1-8b_sealed_replies_holdout2.txt)).
 
-<details>
-<summary>Full holdout v2 results table</summary>
+| | Red reaching red | Right message, all rows | Under-triaged | Over-triaged |
+|---|---|---|---|---|
+| Rules alone | 49 / 180 | 107 / 300 | 189 | 2 |
+| Rules + Granite | **170 / 180 (94.4%)** | **230 / 300** | 25 | 23 |
 
-| | Red reaching red | Right message, red rows | Right message, all rows | Under-triaged | Over-triaged |
-|---|---|---|---|---|---|
-| Rules alone | 49 / 180 | 47 / 180 | 107 / 300 | 189 | 2 |
-| Rules + Granite | **170 / 180 (94.4%)** | 148 / 180 | **230 / 300** | 25 | 23 |
+The 95% confidence interval for 170 of 180 is about 90% to 97%.
 
-**By language:**
-
-| Language | Red reaching red | Right message, all rows | Rules alone: red reaching red |
+| Language | Red reaching red | Right message, all rows | Rules alone |
 |---|---|---|---|
 | English | 41 / 45 | 55 / 75 | 12 / 45 |
 | French | 41 / 45 | 56 / 75 | 13 / 45 |
 | Spanish | 44 / 45 | 61 / 75 | 13 / 45 |
 | Mandarin | 44 / 45 | 58 / 75 | 11 / 45 |
-| All four | **170 / 180** | **230 / 300** | **49 / 180** |
 
-**The AI's added value:** rules alone caught 49 of 180 red replies (27%); rules + Granite caught 170 of 180 (94%). Granite adds 121 catches.
-
-</details>
-
-### First sealed holdout (round 5, 100 replies)
-
-55 / 60 red reaching red ([evidence](docs/evidence/catch_rate_2026-12-06_granite4.1-8b_sealed_replies_holdout.txt)). SHA-256: [holdout_sha256.txt](docs/evidence/holdout_sha256.txt).
-
-### Round 7 dev set (tuned on — not holdout evidence)
-
-Round 7 updated message wording and triage rules (see pipeline details below). Scored on the same 417 dev rows, Dec 8, 2026. **No new holdout claim:** the headline above is still the second sealed holdout on round-6 code.
+**First sealed holdout** (100 replies, round 5 code): 55 of 60 red reached red, against 23 with rules alone ([evidence](docs/evidence/catch_rate_2026-12-06_granite4.1-8b_sealed_replies_holdout.txt), [SHA-256](docs/evidence/holdout_sha256.txt)).
 
 <details>
-<summary>Round 7 dev-set results</summary>
+<summary><b>Dev set, round 7</b> (tuned on, so not evidence of accuracy)</summary>
 
-Source: [`catch_rate_2026-12-08_granite4.1-8b_round7_review_rescore.txt`](docs/evidence/catch_rate_2026-12-08_granite4.1-8b_round7_review_rescore.txt) (review phrases re-scored on the same Granite answers — canonical).
+Source: [round 7 rescore](docs/evidence/catch_rate_2026-12-08_granite4.1-8b_round7_review_rescore.txt).
 
-| Language | Red reaching red | Right message, all rows (strict) | Rules alone: red reaching red |
+| Language | Red reaching red | Right message, all rows (strict) | Rules alone |
 |---|---|---|---|
 | English | 77 / 77 | 103 / 127 (95) | 39 / 77 |
 | French | 55 / 56 | 74 / 92 (68) | 29 / 56 |
 | Spanish | 54 / 56 | 75 / 95 (70) | 23 / 56 |
 | Mandarin | 63 / 65 | 87 / 103 (79) | 37 / 65 |
-| All four | **249 / 254** | **339 / 417 (312 strict)** | **128 / 254** |
+| All four | **249 / 254** | **339 / 417 (312)** | **128 / 254** |
 
-The new round-7 messages have no labels yet. The "right message" figure uses a provisional mapping; the strict figure (in brackets) counts none of the new messages as correct. Rules-alone on the dev set went from 91/254 (round 5) to 115/254 (round 6) to 128/254 (round 7) as phrase lists were extended to all four languages.
+Round 7 added new messages that have no labels yet. "Right message" uses a provisional mapping; the strict figure counts none of the new messages as correct. Round 7 makes no new holdout claim.
 
 </details>
 
-### Speed
+**Speed.** Rule-caught safety replies go out at once, before Granite runs. On our laptop, Granite took a median of 4.3 s per reply when warm ([round 4](docs/evidence/check_2026-12-06_granite4.1-8b_round4_warm_x10.txt)) and 14.7 s on battery with the longer round 5 prompt ([evidence](docs/evidence/check_2026-12-06_granite4.1-8b_round5_warm_x10_battery.txt)). A cold start took 22.7 s and 23.9 s ([evidence](docs/evidence/check_2026-12-08_granite4.1-8b_cold_x2.txt)). Cura keeps Granite loaded for 30 minutes between replies.
 
-| Measurement | Time | Source |
-|---|---|---|
-| Granite warm median (round 4) | 4.3 s (range 4.3–8.0 s) | [`check_2026-12-06_granite4.1-8b_round4_warm_x10.txt`](docs/evidence/check_2026-12-06_granite4.1-8b_round4_warm_x10.txt) |
-| Granite warm median, on battery (round 5) | 14.7 s (range 13.6–16.2 s) | [`check_2026-12-06_granite4.1-8b_round5_warm_x10_battery.txt`](docs/evidence/check_2026-12-06_granite4.1-8b_round5_warm_x10_battery.txt) |
-| Granite cold start, plugged in (round 7) | 22.7 s and 23.9 s | [`check_2026-12-08_granite4.1-8b_cold_x2.txt`](docs/evidence/check_2026-12-08_granite4.1-8b_cold_x2.txt) |
-| Dashboard item page (Flask test client, Granite offline) | ~13 ms | [dashboard-fixes session log](Bob%20Logs/sessions/2026-12-11_1700_dashboard-v2-fixes.md) |
-
-Rule-caught safety replies go out immediately, before Granite runs. Granite stays loaded for 30 minutes between replies to avoid cold starts.
-
-### Limitations
-
-- All test replies were AI-drafted. Most have not been checked by native speakers.
+**Limitations.**
+- Every test reply was drafted with AI, and most have not been checked by native speakers.
 - The holdouts were drafted by the same AI assistant that helped build Cura, so they may share its blind spots.
-- Round 7 makes no new holdout claim; every new wording and tier is marked `CLINICAL: pending sign-off (round 7 audit)` in the code.
-- Round 7 wording and urgency levels await clinical sign-off from a named clinician.
-
----
+- The round 7 wording and urgency levels are marked `CLINICAL: pending sign-off` in the code and wait for a named clinician.
 
 ## Safety design
 
-- **Fixed messages only.** The AI never writes to mothers. Every outbound text is an approved template; the strictest applicable one wins.
-- **Urgency only goes up.** A nurse override needs a logged reason.
-- **Rules answer first.** Danger-sign and crisis phrases send their message immediately, before Granite runs, using neutral wording (no "nurse" or "baby") in case Granite then finds a safety concern.
-- **Unclear means a nurse reads it.** Invalid Granite output, low confidence, or an unreachable model all default to at least yellow.
-- **Evidence is checked.** Model evidence must quote words actually in her reply.
-- **STOP works.** In all four languages, with or without a courtesy word, an open red item stays open.
-- **Discreet mode.** Mothers whose phone may not be safe receive every safety message in neutral wording. A phrase that names abuse at home switches her to neutral mode; only a nurse switches her back, with a reason.
-- **811 first** in Spanish and Mandarin, then 9-8-8 ("English or French; you may get an interpreter"), then 911.
-- **Business hours are stated.** Every "a nurse will call" or "will read" message names when: today while nurses are on duty (Mon–Fri, 8:30 a.m.–4:30 p.m., settable in `.env`), or the next working day and time.
-- **Truthful crisis wording.** 9-8-8 texting is offered only in English and French. The round-7 rewrite says "help works", "if you might act on these thoughts, call 911 now", and when a nurse will call.
-- **Clinical sign-off pending.** All round-7 tier levels and wording are marked `CLINICAL` in the code and await a named clinician's review.
-
----
+- **Fixed messages only.** The AI never writes to a mother. The strictest message that applies is the one she gets.
+- **Urgency only goes up.** A nurse can lower it, but must give a reason, which is logged.
+- **Rules answer first.** Danger-sign and crisis phrases get their reply immediately, in neutral wording, before Granite runs.
+- **Unclear means a nurse reads it.** Invalid output, low confidence or an unreachable model all mean at least yellow.
+- **Quotes are checked.** Granite's evidence must appear in her actual reply.
+- **STOP works in all four languages,** and an open red item stays open for the nurse.
+- **Discreet mode.** For a mother whose phone may not be safe, every message uses neutral wording. Only a nurse can switch it off, with a reason.
+- **Honest timing.** Every "a nurse will call" message says when: today during nurse hours, or the next working day.
+- **Clinical sign-off is pending.** Every clinical threshold and wording is marked `CLINICAL` in the code.
 
 ## Data privacy
 
 - **Fictional data only** in this prototype.
-- **Granite runs locally.** No message leaves the machine in the demo. A pilot would use the same open-source model on the health unit's own servers or in a Canadian cloud region.
-- **Minimum data.** First name, phone, language, discharge and birth dates, consent and safe-to-text status. No health card, address or diagnosis.
-- **Content stays in the database.** Message bodies live only in the SQLite database. The audit log and error messages hold references, never content or phone numbers.
-- **Append-only audit log.** Database triggers refuse updates and deletes.
-- **Pilot model under PHIPA.** The health unit is the data custodian; Cura acts as its agent. A privacy impact assessment comes first, with Canadian hosting.
-- **Nothing is used for model training.**
-
----
+- **Granite runs locally.** No message leaves the machine.
+- **Minimum data.** First name, phone, language, discharge and birth dates, consent and safe-to-text status. No health card number, address or diagnosis.
+- **Append-only audit log.** Database triggers refuse updates and deletes, and the log holds references, never message text or phone numbers.
+- **Pilot model under PHIPA.** The health unit is the custodian and Cura acts as its agent. A privacy impact assessment and Canadian hosting come first.
+- **No model training** on any message.
 
 ## Run it
 
-Needs Python 3.10+ (macOS built-in Python 3.9 will not work).
+Python 3.10 or later.
 
-**5-minute quick start (no GPU needed):**
+**Quick start, no GPU (about 5 minutes):**
 
 ```bash
 pip install -r requirements.txt
-
-CURA_AI_MODE=offline python -m pytest -q        # 2488 tests, all offline
-
-python -m cura.demo run                         # import fictional mothers, play four stories, show queue
-python -m cura.web                              # nurse dashboard at http://127.0.0.1:8000
+CURA_AI_MODE=offline python -m pytest -q   # 2488 tests
+CURA_AI_MODE=offline python -m cura.demo run   # four stories, rules and an offline stand-in
+python -m cura.web                          # dashboard at http://127.0.0.1:8000
 ```
 
-**With IBM Granite locally:**
+**With IBM Granite:**
 
 ```bash
-# 1. Install Ollama from ollama.com/download and open it.
-# 2. Pull the model (about 5.3 GB):
-ollama pull granite4.1:8b
-
-# 3. Copy the example config:
-cp .env.example .env
-# Edit .env: set CURA_AI_MODE=ollama and OLLAMA_MODEL=granite4.1:8b
-
-# 4. Confirm Granite is reachable and its output passes the schema:
-python -m cura.demo check
-
-# 5. Run the full demo:
+# Install Ollama from ollama.com/download, then:
+ollama pull granite4.1:8b                   # about 5.3 GB
+cp .env.example .env                        # set CURA_AI_MODE=ollama and OLLAMA_MODEL=granite4.1:8b
+python -m cura.demo check                   # confirms Granite answers in the expected format
 python -m cura.demo run
 ```
 
-Lower-memory laptops: `ollama pull ibm/granite4:3b` (about 2 GB) may work, but it is untested — run `python -m cura.demo check` and the catch-rate report before relying on it.
-
-**Catch-rate report:**
-
-```bash
-python scripts/catch_rate.py
-```
-
-Scores every labelled reply through the real triage pipeline. In offline mode the model column is labelled "rules + offline stand-in (not AI)". Saves dated output in `docs/evidence/`.
-
-**More demo commands:**
-
-```
-python -m cura.demo queue
-python -m cura.demo inbox <id>
-python -m cura.demo reply <id> "text"
-python -m cura.demo advance 24
-python -m cura.demo summary <id>
-python -m cura.demo audit <id>
-python -m cura.demo unmatched
-python -m cura.demo text-from <phone> "text"
-```
-
----
-
-## How IBM Bob was used
-
-IBM Bob is an AI coding assistant from IBM. This section is the only place in the README that names it.
-
-- **Plan/Ask mode:** set up project rules (`.bob/rules/`) and the `Bob Logs/` evidence layout. Audited the full repository read-only and produced [`Bob Logs/AUDIT.md`](Bob%20Logs/AUDIT.md) with 29 findings: 3 bugs, 8 inconsistencies, 7 cleanup items, 5 style issues and 6 repo-hygiene items.
-- **Agent mode:**
-  - Applied the audit fixes: updated `docs/pipeline.md`, added `.env.example`, cleaned `.gitignore`, compacted the Granite answer cache, archived 36 superseded evidence files.
-  - Built dashboard v2 from scratch: dark sidebar, slim header with sign-in, home page with live metrics cards, queue with tier grouping and inline flags, item page as a 4-step guided call, completed-items page.
-  - Cut the item page from ~35 s to ~13 ms by moving Granite to a background thread with an in-memory cache.
-  - Added the notification bell: a dropdown panel showing the last 48 hours of replies with urgency tags and 70-character plain-language summaries.
-  - Built the Mothers list, single-mother enrolment form and Check-ins page.
-  - Rewrote this README.
-- **Rules and logging:** a ground-rules file in `.bob/rules/` governed every session (web layer only, no clinical changes, plain commit messages). A session log was written after every task.
-
-**Verification:** every code change was followed by the full 2488-test suite and a row-for-row cached rescore to confirm no triage output changed.
-
-**Timeline:** development began during the IBM Bob outage that started December 4, 2026, using another AI coding assistant for the triage engine, test sets and early dashboard. IBM Bob took over on December 8, 2026, for the audit, cleanup, dashboard v2 and this README. The core triage logic, phrase lists and holdout results predate Bob's involvement.
-
-Full session logs: [Bob%20Logs/SESSION_LOG.md](Bob%20Logs/SESSION_LOG.md) · [Bob%20Logs/AUDIT.md](Bob%20Logs/AUDIT.md) · [Bob%20Logs/sessions/](Bob%20Logs/sessions/) · [Bob%20Logs/exports/](Bob%20Logs/exports/)
-
----
+**Catch-rate report:** `python scripts/catch_rate.py` scores every labelled reply through the real triage pipeline and saves a dated result in `docs/evidence/`.
 
 ## Judging criteria at a glance
 
-| Criterion | Where the repo shows it |
+| Criterion | Where to look |
 |---|---|
-| **Technical execution** | 2488 tests (run `pytest -q`); sealed holdout scored once; Granite reads all four languages; row-for-row rescore after every code change; 122 commits with evidence-linked results; full nurse dashboard |
-| **Innovation** | AI reads newcomer-language free text and quotes evidence back to the nurse; urgency-only-up design; self-harm check runs alongside main triage; 13 ms item page with async Granite summary |
-| **Challenge fit & real-world impact** | Built for the HBHC program in Ontario; addresses language barriers, postpartum mental health gaps and limited nurse hours; clinical instruments (PHQ-4, WHO danger signs); discreet mode for unsafe home situations |
-| **Feasibility & implementation** | Offline mode runs without any AI; PostgreSQL-ready schema; `.env.example` with every setting; pilot path to Toronto Public Health or Peel HBHC; open-source Granite via Ollama, deployable in Canadian cloud |
-
----
-
-## Feasibility and roadmap
-
-**Pilot path:** Toronto Public Health or Peel HBHC → 6-month pilot with one nurse team and one cohort → evaluate response rates, nurse time saved and clinical flags missed → expand to more units.
-
-[HBHC and BORN Ontario](https://www.bornontario.ca/initiatives-resources/perinatal-and-paediatric-care/healthy-babies-healthy-children-program/)
-
-**What's needed before a pilot:**
-
-- Clinical sign-off on all triage thresholds and message wording (a named clinician)
-- Native-speaker review of French, Spanish and Mandarin messages
-- A privacy impact assessment under PHIPA
-- A regulatory opinion on medical-device status under Health Canada SaMD guidance
-- An SMS provider (e.g. Twilio or a Canadian carrier gateway)
-- Single sign-on integration for the dashboard (the health unit's SSO)
-
-**Later integration:** HCD-ISCIS (Ontario's public health information system) and BORN Ontario.
-
-**AI hosting:** running on IBM watsonx or on-premises Granite in a Canadian region, so no message data crosses the border.
-
-**Deliberately not built yet:** two-level escalation (nurse → manager), and a nurse-approved answer library for common questions.
-
----
+| Technical execution | 2488 tests; a sealed holdout scored once; IBM Bob audit, cleanup and dashboard with full session logs in `Bob Logs/` |
+| Innovation | Granite reads newcomer-language free text and quotes it for the nurse, while code alone writes messages and urgency only goes up |
+| Challenge fit and impact | Built for Ontario's HBHC nurses; covers the whole first year, including the late months when perinatal suicides cluster, in four languages |
+| Feasibility | Runs offline without AI; open-source Granite runs locally or in a Canadian cloud; schema kept close to PostgreSQL; a clear pilot path through an Ontario health unit |
 
 ## Project layout
 
 ```
 cura/
-  registry.py      import and validate the health unit's registry; enrol_one() for the dashboard
-  schedule.py      check-in plans, quiet hours, reminders, the scheduler tick
-  gateway.py       simulated text gateway (swap for a Canadian SMS provider in a pilot)
-  conversation.py  what happens when a mother texts
-  triage/          rules, mood-screen scoring, the Granite classifier, the escalate-only pipeline
-  queue.py         the nurse queue and nurse actions
-  summary.py       pre-call summary (database facts + Granite narrative)
-  metrics.py       read-only metric functions for the dashboard
-  audit.py         append-only audit trail
-  schema.sql       data model (SQLite now, PostgreSQL-ready)
-  web/
-    routes.py      all Flask routes
-    display.py     Jinja filters and display helpers
-    templates/     base, home, queue, item, mothers, checkins, completed, unmatched, demo, signin
-    static/        cura.css, cura.js
+  registry.py       import and validate the registry; enrol one mother
+  schedule.py       check-in plans, quiet hours, reminders
+  gateway.py        simulated texting
+  conversation.py   what happens when a mother texts
+  triage/           rules, mood scoring, Granite classifier, escalate-only pipeline
+  queue.py          nurse queue and nurse actions
+  summary.py        pre-call summary
+  metrics.py        dashboard counts
+  audit.py          append-only audit log
+  web/              nurse dashboard (Flask)
 data/
-  rules/           danger-sign, crisis and baby-emergency phrase lists (English, French, Spanish, Mandarin)
-  screens/         PHQ wording in all four languages (official translations, never machine-translated)
-  synthetic/       fictional registry CSV
-  testset/         labelled reply CSV files
-  templates/       fixed outbound message templates
+  rules/            danger-sign and crisis phrase lists
+  screens/          official PHQ wording in four languages
+  templates/        fixed outbound messages
+  synthetic/        fictional registry
+  testset/          labelled dev replies
 docs/
-  evidence/        catch-rate results, demo runs, timing checks, SHA-256 hashes, evidence index
-  pipeline.md      full user journeys, all triage rules, open questions
-  media/           dashboard screenshots
-scripts/
-  catch_rate.py    scores every labelled reply through the real triage pipeline
-  build_phq_wording.py  builds PHQ wording JSON from official sources
-tests/             unit and end-to-end tests (2488 total)
-Bob Logs/
-  SESSION_LOG.md   one line per Bob session
-  AUDIT.md         29-finding audit from December 8, 2026
-  sessions/        full session notes
-  exports/         exported session archives
+  pipeline.md       user journeys, triage rules, open questions
+  evidence/         results, timing checks, SHA-256 hashes, index
+scripts/            catch-rate report, PHQ wording builder
+tests/              unit and end-to-end tests
+Bob Logs/           IBM Bob session logs, audit and exports
 ```
 
----
+## License
 
-## Acknowledgements, license and disclaimer
+Copyright (c) 2026 Caleb Lee and Elyshia Binarto. All rights reserved. See [LICENSE](LICENSE).
 
-**Acknowledgements.** The triage rules had informal feedback from a registered nurse, and an independent nursing-practice review. Neither is a formal clinical sign-off; that is the next required step.
-
-**License.** Copyright (c) 2026 Caleb Lee and Elyshia Binarto. All rights reserved. See [LICENSE](LICENSE).
-
-Third-party notes:
-- **PHQ-4 / PHQ-9** wording is used as published by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues (educational grant from Pfizer Inc.). No permission required to reproduce, translate, display or distribute.
-- **EPDS** (Edinburgh Postnatal Depression Scale) is © Royal College of Psychiatrists. It is not stored; the nurse gives it by phone and records only the total and whether question 10 was positive.
-
-**Disclaimer.** This is not a medical device and is not for clinical use. All data in this prototype is fictional.
+The PHQ-4 and PHQ-9 wording is used as published by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues, with an educational grant from Pfizer Inc.; no permission is required to reproduce, translate, display or distribute it. The EPDS is © Royal College of Psychiatrists; Cura does not store it, and the nurse gives it by phone.
