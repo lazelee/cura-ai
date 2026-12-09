@@ -667,8 +667,8 @@ mark { background: #fdf6dd; padding: 0 2px; border-radius: 2px; }
 /* ── Forms ─────────────────────────────────────────────────────────────── */
 .form-group { margin-bottom: 0.75rem; }
 label { display: block; font-weight: 600; font-size: 0.875rem; color: #393939; margin-bottom: 0.25rem; }
-input[type="text"], input[type="number"], input[type="search"],
-input[type="date"], select, textarea {
+input[type="text"], input[type="number"], input[type="search"], input[type="tel"],
+input[type="email"], input[type="date"], select, textarea {
   display: block;
   width: 100%;
   padding: 0.5rem 0.75rem;
@@ -775,3 +775,199 @@ textarea { resize: vertical; min-height: 5rem; }
 
 /* ── Urgency colour legend is never colour alone ──────────────────────── */
 /* Each urgency tag and segment uses icon + word + colour. */
+
+/* ══ List pages (Mothers, Check-ins) ═══════════════════════════════════ */
+
+/* Page intro: one line on what the page is, primary action on the right */
+.page-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.page-intro h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
+.page-intro p  { margin: 0; color: #525252; font-size: 0.9375rem; max-width: 46rem; }
+.page-intro-actions { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+
+/* Segmented switch (Today / This week) */
+.seg-switch {
+  display: inline-flex;
+  border: 1px solid #8d8d8d;
+  border-radius: 2px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.seg-switch a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 1rem;
+  min-height: 40px;
+  font-size: 0.875rem;
+  color: #161616;
+  text-decoration: none;
+}
+.seg-switch a + a { border-left: 1px solid #8d8d8d; }
+.seg-switch a:hover { background: #f4f4f4; }
+.seg-switch a[aria-current="true"] { background: #161616; color: #ffffff; font-weight: 600; }
+
+/* Status summary: one card per status, count on top, label below.
+   Neutral colours: red/yellow/green stay reserved for urgency. */
+.status-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  background: #e0e0e0;
+  border: 1px solid #e0e0e0;
+  border-radius: 2px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+.status-bar-seg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.875rem 1rem 0.75rem;
+  background: #ffffff;
+  color: #525252;
+  font-size: 0.875rem;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+  min-height: 44px;
+}
+.status-bar-seg:hover { background: #f4f4f4; text-decoration: none; }
+.status-bar-count {
+  font-size: 1.75rem;
+  font-weight: 300;
+  line-height: 1.15;
+  color: #161616;
+}
+.status-bar-active { border-bottom-color: #0f62fe; background: #edf5ff; color: #161616; font-weight: 600; }
+.status-bar-active:hover { background: #e5f0ff; }
+.status-bar-active .status-bar-count { font-weight: 400; }
+.status-bar-seg:focus-visible { outline: 2px solid #0f62fe; outline-offset: -2px; }
+
+/* Filter bar: labelled compact fields in one row.
+   Overrides the full-width form-field defaults above. */
+.filter-bar { align-items: flex-end; gap: 0.75rem 1rem; padding: 0.875rem 1rem; margin-bottom: 1.25rem; }
+.filter-bar input[type="search"],
+.filter-bar select {
+  display: block;
+  width: auto;
+  min-height: 0;
+  height: 2.5rem;
+  line-height: 1.25;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  border: none;
+  border-bottom: 1px solid #8d8d8d;
+  background: #f4f4f4;
+}
+.filter-bar select { padding-right: 2rem; }
+.filter-bar input[type="search"] { min-width: 220px; }
+.filter-field { display: flex; flex-direction: column; gap: 0.25rem; }
+.filter-field label {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: #525252;
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+.filter-field-grow { flex: 1 1 220px; }
+.filter-field-grow input[type="search"] { width: 100%; }
+.filter-actions { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.filter-actions .btn-sm { min-height: 2.5rem; }
+
+/* Table toolbar: result count above the table, clear of the controls */
+.table-toolbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  color: #525252;
+}
+.table-toolbar strong { color: #161616; }
+
+/* Denser list tables */
+.data-table.list-table th { font-size: 0.8125rem; padding: 0.625rem 1rem; white-space: nowrap; }
+.data-table.list-table td { padding: 0.75rem 1rem; vertical-align: middle; }
+.list-table .cell-primary a { font-weight: 600; }
+.list-table .cell-sub { display: block; font-size: 0.75rem; color: #6f6f6f; margin-top: 0.125rem; font-weight: 400; }
+.list-table .nowrap { white-space: nowrap; }
+.list-table .none { color: #a8a8a8; }
+.list-table a.tag-link { text-decoration: none; }
+.list-table a.tag-link:hover .tag { text-decoration: underline; }
+
+/* Record status (mother's plan): neutral, dot + word */
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.state::before {
+  content: "";
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #8d8d8d;
+  flex-shrink: 0;
+}
+.state-active::before   { background: #0f62fe; }
+.state-paused::before   { background: transparent; border: 2px solid #8d8d8d; width: 8px; height: 8px; }
+.state-stopped::before  { background: #393939; border-radius: 1px; }
+.state-completed { color: #525252; }
+.state-completed::before { background: #c6c6c6; }
+
+/* Check-in delivery status: sentence-case chips with an icon.
+   Deliberately not red/yellow/green and not uppercase, so they never read as urgency. */
+.ci {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.125rem 0.625rem 0.125rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.ci-icon { font-size: 0.75rem; line-height: 1; }
+.ci-answered { background: #edf5ff; color: #0043ce; border-color: #a6c8ff; }
+.ci-waiting  { background: #f6f2ff; color: #6929c4; border-color: #d4bbff; }
+.ci-sent     { background: #f4f4f4; color: #393939; border-color: #c6c6c6; }
+.ci-noreply  { background: #393939; color: #ffffff; border-color: #393939; }
+.ci-later    { background: transparent; color: #6f6f6f; border: 1px dashed #c6c6c6; }
+
+.demo-note { font-size: 0.75rem; color: #6f6f6f; margin-top: 1.5rem; }
+
+/* ── Header polish ──────────────────────────────────────────────────── */
+.header-search input[type="search"] { width: 260px; min-height: 0; height: 2rem; display: block; }
+.header-bell { color: #161616; width: 2.5rem; height: 2.5rem; justify-content: center; align-items: center; padding: 0; }
+.header-bell svg { display: block; }
+.header-profile { display: flex; align-items: center; gap: 0.625rem; }
+.profile-chip { display: inline-flex; align-items: center; gap: 0.5rem; }
+.profile-avatar {
+  width: 2rem; height: 2rem;
+  border-radius: 50%;
+  background: #393939;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.profile-text { display: flex; flex-direction: column; line-height: 1.2; }
+.profile-name { font-size: 0.8125rem; color: #161616; font-weight: 600; }
+.profile-id   { font-size: 0.6875rem; color: #6f6f6f; }
+.header-profile .btn-link { font-size: 0.8125rem; color: #525252; text-decoration: none; padding: 0.25rem 0.5rem; border-left: 1px solid #e0e0e0; }
+.header-profile .btn-link:hover { color: #0f62fe; text-decoration: underline; }
+
+@media (max-width: 900px) {
+  .page-intro { flex-direction: column; align-items: flex-start; }
+  .filter-actions { margin-left: 0; }
+}
+.status-bar-zero .status-bar-count { color: #a8a8a8; }

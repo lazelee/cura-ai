@@ -3,99 +3,129 @@
 {% block heading %}Check-ins{% endblock %}
 
 {% block content %}
+{% set total = ci_counts.values() | sum %}
 
-<p class="muted" style="margin-bottom:1rem">
-  Check-ins send automatically. Quiet hours and nurse hours are respected.
-</p>
-
-{# ── Status bar ──────────────────────────────────────────────────────────── #}
-<div class="status-bar" role="navigation" aria-label="Filter by check-in status">
-  {% set status_labels = [("sent","Sent"), ("waiting","Waiting for reply"), ("answered","Answered"), ("no_reply","No reply")] %}
-  {% for key, label in status_labels %}
-    {% set active_cls = " status-bar-active" if status_filter == key else "" %}
-    <a href="{{ url_for('web.checkins_page', status='' if status_filter == key else key,
-                        period=period, lang=lang_filter, assigned=assigned_filter) }}"
-       class="status-bar-seg{{ active_cls }}" aria-pressed="{{ 'true' if status_filter == key else 'false' }}">
-      <span class="status-bar-count">{{ ci_counts.get(key, 0) }}</span>
-      {{ label }}
-    </a>
-  {% endfor %}
+{# ── Intro + period switch ───────────────────────────────────────────────── #}
+<div class="page-intro">
+  <p>Check-ins send automatically and respect quiet hours and nurse hours. Use this page to see who has not answered yet.</p>
+  <div class="page-intro-actions">
+    <nav class="seg-switch" aria-label="Period">
+      <a href="{{ url_for('web.checkins_page', period='today', status=status_filter, lang=lang_filter, assigned=assigned_filter) }}"
+         aria-current="{{ 'true' if period == 'today' else 'false' }}">Today</a>
+      <a href="{{ url_for('web.checkins_page', period='week', status=status_filter, lang=lang_filter, assigned=assigned_filter) }}"
+         aria-current="{{ 'true' if period == 'week' else 'false' }}">This week</a>
+    </nav>
+  </div>
 </div>
 
-{# ── Filter bar ──────────────────────────────────────────────────────────── #}
-<form class="filter-bar" method="get" action="{{ url_for('web.checkins_page') }}"
-      aria-label="Filter check-ins">
-  <select name="period" aria-label="Period" onchange="this.form.submit()">
-    <option value="today"{% if period == "today" %} selected{% endif %}>Today</option>
-    <option value="week"{% if period == "week" %} selected{% endif %}>This week</option>
-  </select>
+{# ── Status summary (click to filter) ────────────────────────────────────── #}
+<nav class="status-bar" aria-label="Filter by check-in status">
+  {% set status_labels = [("", "All check-ins"), ("no_reply","No reply"), ("waiting","Waiting for reply"),
+                          ("sent","Sent"), ("answered","Answered"), ("due_later","Due later")] %}
+  {% for key, label in status_labels %}
+    {% set is_active = (status_filter == key) %}
+    {% set n = total if key == "" else ci_counts.get(key, 0) %}
+    <a href="{{ url_for('web.checkins_page', status=key, period=period, lang=lang_filter, assigned=assigned_filter) }}"
+       class="status-bar-seg{{ ' status-bar-active' if is_active else '' }}{{ ' status-bar-zero' if n == 0 else '' }}"
+       aria-current="{{ 'true' if is_active else 'false' }}">
+      <span class="status-bar-count">{{ n }}</span>
+      <span class="status-bar-label">{{ label }}</span>
+    </a>
+  {% endfor %}
+</nav>
 
-  <select name="status" aria-label="Status">
-    <option value="">All statuses</option>
-    <option value="no_reply"{% if status_filter == "no_reply" %} selected{% endif %}>No reply</option>
-    <option value="waiting"{% if status_filter == "waiting" %} selected{% endif %}>Waiting for reply</option>
-    <option value="sent"{% if status_filter == "sent" %} selected{% endif %}>Sent</option>
-    <option value="answered"{% if status_filter == "answered" %} selected{% endif %}>Answered</option>
-    <option value="due_later"{% if status_filter == "due_later" %} selected{% endif %}>Due later</option>
-  </select>
+{# ── Filters ─────────────────────────────────────────────────────────────── #}
+<form class="filter-bar" method="get" action="{{ url_for('web.checkins_page') }}" aria-label="Filter check-ins">
+  <input type="hidden" name="period" value="{{ period }}">
+  {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
 
   {% if languages %}
-  <select name="lang" aria-label="Language">
-    <option value="">All languages</option>
-    {% for l in languages %}
-      <option value="{{ l }}"{% if l == lang_filter %} selected{% endif %}>{{ lang_names.get(l, l) }}</option>
-    {% endfor %}
-  </select>
+  <div class="filter-field">
+    <label for="f-lang">Language</label>
+    <select id="f-lang" name="lang">
+      <option value="">All languages</option>
+      {% for l in languages %}
+        <option value="{{ l }}"{% if l == lang_filter %} selected{% endif %}>{{ lang_names.get(l, l) }}</option>
+      {% endfor %}
+    </select>
+  </div>
   {% endif %}
 
-  <select name="assigned" aria-label="Assigned nurse">
-    <option value="">Everyone</option>
-    <option value="mine"{% if assigned_filter == "mine" %} selected{% endif %}>Mine</option>
-  </select>
+  <div class="filter-field">
+    <label for="f-assigned">Nurse</label>
+    <select id="f-assigned" name="assigned">
+      <option value="">All nurses</option>
+      <option value="mine"{% if assigned_filter == "mine" %} selected{% endif %}>My mothers</option>
+    </select>
+  </div>
 
-  <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+  <div class="filter-actions">
+    <button type="submit" class="btn btn-secondary btn-sm">Apply filters</button>
+    {% if status_filter or lang_filter or assigned_filter %}
+      <a href="{{ url_for('web.checkins_page', period=period) }}" class="btn btn-ghost btn-sm">Clear all</a>
+    {% endif %}
+  </div>
 </form>
 
 {# ── Table ───────────────────────────────────────────────────────────────── #}
+<div class="table-toolbar">
+  <span>Showing <strong>{{ rows | length }}</strong> of <strong>{{ total }}</strong>
+    check-in{{ '' if total == 1 else 's' }} {{ 'due today' if period == 'today' else 'due this week' }}</span>
+</div>
+
 {% if rows %}
 <div class="table-wrap">
-  <table class="data-table">
+  <table class="data-table list-table">
     <thead>
       <tr>
-        <th>Mother</th>
-        <th>Check-in</th>
-        <th>Sent at</th>
-        <th>Status</th>
-        <th>Reminder sent?</th>
-        <th>Last reply</th>
+        <th scope="col">Mother</th>
+        <th scope="col">Check-in</th>
+        <th scope="col">Sent or due</th>
+        <th scope="col">Status</th>
+        <th scope="col">Reminder</th>
+        <th scope="col">Last reply</th>
       </tr>
     </thead>
     <tbody>
       {% for r in rows %}
+      {% set started = r.display_status != "due_later" %}
+      {% set replied_here = r.last_reply and r.started_at and r.last_reply.at >= r.started_at %}
       <tr>
-        <td><a href="{{ url_for('web.mother_profile', mother_id=r.mother_id) }}">{{ r.first_name }}</a></td>
-        <td>{{ r.label }}</td>
-        <td>{{ (r.started_at or r.due_at) | local_time }}</td>
-        <td>
+        <td class="cell-primary">
+          <a href="{{ url_for('web.mother_profile', mother_id=r.mother_id) }}">{{ r.first_name }}</a>
+          <span class="cell-sub">{{ r.mother_id }}</span>
+        </td>
+        <td class="nowrap">{{ r.label }}</td>
+        <td class="nowrap">
+          {% set when = r.started_at or r.due_at %}
+          {{ when | local_time("day") }}
+          <span class="cell-sub">{{ 'Sent' if r.started_at else 'Due' }} {{ when | local_time("time") }}</span>
+        </td>
+        <td class="nowrap">
           {% if r.display_status == "no_reply" %}
-            <span class="tag tag-red">No reply</span>
+            <span class="ci ci-noreply"><span class="ci-icon" aria-hidden="true">!</span>No reply</span>
           {% elif r.display_status == "waiting" %}
-            <span class="tag tag-yellow">Waiting</span>
+            <span class="ci ci-waiting"><span class="ci-icon" aria-hidden="true">&#8635;</span>Waiting for reply</span>
           {% elif r.display_status == "answered" %}
-            <span class="tag tag-green">Answered</span>
+            <span class="ci ci-answered"><span class="ci-icon" aria-hidden="true">&#10003;</span>Answered</span>
           {% elif r.display_status == "due_later" %}
-            <span class="muted">Due later</span>
+            <span class="ci ci-later"><span class="ci-icon" aria-hidden="true">&#9675;</span>Due later</span>
           {% else %}
-            Sent
+            <span class="ci ci-sent"><span class="ci-icon" aria-hidden="true">&#8594;</span>Sent</span>
+          {% endif %}
+          {% if r.display_status in ("sent", "waiting") and replied_here %}
+            <span class="cell-sub">Replied, not finished</span>
           {% endif %}
         </td>
-        <td>{{ r.reminder_sent_at | local_time("time") if r.reminder_sent_at else "—" }}</td>
-        <td>
-          {% if r.last_reply %}
-            {{ r.last_reply.at | waited(now_local) }}
-            {% if r.last_reply.tier == "red" %}<span class="tag tag-red">Call now</span>
-            {% elif r.last_reply.tier == "yellow" %}<span class="tag tag-yellow">Call today</span>{% endif %}
-          {% else %}—{% endif %}
+        <td class="nowrap">
+          {% if r.reminder_sent_at %}{{ r.reminder_sent_at | local_time("time") }}{% else %}<span class="none">—</span>{% endif %}
+        </td>
+        <td class="nowrap">
+          {% if started and r.last_reply %}
+            {% set w = r.last_reply.at | waited(now_local) %}{{ "Just now" if w == "0 min" else w ~ " ago" }}
+            {% if r.last_reply.tier == "red" %}<span class="tag tag-red"><span aria-hidden="true">&#9679;</span> Call now</span>
+            {% elif r.last_reply.tier == "yellow" %}<span class="tag tag-yellow"><span aria-hidden="true">&#9650;</span> Call today</span>{% endif %}
+          {% else %}<span class="none">—</span>{% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -103,9 +133,10 @@
   </table>
 </div>
 {% else %}
-  <p class="muted">No check-ins match these filters.</p>
+  <div class="card"><p class="muted" style="margin:0">No check-ins match these filters.
+    <a href="{{ url_for('web.checkins_page', period=period) }}">Clear all filters</a></p></div>
 {% endif %}
 
-<p class="muted" style="font-size:0.75rem;margin-top:1.5rem">Demo data</p>
+<p class="demo-note">Demo data</p>
 
 {% endblock %}
