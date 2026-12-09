@@ -15,7 +15,7 @@ Cura is an SMS check-in and triage system for Ontario public-health nurses in th
 
 ## How IBM Bob was used
 
-Development began on December 4, 2026, during the IBM Bob outage, with another AI coding assistant building the triage engine, test sets and first dashboard. IBM Bob took over on December 8 for the audit, cleanup, dashboard rebuild and this README. The triage logic, phrase lists and holdout results predate Bob's work.
+IBM Bob was unavailable for the first days of the challenge, so we built the triage engine, test sets and first dashboard with another AI coding assistant. When Bob became available on December 8, it took on the audit, the cleanup, the dashboard rebuild and this README. The triage logic, phrase lists and holdout results came before Bob's work.
 
 - **Plan and Ask modes.** Set up project ground rules in `.bob/rules/` and the `Bob Logs/` evidence folder. Audited the repository read-only and wrote [AUDIT.md](Bob%20Logs/AUDIT.md): 29 findings (3 bugs, 8 inconsistencies, 7 cleanup items, 5 style issues, 6 repo-hygiene items).
 - **Agent mode:**
@@ -50,10 +50,10 @@ Only the AI can catch Lucía and Camille: tests make sure no rule phrase matches
 **Situation.** Ontario health units aim to reach every new mother within [48 hours of discharge](https://pmc.ncbi.nlm.nih.gov/articles/PMC6964612). After that, support goes mainly to families already screened as at risk.
 
 **Complication.**
-- In Ontario, [29% of severe maternal complications happened after birth](https://www.cmaj.ca/lookup/doi/10.1503/cmaj.251425/tab-related-content).
+- In Ontario, [nearly 3 in 10 severe maternal complications happened after birth](https://www.cmaj.ca/lookup/doi/10.1503/cmaj.251425/tab-related-content), once the mother had left hospital care.
 - [1 in 5 people in Canada](https://cmaj.ca/content/196/26/E908.full.pdf) have no regular primary care provider.
-- [23% of recent mothers](https://www.cbc.ca/lite/story/1.5188143) reported symptoms consistent with postpartum depression or anxiety (Statistics Canada).
-- Ontario perinatal suicides [cluster late in the first postpartum year (median 29 weeks), and only 39% had mental-health contact in the 30 days before](https://www.cmaj.ca/content/189/34/E1085).
+- [Almost 1 in 4 recent mothers](https://www.cbc.ca/lite/story/1.5188143) reported symptoms consistent with postpartum depression or anxiety (Statistics Canada).
+- Ontario perinatal suicides [cluster late in the first postpartum year (median 29 weeks), and about 3 in 5 of these mothers had no mental-health contact in the 30 days before](https://www.cmaj.ca/content/189/34/E1085).
 - Immigrant women have [2 to 3 times the risk](https://macsphere.mcmaster.ca/handle/11375/18583?mode=full) of postpartum depression; refugee women [almost 5 times](https://bmcpregnancychildbirth.biomedcentral.com/track/pdf/10.1186/s12884-017-1433-2).
 - [44.9% of Toronto residents](https://www.toronto.ca/wp-content/uploads/2022/08/868f-2021-Census-Backgrounder-Language-FINAL.pdf) speak a non-official language at home. Mandarin and Spanish are the city's first and fourth.
 
@@ -66,19 +66,32 @@ Only the AI can catch Lucía and Camille: tests make sure no rule phrase matches
 - **Texting reaches mothers whom clinic visits miss.** In a US trial at Penn Medicine, [92% of mothers responded by text, against 44% who came to an in-person visit, and the racial gap closed](https://www.pennmedicine.org/news/turning-text-messages-into-a-lifeline).
 - **Validated questions.** The danger signs follow AWHONN POST-BIRTH and WHO guidance. The mood questions are the PHQ-4 (GAD-2 and PHQ-2) and PHQ-9 item 9, scored by code, never by the AI.
 - **A deliberate limit.** Cura does not analyse blood pressure, because Health Canada [classes range-based BP alerting as a Class II medical device](https://www.canada.ca/en/health-canada/services/drugs-health-products/medical-devices/application-information/guidance-documents/software-medical-device-guidance/examples.html).
-- **An honest caveat.** Kenya's [PROMPTS evaluation](https://www.hks.harvard.edu/centers/cid/publications/impact-evaluation-digital-health-platform-empowering-kenyan-women-across) found no effect on care-seeking for danger signs. Cura claims faster follow-up and wider screening, not lives saved.
 
-| Program | What it does | Role of AI |
-|---|---|---|
-| PROMPTS (Kenya) | Mothers ask questions; a helpdesk answers | Flags urgent texts for the helpdesk |
-| Penn Heart Safe Motherhood (US) | Blood-pressure texting, hospital-run | None |
-| MomConnect (South Africa) | Information messages plus a helpdesk | None |
-| **Cura** | Scheduled check-ins and validated mood questions through year one, run by public-health nurses, in newcomer languages | Reads her words and raises urgency; never writes to her |
+### An honest caveat: texting alone does not get mothers to act on danger signs
+
+The closest large program is [PROMPTS](https://www.hks.harvard.edu/centers/cid/publications/impact-evaluation-digital-health-platform-empowering-kenyan-women-across), Jacaranda Health's SMS service in Kenya, which has enrolled more than 750,000 women. It sends information and appointment reminders and runs a two-way helpdesk. A cluster randomised trial in 40 health facilities across 8 counties found small gains in knowledge, birth preparedness, routine care-seeking, newborn care and postpartum care. Seeking care for danger signs was the only area with no significant effect.
+
+Our reading: telling a mother about danger signs, and giving her a helpdesk, still leaves her to notice the sign, decide it matters and reach out. Cura is built around that gap.
+
+- **Cura asks; she only has to answer.** Every check-in asks about danger signs and mood directly, by number. She does not have to start the conversation or know what counts as serious.
+- **A danger sign gets a specific instruction at once:** go to emergency now or call 911, do not drive yourself, and what to tell them. It is not general advice.
+- **Her own nurse follows up.** An urgent reply puts her at the top of her public-health nurse's queue, with her words and a translation on screen. The nurse records the call outcome, so a missed follow-up shows.
+- **Silence is a signal.** No reply brings one reminder, then a flag for the nurse.
+- **Mood is screened all year.** Check-ins continue to month 12, which covers the late months when perinatal suicides cluster.
+
+**What we claim, and what we do not.** Cura does not promise that mothers will act on danger signs, and it does not claim to save lives. It claims faster nurse follow-up and wider screening, and a pilot would measure both: the share of mothers screened at each check-in, the time from an urgent reply to a nurse's call, and the urgent replies that were missed.
+
+| Program | Who starts the contact | Who follows up | Scope |
+|---|---|---|---|
+| PROMPTS (Kenya) | The mother texts a question; the service sends reminders | A central helpdesk | Pregnancy and early postpartum |
+| Penn Heart Safe Motherhood (US) | The mother texts blood-pressure readings on a schedule | The hospital's clinical team | Blood pressure, first weeks after birth |
+| MomConnect (South Africa) | The service sends stage-based information; the mother can text a helpdesk | A national helpdesk | Pregnancy and infancy information |
+| **Cura** | **The service asks scheduled questions; she answers** | **Her own public-health nurse, ranked by urgency** | **Danger signs and mood through the baby's first year, in four languages** |
 
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Registry import] --> B[Check-in plan<br/>from discharge and birth dates]
     B --> C[Scheduler<br/>quiet hours, reminders]
     C --> D[SMS<br/>fixed messages only]
@@ -199,10 +212,16 @@ Round 7 added new messages that have no labels yet. "Right message" uses a provi
 
 **Speed.** Rule-caught safety replies go out at once, before Granite runs. On our laptop, Granite took a median of 4.3 s per reply when warm ([round 4](docs/evidence/check_2026-12-06_granite4.1-8b_round4_warm_x10.txt)) and 14.7 s on battery with the longer round 5 prompt ([evidence](docs/evidence/check_2026-12-06_granite4.1-8b_round5_warm_x10_battery.txt)). A cold start took 22.7 s and 23.9 s ([evidence](docs/evidence/check_2026-12-08_granite4.1-8b_cold_x2.txt)). Cura keeps Granite loaded for 30 minutes between replies.
 
-**Limitations.**
-- Every test reply was drafted with AI, and most have not been checked by native speakers.
-- The holdouts were drafted by the same AI assistant that helped build Cura, so they may share its blind spots.
-- The round 7 wording and urgency levels are marked `CLINICAL: pending sign-off` in the code and wait for a named clinician.
+### Limitations, how we reduce them, and what comes next
+
+| Limitation | How we reduce it now | What comes next |
+|---|---|---|
+| Every test reply was drafted with AI, and most have not been checked by native speakers. | Two sealed holdouts, each hashed and committed before scoring and scored once. The replies cover typos, slang, mixed languages and pinyin. | Native-speaker review of the test sets and messages. In a pilot, a test set built from real replies, with consent and identifiers removed. |
+| The holdouts were drafted by the same AI assistant that helped build Cura, so they may share its blind spots. | They were drafted in a separate session that never saw Cura's rules, prompts, code or dev set. Results are reported with a confidence interval. | A holdout written by nurses and native speakers who have never seen Cura. |
+| 10 of 180 urgent replies in the holdout did not reach red. | Danger-sign and crisis phrases get a reply from the rules at once. A nurse reads every reply, including green ones. An unclear answer becomes at least yellow, and silence is flagged. | Review each miss and extend the phrase lists and prompt. In a pilot, nurses audit a sample of green replies to measure misses. |
+| Clinical wording and urgency levels are not yet signed off. | Every threshold and message is marked `CLINICAL` in the code. Feedback from a registered nurse and an independent nursing-practice review shaped round 7. | Sign-off by a named clinician before any pilot. |
+| Texting is simulated and Cura runs on one laptop. | The SMS gateway is a separate module, and the schema is kept close to PostgreSQL. | A Canadian SMS provider, a privacy impact assessment, Canadian hosting and the health unit's single sign-on. |
+| Medical-device status is not settled. | Cura does not interpret blood pressure or other readings, and the AI never instructs a mother. | A regulatory opinion under Health Canada's software as a medical device guidance. |
 
 ## Safety design
 
@@ -249,15 +268,6 @@ python -m cura.demo run
 ```
 
 **Catch-rate report:** `python scripts/catch_rate.py` scores every labelled reply through the real triage pipeline and saves a dated result in `docs/evidence/`.
-
-## Judging criteria at a glance
-
-| Criterion | Where to look |
-|---|---|
-| Technical execution | 2488 tests; a sealed holdout scored once; IBM Bob audit, cleanup and dashboard with full session logs in `Bob Logs/` |
-| Innovation | Granite reads newcomer-language free text and quotes it for the nurse, while code alone writes messages and urgency only goes up |
-| Challenge fit and impact | Built for Ontario's HBHC nurses; covers the whole first year, including the late months when perinatal suicides cluster, in four languages |
-| Feasibility | Runs offline without AI; open-source Granite runs locally or in a Canadian cloud; schema kept close to PostgreSQL; a clear pilot path through an Ontario health unit |
 
 ## Project layout
 
