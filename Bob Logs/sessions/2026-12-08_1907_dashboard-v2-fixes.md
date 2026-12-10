@@ -1,6 +1,6 @@
 # Session Log: Dashboard v2 — Fixes (fast item page + notification bell)
 
-**Date/time:** 2026-12-11 (Toronto time)
+**Date/time:** 2026-12-08 (Toronto time)
 **Mode:** Agent
 
 ---
@@ -40,7 +40,7 @@ Apply the two performance and UX fixes from `BOB_DASHBOARD_FIXES_2.md` on `dashb
 - `cura/queue.py` — `record_view()` → writes `audit_log`, not `nurse_actions`
 - `cura/audit.py` — `audit_log` schema (columns: ts, actor, action, mother_id, ref_table, ref_id, details)
 - `tests/test_web.py` — existing test patterns, fixtures, helper functions
-- `Bob Logs/SESSION_LOG.md`, `Bob Logs/sessions/2026-12-11_1500_dashboard-v2-p0.md`
+- `Bob Logs/SESSION_LOG.md`, `Bob Logs/sessions/2026-12-08_1830_dashboard-v2-p0.md`
 
 ---
 
