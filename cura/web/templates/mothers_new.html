@@ -64,18 +64,42 @@
     {# Discharge date #}
     <div class="form-group">
       <label for="enrol-discharge">Discharge date <span aria-hidden="true" style="color:#a2191f">*</span></label>
-      <input id="enrol-discharge" name="discharge_date" type="date" required aria-required="true"
-             min="{{ date_min }}" max="{{ date_max }}"
-             value="{{ form_values.get('discharge_date', '') }}">
+      <div class="date-field">
+        <input id="enrol-discharge" name="discharge_date" type="text" inputmode="numeric" maxlength="10"
+               placeholder="yyyy-mm-dd" autocomplete="off" required aria-required="true"
+               data-date-field data-min="{{ date_min }}" data-max="{{ date_max }}"
+               aria-describedby="enrol-discharge-hint"
+               value="{{ form_values.get('discharge_date', '') }}">
+        <input type="date" class="date-field-picker" tabindex="-1" aria-hidden="true"
+               min="{{ date_min }}" max="{{ date_max }}">
+        <button type="button" class="date-field-btn" aria-label="Choose the discharge date from a calendar" hidden>
+          <svg width="18" height="18" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" focusable="false">
+            <path d="M26 4h-4V2h-2v2h-8V2h-2v2H6a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 22H6V12h20Zm0-16H6V6h4v2h2V6h8v2h2V6h4Z"/>
+          </svg>
+        </button>
+      </div>
+      <p class="helper" id="enrol-discharge-hint">Year, month, day, for example 2026-11-30.</p>
       {% if field_errors.discharge_date %}<p class="field-error" role="alert">{{ field_errors.discharge_date }}</p>{% endif %}
     </div>
 
     {# Baby's birth date #}
     <div class="form-group">
       <label for="enrol-birth">Baby's birth date <span aria-hidden="true" style="color:#a2191f">*</span></label>
-      <input id="enrol-birth" name="baby_birth_date" type="date" required aria-required="true"
-             min="{{ date_min }}" max="{{ date_max }}"
-             value="{{ form_values.get('baby_birth_date', '') }}">
+      <div class="date-field">
+        <input id="enrol-birth" name="baby_birth_date" type="text" inputmode="numeric" maxlength="10"
+               placeholder="yyyy-mm-dd" autocomplete="off" required aria-required="true"
+               data-date-field data-min="{{ date_min }}" data-max="{{ date_max }}"
+               aria-describedby="enrol-birth-hint"
+               value="{{ form_values.get('baby_birth_date', '') }}">
+        <input type="date" class="date-field-picker" tabindex="-1" aria-hidden="true"
+               min="{{ date_min }}" max="{{ date_max }}">
+        <button type="button" class="date-field-btn" aria-label="Choose the baby's birth date from a calendar" hidden>
+          <svg width="18" height="18" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" focusable="false">
+            <path d="M26 4h-4V2h-2v2h-8V2h-2v2H6a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 22H6V12h20Zm0-16H6V6h4v2h2V6h8v2h2V6h4Z"/>
+          </svg>
+        </button>
+      </div>
+      <p class="helper" id="enrol-birth-hint">Year, month, day, for example 2026-11-30.</p>
       {% if field_errors.baby_birth_date %}<p class="field-error" role="alert">{{ field_errors.baby_birth_date }}</p>{% endif %}
     </div>
 

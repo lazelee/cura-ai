@@ -547,7 +547,7 @@ def _form_dates(client):
     """The min and max the enrol form puts on its date fields (from the demo clock)."""
     import re
     html = client.get("/mothers/new").data.decode()
-    m = re.search(r'id="enrol-birth"[^>]*min="([\d-]+)" max="([\d-]+)"', html, re.S)
+    m = re.search(r'id="enrol-birth"[^>]*data-min="([\d-]+)" data-max="([\d-]+)"', html, re.S)
     assert m, "baby's birth date field has no min/max"
     return m.group(1), m.group(2)
 
@@ -570,14 +570,20 @@ def _enrol_form(today, **overrides):
 
 class TestEnrolForm:
 
-    def test_date_fields_have_four_digit_year_bounds(self, client):
-        """Without min/max, Chrome lets the year take 6 digits and shifts month and day."""
+    def test_date_fields_are_typed_fields_with_bounded_calendar(self, client):
+        """A native date box accepts 2026-11-31 and 6-digit years, so the form uses typed
+        fields (cura.js keeps the day within the month) and the picker only as a calendar."""
         import datetime
         lo, hi = _form_dates(client)
         lo_d, hi_d = datetime.date.fromisoformat(lo), datetime.date.fromisoformat(hi)
         assert (hi_d - lo_d).days == 365
         html = client.get("/mothers/new").data.decode()
-        assert f'min="{lo}" max="{hi}"' in html.split('id="enrol-discharge"')[1].split(">")[0]
+        for fid, name in (("enrol-discharge", "discharge_date"), ("enrol-birth", "baby_birth_date")):
+            tag = html.split(f'id="{fid}"')[1].split(">")[0]
+            assert f'name="{name}"' in tag and 'type="text"' in tag and "data-date-field" in tag
+        assert html.count(f'class="date-field-picker" tabindex="-1" aria-hidden="true"\n               min="{lo}" max="{hi}"') == 2
+        # The calendar input has no name, so only the typed value is submitted.
+        assert html.count('type="date"') == 2 and 'type="date" name=' not in html
 
     def test_typed_date_from_form_bounds_enrols(self, client):
         _, today = _form_dates(client)
@@ -619,6 +625,17 @@ class TestEnrolForm:
         assert "Discharge date must be a date" in html
         assert "Baby's birth date must be a date" in html or "Baby&#39;s birth date must be a date" in html
         assert "discharge_date" not in html.split("<form")[1].split("</form>")[0].replace('name="discharge_date"', "")
+
+    def test_day_that_does_not_exist_is_rejected(self, client):
+        """Without JavaScript the typed field is plain text: the server must still refuse Nov 31."""
+        lo, today = _form_dates(client)
+        year = today[:4] if today[5:7] >= "12" else lo[:4]
+        r = client.post("/mothers/new", data=_enrol_form(
+            today, registry_id="WEB-11", discharge_date=f"{year}-11-31"))
+        html = r.data.decode()
+        assert "She was not enrolled." in html
+        assert "Discharge date must be a date" in html
+        assert b"WEB-11" not in client.get("/mothers").data
 
     def test_no_error_summary_on_first_visit(self, client):
         assert b"She was not enrolled" not in client.get("/mothers/new").data

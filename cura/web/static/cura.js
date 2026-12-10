@@ -310,3 +310,145 @@
     if (ev.persisted) refreshBadge().catch(function () {});
   });
 }());
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Typed date fields (enrol form)
+   Browsers check year, month and day separately, so a native date box accepts
+   2026-11-31 and then submits nothing. These fields take digits, add the dashes,
+   keep the month at 01-12 and the day within that month's length (30 for
+   April, June, September and November; 28 or 29 for February), and re-check
+   the day when the month or year changes. The calendar button opens the
+   browser's own picker. The server still rejects any date that does not exist.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  "use strict";
+
+  var fields = document.querySelectorAll("input[data-date-field]");
+  if (!fields.length) return;
+
+  function daysInMonth(year, month) {          // month is 1-12
+    return new Date(year, month, 0).getDate();
+  }
+
+  /* Rebuild "yyyy-mm-dd" from what is in the box. Dashes (or slashes) already there keep
+     each part in place, so editing the month does not shift digits into the day; digits
+     typed at the end flow on to the next part. */
+  var WIDTH = [4, 2, 2];
+
+  function shape(raw) {
+    var text = String(raw || "");
+    var parts = ["", "", ""];
+    var seg = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charAt(i);
+      if (c < "0" || c > "9") {                       // a separator closes a started part
+        if (parts[seg] !== "" && seg < 2) seg++;
+        continue;
+      }
+      if (parts[seg].length === WIDTH[seg]) {         // part full: move on, or stop at the day
+        if (seg === 2) break;
+        seg++;
+      }
+      parts[seg] += c;
+      if (seg === 1) parts[1] = fixMonth(parts[1]);
+      if (parts[seg].length === WIDTH[seg] && seg < 2 && i + 1 < text.length &&
+          text.charAt(i + 1) >= "0" && text.charAt(i + 1) <= "9") {
+        seg++;
+      }
+    }
+    if (parts[2]) parts[2] = fixDay(parts[2], parts[0], parts[1]);
+    return parts[0] + (parts[1] || parts[2] ? "-" + parts[1] : "") + (parts[2] ? "-" + parts[2] : "");
+  }
+
+  function fixMonth(m) {
+    if (m.length === 1 && m > "1") return "0" + m;   // 2-9 can only be 02-09
+    if (m.length === 2) {
+      if (m === "00") return "01";
+      if (parseInt(m, 10) > 12) return "12";
+    }
+    return m;
+  }
+
+  function fixDay(d, y, m) {
+    if (d.length === 1 && d > "3") return "0" + d;   // 4-9 can only be 04-09
+    if (d.length === 2) {
+      var max = (y.length === 4 && m.length === 2)
+        ? daysInMonth(parseInt(y, 10), parseInt(m, 10)) : 31;
+      if (d === "00") return "01";
+      if (parseInt(d, 10) > max) return String(max);
+    }
+    return d;
+  }
+
+  /* On leaving the field, a single-digit month or day ("2026-4", "2026-11-3") gets its 0. */
+  function finish(value) {
+    var parts = shape(value).split("-");
+    if (parts[1] && parts[1].length === 1 && parts[1] !== "0") parts[1] = "0" + parts[1];
+    if (parts[2] && parts[2].length === 1 && parts[2] !== "0") parts[2] = "0" + parts[2];
+    return parts.join("-");
+  }
+
+  function digitsBefore(value, pos) {
+    return value.slice(0, pos).replace(/\D/g, "").length;
+  }
+
+  function caretAfterDigits(value, n) {
+    if (n <= 0) return 0;
+    var seen = 0;
+    for (var i = 0; i < value.length; i++) {
+      if (/\d/.test(value.charAt(i)) && ++seen === n) return i + 1;
+    }
+    return value.length;
+  }
+
+  function isComplete(value) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(value);
+  }
+
+  Array.prototype.forEach.call(fields, function (input) {
+    var box    = input.closest(".date-field");
+    var picker = box && box.querySelector(".date-field-picker");
+    var button = box && box.querySelector(".date-field-btn");
+
+    function reshape() {
+      var before = input.value;
+      var atEnd  = input.selectionStart === before.length;
+      var n      = digitsBefore(before, input.selectionStart || 0);
+      var after  = shape(before);
+      if (after === before) return;
+      input.value = after;
+      if (document.activeElement === input) {
+        var pos = atEnd ? after.length : caretAfterDigits(after, n);
+        input.setSelectionRange(pos, pos);
+      }
+    }
+
+    input.addEventListener("input", reshape);
+    input.addEventListener("blur", function () {
+      var done = finish(input.value);
+      if (done !== input.value) input.value = done;
+    });
+    if (input.value) input.value = finish(input.value);
+
+    /* Calendar button: uses the browser's picker where it can be opened from script. */
+    if (picker && button && typeof picker.showPicker === "function") {
+      button.hidden = false;
+      button.addEventListener("click", function () {
+        picker.value = isComplete(input.value) ? input.value : "";
+        try {
+          picker.showPicker();
+        } catch (e) {
+          input.focus();
+        }
+      });
+      picker.addEventListener("change", function () {
+        if (picker.value) {
+          input.value = shape(picker.value);
+          input.dispatchEvent(new Event("input", {bubbles: true}));
+          input.focus();
+        }
+      });
+    }
+  });
+}());
