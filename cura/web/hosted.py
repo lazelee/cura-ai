@@ -56,5 +56,12 @@ def install(app: Flask) -> None:
         return {"hosted_demo": hosted}
 
     if hosted:
+        # Hosts such as Hugging Face Spaces show the app inside a frame on another site.
+        # A default (SameSite=Lax) session cookie is not sent there, so sign-in would not stick.
+        app.config.update(
+            SESSION_COOKIE_SAMESITE="None",
+            SESSION_COOKIE_SECURE=True,
+            SESSION_COOKIE_PARTITIONED=True,
+        )
         db_path = app.config.get("CURA_DB_PATH") or str(get_settings().db_path)
         restore(db_path)
