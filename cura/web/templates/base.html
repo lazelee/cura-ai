@@ -79,6 +79,30 @@
 
       <li class="sidebar-divider" role="separator"></li>
 
+      <li class="sidebar-section-admin" aria-label="Admin section">
+        <span class="sidebar-section-label">Admin</span>
+        <a href="{{ url_for('web.import_registry') }}"
+           class="sidebar-link{% if request.endpoint in ('web.import_registry', 'web.import_registry_confirm') %} active{% endif %}"
+           aria-current="{% if request.endpoint in ('web.import_registry', 'web.import_registry_confirm') %}page{% endif %}">
+          <span class="sidebar-icon" aria-hidden="true">⇪</span>
+          <span class="sidebar-label">Import registry</span>
+        </a>
+        <a href="{{ url_for('web.sms_page') }}"
+           class="sidebar-link{% if request.endpoint == 'web.sms_page' %} active{% endif %}"
+           aria-current="{% if request.endpoint == 'web.sms_page' %}page{% endif %}">
+          <span class="sidebar-icon" aria-hidden="true">✆</span>
+          <span class="sidebar-label">SMS</span>
+        </a>
+        <a href="{{ url_for('web.settings_page') }}"
+           class="sidebar-link{% if request.endpoint == 'web.settings_page' %} active{% endif %}"
+           aria-current="{% if request.endpoint == 'web.settings_page' %}page{% endif %}">
+          <span class="sidebar-icon" aria-hidden="true">☰</span>
+          <span class="sidebar-label">Settings</span>
+        </a>
+      </li>
+
+      <li class="sidebar-divider" role="separator"></li>
+
       <li class="sidebar-section-demo" aria-label="Demo tools section">
         <span class="sidebar-section-label">Demo only</span>
         <a href="{{ url_for('web.demo_page') }}"

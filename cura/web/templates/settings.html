@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+<ul class="flash-list" role="note">
+  <li class="flash-info">These are the settings Cura is running with. They are shown here, not edited here:
+    a health unit sets them in the server's <code>.env</code> file, and clinical cut-offs change only in code,
+    after clinical sign-off. A new health unit or language is added through configuration, not a rebuild.</li>
+  {% if hosted_demo and ai_mode != "ollama" %}
+  <li class="flash-info">Hosted demo: IBM Granite does not run on this server. The four stories show results
+    recorded with Granite on our laptop; new messages here use the offline stand-in.</li>
+  {% endif %}
+</ul>
+
+{% for g in groups %}
+<div class="card">
+  <h2>{{ g.title }}</h2>
+  <table class="data-table settings-table" aria-label="{{ g.title }} settings">
+    <thead><tr><th>Setting</th><th>Value</th><th>Changed in</th></tr></thead>
+    <tbody>
+    {% for label, value, where in g.rows %}
+      <tr><td>{{ label }}</td><td class="settings-value">{{ value }}</td><td class="settings-where">{{ where }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+</div>
+{% endblock %}

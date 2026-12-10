@@ -34,6 +34,7 @@ def create_app(db_path: str | Path | None = None) -> Flask:
     display.register(app)
 
     from .routes import bp
+    from . import admin  # noqa: F401  (adds the Import registry, SMS and Settings routes to bp)
     app.register_blueprint(bp)
 
     from . import hosted

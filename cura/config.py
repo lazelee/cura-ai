@@ -63,6 +63,8 @@ class ClinicalSettings:
 
 
 AI_MODES = ("offline", "ollama")
+# Text-message gateway. Only the simulated one exists in the prototype; a pilot adds a provider adapter.
+SMS_PROVIDERS = ("simulated",)
 
 
 class ConfigError(ValueError):
@@ -97,6 +99,9 @@ class Settings:
     ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL").strip())
     # Telehealth line named in messages. 811 is Health811 in Ontario; 811 is not available in every province.
     health_line: str = field(default_factory=lambda: _env("HEALTH_LINE_NUMBER", "811").strip() or "811")
+    # "simulated": texts are stored and shown in the dashboard; no real SMS is sent.
+    sms_provider: str = field(default_factory=lambda: _env("CURA_SMS_PROVIDER", "simulated").strip().lower()
+                              or "simulated")
     # CLINICAL/OPERATIONAL: confirm with the health unit. When nurses read messages (local time).
     # Messages to mothers say "today" inside these hours and name the next opening outside them.
     nurse_days: tuple[int, ...] = (0, 1, 2, 3, 4)    # Monday to Friday (Monday = 0)
@@ -110,6 +115,10 @@ class Settings:
             raise ConfigError(
                 f"CURA_AI_MODE={self.ai_mode!r} is not supported. Use 'offline' (labelled stand-in, no AI) "
                 f"or 'ollama' (IBM Granite running locally through Ollama).")
+        if self.sms_provider not in SMS_PROVIDERS:
+            raise ConfigError(
+                f"CURA_SMS_PROVIDER={self.sms_provider!r} has no adapter yet. Use 'simulated' (texts are "
+                f"stored and shown in the dashboard; no real SMS is sent).")
         if self.ai_mode == "ollama" and not self.ollama_model:
             raise ConfigError(
                 "CURA_AI_MODE=ollama needs OLLAMA_MODEL, for example OLLAMA_MODEL=granite4.1:8b "

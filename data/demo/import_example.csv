@@ -1,0 +1,7 @@
+registry_id,unit_id,unit_name,nurse_id,nurse_name,first_name,phone,language,discharge_date,baby_birth_date,consent_recorded_at,consent_by,safe_to_text,quiet_start_hour,quiet_end_hour
+M101,TPH-DEMO,Toronto Public Health (demo),N-01,Priya (demo nurse),Amira,416-555-0201,en,2026-12-07,2026-12-05,2026-12-07,N-01,yes,,
+M102,TPH-DEMO,Toronto Public Health (demo),N-02,Daniel (demo nurse),Sofía,(416) 555-0202,es,2026-12-04,2026-12-02,2026-12-04,N-02,neutral,,
+M103,TPH-DEMO,Toronto Public Health (demo),N-03,Maya Chen (demo nurse),Wen,4165550203,zh,2026-11-30,2026-11-28,2026-11-30,N-03,yes,22,8
+M104,TPH-DEMO,Toronto Public Health (demo),N-01,Priya (demo nurse),Chloé,4165550204,fr,2026-12-06,2026-12-04,2026-12-06,N-01,no,,
+M105,TPH-DEMO,Toronto Public Health (demo),N-02,Daniel (demo nurse),Grace,416555020,en,2026-12-08,2026-12-06,2026-12-08,N-02,yes,,
+M002,TPH-DEMO,Toronto Public Health (demo),N-01,Priya (demo nurse),Emily,+14165550101,en,2026-11-07,2026-11-06,2026-11-08,N-01,yes,,

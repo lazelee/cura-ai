@@ -770,6 +770,33 @@ textarea { resize: vertical; min-height: 5rem; }
   gap: 1rem;
 }
 
+/* ── Admin pages: Import registry, SMS, Settings (scoped so no other page changes) ── */
+.admin-page .card { max-width: 72rem; }
+.admin-page code {
+  font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.8125rem;
+  background: #f4f4f4; padding: 0.05rem 0.3rem; border-radius: 2px; overflow-wrap: anywhere;
+}
+.admin-page .flash-list code { background: rgba(255, 255, 255, 0.6); }
+.admin-page p { margin-bottom: 0.75rem; }
+.admin-page input[type="file"] { display: block; max-width: 100%; padding: 0.5rem 0; font-size: 0.9375rem; }
+.import-lead { font-size: 0.9375rem; }
+.import-counts { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.import-counts li { font-size: 0.9375rem; }
+.import-subhead { font-size: 0.9375rem; font-weight: 600; margin: 1.25rem 0 0.5rem; }
+.import-reason { overflow-wrap: anywhere; }
+.import-list { margin: 0.5rem 0 0.75rem 1.25rem; line-height: 1.6; }
+.import-list li { margin-bottom: 0.25rem; }
+.import-columns { line-height: 2; }
+.import-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1.25rem; }
+.import-actions .helper { margin: 0; }
+.import-downloads { margin-top: 1rem; font-size: 0.875rem; }
+.sms-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-weight: 600; }
+.sms-activity td:not(:first-child), .sms-activity th:not(:first-child) { text-align: right; width: 10rem; }
+.settings-table td:first-child { width: 28%; }
+.settings-table td:last-child { width: 30%; }
+.settings-value { font-weight: 600; overflow-wrap: break-word; }
+.settings-where { color: #6f6f6f; font-size: 0.8125rem; overflow-wrap: break-word; }
+
 /* ── Demo simulator ───────────────────────────────────────────────────── */
 .phone-screen {
   background: #161616;
