@@ -537,3 +537,88 @@ class TestCheckinsPage:
         for phone in phones:
             if phone:
                 assert phone.encode() not in body, f"Phone {phone!r} found in /checkins HTML"
+
+
+# ===========================================================================
+# Enrol form: date fields, duplicate registry ID, visible errors
+# ===========================================================================
+
+def _form_dates(client):
+    """The min and max the enrol form puts on its date fields (from the demo clock)."""
+    import re
+    html = client.get("/mothers/new").data.decode()
+    m = re.search(r'id="enrol-birth"[^>]*min="([\d-]+)" max="([\d-]+)"', html, re.S)
+    assert m, "baby's birth date field has no min/max"
+    return m.group(1), m.group(2)
+
+
+def _enrol_form(today, **overrides):
+    data = {
+        "registry_id": "WEB-10",
+        "first_name": "FormMother",
+        "phone": "4165550190",
+        "language": "en",
+        "discharge_date": today,
+        "baby_birth_date": today,
+        "nurse_id": NURSE_ID,
+        "safe_to_text": "yes",
+        "consent": "1",
+    }
+    data.update(overrides)
+    return data
+
+
+class TestEnrolForm:
+
+    def test_date_fields_have_four_digit_year_bounds(self, client):
+        """Without min/max, Chrome lets the year take 6 digits and shifts month and day."""
+        import datetime
+        lo, hi = _form_dates(client)
+        lo_d, hi_d = datetime.date.fromisoformat(lo), datetime.date.fromisoformat(hi)
+        assert (hi_d - lo_d).days == 365
+        html = client.get("/mothers/new").data.decode()
+        assert f'min="{lo}" max="{hi}"' in html.split('id="enrol-discharge"')[1].split(">")[0]
+
+    def test_typed_date_from_form_bounds_enrols(self, client):
+        _, today = _form_dates(client)
+        r = client.post("/mothers/new", data=_enrol_form(today), follow_redirects=True)
+        assert b"Enrolled" in r.data
+        assert b"FormMother" in client.get("/mothers").data
+
+    def test_existing_registry_id_is_rejected_not_updated(self, client, _db):
+        _, today = _form_dates(client)
+        conn = connect(_db)
+        before = dict(conn.execute("SELECT * FROM mothers WHERE id = 'M001'").fetchone())
+        conn.close()
+        r = client.post("/mothers/new", data=_enrol_form(today, registry_id="M001"))
+        assert r.status_code == 200
+        assert b"This registry ID is already enrolled" in r.data
+        assert b'href="/mother/M001"' in r.data
+        conn = connect(_db)
+        after = dict(conn.execute("SELECT * FROM mothers WHERE id = 'M001'").fetchone())
+        conn.close()
+        assert after == before, "an existing mother must not be changed by the enrol form"
+
+    def test_every_error_is_shown_at_once(self, client):
+        _, today = _form_dates(client)
+        r = client.post("/mothers/new", data=_enrol_form(
+            today, registry_id="M001", discharge_date="", consent=""))
+        html = r.data.decode()
+        assert "She was not enrolled." in html
+        assert "This registry ID is already enrolled" in html
+        assert "Consent is required" in html
+        assert "Discharge date must be a date" in html
+
+    def test_errors_use_field_labels_not_column_names(self, client):
+        _, today = _form_dates(client)
+        r = client.post("/mothers/new", data=_enrol_form(
+            today, discharge_date="202612-12-01", baby_birth_date=""))
+        html = r.data.decode()
+        assert "She was not enrolled." in html
+        assert "Fix the 2 highlighted fields below" in html
+        assert "Discharge date must be a date" in html
+        assert "Baby's birth date must be a date" in html or "Baby&#39;s birth date must be a date" in html
+        assert "discharge_date" not in html.split("<form")[1].split("</form>")[0].replace('name="discharge_date"', "")
+
+    def test_no_error_summary_on_first_visit(self, client):
+        assert b"She was not enrolled" not in client.get("/mothers/new").data

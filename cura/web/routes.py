@@ -861,6 +861,27 @@ def mothers_list():
         conn.close()
 
 
+# Registry validation messages name CSV columns; the enrol form shows the field labels instead.
+_ENROL_FIELD_LABELS = (
+    ("baby_birth_date", "Baby's birth date"),
+    ("discharge_date", "Discharge date"),
+    ("registry_id", "Registry ID"),
+    ("first_name", "First name"),
+)
+
+
+def _enrol_error_text(err: str) -> str:
+    for column, label in _ENROL_FIELD_LABELS:
+        err = err.replace(column, label)
+    if err.startswith("phone must"):
+        err = "Phone" + err[len("phone"):]
+    elif err.startswith("language must"):
+        err = "Choose a language."
+    elif err.startswith("baby is over"):
+        err = "The baby is over one year old, so the program has ended."
+    return err
+
+
 @bp.route("/mothers/new", methods=["GET", "POST"])
 def mothers_new():
     conn = _get_conn(current_app._get_current_object())
@@ -876,6 +897,11 @@ def mothers_new():
         nurses = _nurses(conn)
         field_errors: dict[str, str] = {}
         form_values: dict = {}
+        # Date pickers: a baby is in the program for one year. Setting min and max also stops
+        # browsers from accepting a 6-digit year when a nurse types the date.
+        today_local = _now_local(conn).date()
+        date_min = (today_local - timedelta(days=365)).isoformat()
+        date_max = today_local.isoformat()
 
         if request.method == "POST":
             form = request.form
@@ -911,6 +937,17 @@ def mothers_new():
             }
             form_values = dict(form)
 
+            # This form only adds new mothers. The registry import updates a matching ID,
+            # so an existing ID would silently change that mother instead of enrolling one.
+            existing = conn.execute(
+                "SELECT id FROM mothers WHERE id = ?", (row["registry_id"],)
+            ).fetchone() if row["registry_id"] else None
+            if existing:
+                field_errors["registry_id"] = (
+                    "This registry ID is already enrolled. "
+                    f"<a href=\"{url_for('web.mother_profile', mother_id=existing['id'])}\">View that mother.</a>"
+                )
+
             if not field_errors:
                 result = registry.enrol_one(conn, row, actor=nurse["id"])
                 if result["ok"]:
@@ -930,36 +967,50 @@ def mothers_new():
                     )
                     conn.close()
                     return redirect(url_for("web.mother_profile", mother_id=result["mother_id"]))
-                else:
-                    if result.get("duplicate_id"):
-                        field_errors["phone"] = (
-                            f"This number is already enrolled. "
-                            f"<a href=\"{url_for('web.mother_profile', mother_id=result['duplicate_id'])}\">View that mother.</a>"
-                        )
-                    for err in result["errors"]:
-                        # Map validation error text to field names
-                        if "first_name" in err:
-                            field_errors.setdefault("first_name", err)
-                        elif "phone" in err or "number" in err.lower():
-                            field_errors.setdefault("phone", err)
-                        elif "language" in err:
-                            field_errors.setdefault("language", err)
-                        elif "discharge_date" in err or "discharge" in err:
-                            field_errors.setdefault("discharge_date", err)
-                        elif "baby_birth_date" in err or "baby" in err.lower() or "birth" in err.lower():
-                            field_errors.setdefault("baby_birth_date", err)
-                        elif "consent" in err:
-                            field_errors.setdefault("consent", err)
-                        elif "registry_id" in err:
-                            field_errors.setdefault("registry_id", err)
-                        else:
-                            field_errors.setdefault("_general", err)
+                errors, duplicate_id = result["errors"], result.get("duplicate_id")
+            else:
+                # Missing consent or a taken registry ID: still check the other fields,
+                # so the nurse sees every problem at once instead of one per try.
+                _, errors, _ = registry.validate_row(row, today_local)
+                duplicate_id = None
+
+            if field_errors or errors or duplicate_id:
+                linked = {"registry_id"} if existing else set()
+                if duplicate_id:
+                    linked.add("phone")
+                    field_errors["phone"] = (
+                        f"This number is already enrolled. "
+                        f"<a href=\"{url_for('web.mother_profile', mother_id=duplicate_id)}\">View that mother.</a>"
+                    )
+                for err in errors:
+                    # Map validation error text to field names
+                    if "first_name" in err:
+                        field_errors.setdefault("first_name", err)
+                    elif "phone" in err or "number" in err.lower():
+                        field_errors.setdefault("phone", err)
+                    elif "language" in err:
+                        field_errors.setdefault("language", err)
+                    elif "discharge_date" in err or "discharge" in err:
+                        field_errors.setdefault("discharge_date", err)
+                    elif "baby_birth_date" in err or "baby" in err.lower() or "birth" in err.lower():
+                        field_errors.setdefault("baby_birth_date", err)
+                    elif "consent" in err:
+                        field_errors.setdefault("consent", err)
+                    elif "registry_id" in err:
+                        field_errors.setdefault("registry_id", err)
+                    else:
+                        field_errors.setdefault("_general", err)
+                for key, err in field_errors.items():
+                    if key not in linked:
+                        field_errors[key] = _enrol_error_text(err)
 
         return render_template(
             "mothers_new.html",
             nurses=nurses,
             field_errors=field_errors,
             form_values=form_values,
+            date_min=date_min,
+            date_max=date_max,
             languages=SUPPORTED_LANGUAGES,
             nurse=nurse,
             **_common(conn, nurse),

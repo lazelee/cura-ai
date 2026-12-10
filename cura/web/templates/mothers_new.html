@@ -7,8 +7,13 @@
 <div class="card" style="max-width:640px">
   <form method="post" action="{{ url_for('web.mothers_new') }}" novalidate>
 
-    {% if field_errors._general is defined %}
-      <div class="flash-error" role="alert">{{ field_errors._general }}</div>
+    {% if field_errors %}
+      <div class="flash-error enrol-error-summary" role="alert">
+        <strong>She was not enrolled.</strong>
+        {% if field_errors._general is defined %}{{ field_errors._general }}{% endif %}
+        {% set n_fields = field_errors | reject("equalto", "_general") | list | length %}
+        {% if n_fields %}Fix the {{ n_fields }} highlighted field{{ 's' if n_fields != 1 else '' }} below, then press Enrol again.{% endif %}
+      </div>
     {% endif %}
 
     {# Registry ID #}
@@ -17,7 +22,7 @@
       <input id="enrol-id" name="registry_id" type="text" required aria-required="true"
              value="{{ form_values.get('registry_id', '') }}"
              placeholder="e.g. TPH-20261201-01" autocomplete="off">
-      {% if field_errors.registry_id %}<p class="field-error" role="alert">{{ field_errors.registry_id }}</p>{% endif %}
+      {% if field_errors.registry_id %}<p class="field-error" role="alert">{{ field_errors.registry_id | safe }}</p>{% endif %}
       <p class="helper">A unique ID from your health unit's registry (letters, numbers and hyphens).</p>
     </div>
 
@@ -60,6 +65,7 @@
     <div class="form-group">
       <label for="enrol-discharge">Discharge date <span aria-hidden="true" style="color:#a2191f">*</span></label>
       <input id="enrol-discharge" name="discharge_date" type="date" required aria-required="true"
+             min="{{ date_min }}" max="{{ date_max }}"
              value="{{ form_values.get('discharge_date', '') }}">
       {% if field_errors.discharge_date %}<p class="field-error" role="alert">{{ field_errors.discharge_date }}</p>{% endif %}
     </div>
@@ -68,6 +74,7 @@
     <div class="form-group">
       <label for="enrol-birth">Baby's birth date <span aria-hidden="true" style="color:#a2191f">*</span></label>
       <input id="enrol-birth" name="baby_birth_date" type="date" required aria-required="true"
+             min="{{ date_min }}" max="{{ date_max }}"
              value="{{ form_values.get('baby_birth_date', '') }}">
       {% if field_errors.baby_birth_date %}<p class="field-error" role="alert">{{ field_errors.baby_birth_date }}</p>{% endif %}
     </div>
