@@ -2,6 +2,8 @@
 
 Cura is an SMS check-in and triage system that helps Ontario public-health nurses find the new mothers who need a call today. After the routine 48-hour postpartum call, it texts each mother short check-ins in English, French, Spanish or Mandarin until her baby turns one, then ranks every reply in a single nurse queue. It is a working prototype on fictional data, built for the IBM AI Builder Challenge.
 
+**Live demo:** [cura-ai-xvgy.onrender.com](https://cura-ai-xvgy.onrender.com). Choose any demo nurse to sign in; nothing to install. The first load after a quiet spell can take up to a minute while the free server wakes up.
+
 **Demo video:** link coming soon.
 
 ## How it works
@@ -37,10 +39,9 @@ The AI reads but never writes to mothers. Urgency can only go up automatically, 
 | Audit log | Stores references only, never message text, and cannot be edited | `cura/audit.py` |
 | Nurse dashboard | Provides the web app nurses use | `cura/web/` |
 
-The AI reads but never writes to mothers. Urgency can only go up automatically, and only a nurse can lower it, with a logged reason. When Granite is unsure, gives invalid output or cannot be reached, the reply is marked at least yellow so a nurse reads it.
 ## The nurse dashboard
 
-Nurses work from a web dashboard at http://127.0.0.1:8000 (see [Run it](#run-it)).
+Nurses work from a web dashboard. Try the [live demo](https://cura-ai-xvgy.onrender.com), or run it on your own machine at http://127.0.0.1:8000 (see [Run it](#run-it)).
 
 | Page | What it shows |
 |---|---|
@@ -69,6 +70,16 @@ On a sealed holdout of 300 replies in four languages, **170 of 180 urgent replie
 
 ## Run it
 
+### Try it online
+
+Open **https://cura-ai-xvgy.onrender.com** and choose any demo nurse to sign in. Nothing needs to be installed.
+
+- The four demo stories were already played on a laptop running IBM Granite, and their recorded results are loaded. Granite does not run on the server, so a new message typed into the phone simulator on the Demo tools page is read by the rules and the labelled offline stand-in.
+- Everyone who opens the link shares one copy of the demo. **Demo tools → Reset demo database** restores the recorded state, and it is also restored each time the server restarts.
+- The site runs on Render's free plan, which sleeps after about 15 minutes without visitors. The first page after that can take up to a minute to load.
+
+### Run it on your machine
+
 Cura needs Python 3.10 or later and runs without a GPU in offline mode.
 
 ```bash
@@ -85,7 +96,7 @@ cp .env.example .env            # set CURA_AI_MODE=ollama and OLLAMA_MODEL=grani
 python -m cura.demo check       # confirms Granite answers in the expected format
 ```
 
-> If you skip the Granite setup, set `CURA_AI_MODE=offline`. Cura then uses its rules and an offline stand-in for Granite.
+> If you skip the Granite setup, Cura runs in offline mode (`CURA_AI_MODE=offline`, the default). It then uses its rules and a labelled offline stand-in for Granite.
 
 ### How to run the demo
 
@@ -102,7 +113,7 @@ Lucía's and Camille's replies match no rule phrase, so only Granite can catch t
 CURA_AI_MODE=offline python -m pytest -q
 ```
 
-The suite has 2,488 tests and runs in a few minutes without a GPU. To reproduce the catch-rate figures, run `python scripts/catch_rate.py`. It scores every labelled reply through the real triage pipeline and saves a dated result in `docs/evidence/`.
+The suite has 2,506 tests and runs in under a minute without a GPU. To reproduce the catch-rate figures, run `python scripts/catch_rate.py`. It scores every labelled reply through the real triage pipeline and saves a dated result in `docs/evidence/`.
 
 ## License
 
