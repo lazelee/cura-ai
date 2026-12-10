@@ -241,6 +241,57 @@ def _baby_age(birth_date_str: str | None, now_local: datetime) -> str:
         return ""
 
 
+# ---------------------------------------------------------------------------
+# Bell notifications: one definition of "unread" shared by the badge and panel
+# ---------------------------------------------------------------------------
+
+# The bell lists inbound replies from the last 48 hours of demo-clock time.
+_BELL_WINDOW = timedelta(hours=48)
+
+
+def _bell_since(conn: sqlite3.Connection) -> str:
+    return clock.iso(clock.now(conn) - _BELL_WINDOW)
+
+
+def _bell_read_state() -> tuple[str, set]:
+    """Read state is kept in the session: a mark-all timestamp plus individually read ids."""
+    last_read = session.get("notifications_last_read") or "1970-01-01T00:00:00+00:00"
+    read_set = set(session.get("notifications_read", []))
+    return last_read, read_set
+
+
+def _bell_is_read(msg_id: int, created_at: str, last_read: str, read_set: set) -> bool:
+    return msg_id in read_set or created_at <= last_read
+
+
+def _bell_unread(conn: sqlite3.Connection) -> dict:
+    """Unread reply counts for the bell badge, over exactly the replies the panel lists."""
+    if not session.get("nurse_id"):
+        return {"unread": 0, "unread_red": 0}
+    last_read, read_set = _bell_read_state()
+    rows = conn.execute(
+        "SELECT m.id, m.created_at, t.final_tier "
+        "FROM messages m "
+        "JOIN triage_results t ON t.message_id = m.id "
+        "JOIN mothers mo ON mo.id = m.mother_id "
+        "WHERE m.direction = 'in' AND m.created_at > ?",
+        (_bell_since(conn),),
+    ).fetchall()
+    unread = 0
+    unread_red = 0
+    for r in rows:
+        if not _bell_is_read(r["id"], r["created_at"], last_read, read_set):
+            unread += 1
+            if r["final_tier"] == "red":
+                unread_red += 1
+    return {"unread": unread, "unread_red": unread_red}
+
+
+def _bell_context(conn: sqlite3.Connection) -> dict:
+    counts = _bell_unread(conn)
+    return {"bell_unread": counts["unread"], "bell_unread_red": counts["unread_red"]}
+
+
 def _common(conn: sqlite3.Connection, nurse: dict | None = None) -> dict:
     now_local = _now_local(conn)
     return dict(
@@ -250,6 +301,7 @@ def _common(conn: sqlite3.Connection, nurse: dict | None = None) -> dict:
         lang_names=LANGUAGE_NAMES,
         signed_in=nurse,
         health_unit=get_settings().health_unit,
+        **_bell_context(conn),
     )
 
 
@@ -1028,35 +1080,15 @@ def api_queue_version():
             "SELECT COUNT(*) AS n FROM queue_items WHERE status = 'open' AND tier = 'red'"
         ).fetchone()["n"]
 
-        # Unread counts for the bell (read state stored in session as a demo timestamp)
-        nurse_id = session.get("nurse_id")
-        last_read = session.get("notifications_last_read")
-        unread = 0
-        unread_red = 0
-        if nurse_id:
-            since_ts = last_read or "1970-01-01T00:00:00+00:00"
-            read_set = set(session.get("notifications_read", []))
-            rows = conn.execute(
-                "SELECT m.id, t.final_tier, m.mother_id, mo.safe_to_text "
-                "FROM messages m "
-                "JOIN triage_results t ON t.message_id = m.id "
-                "JOIN mothers mo ON mo.id = m.mother_id "
-                "WHERE m.direction = 'in' AND m.created_at > ? "
-                "ORDER BY m.id DESC LIMIT 100",
-                (since_ts,),
-            ).fetchall()
-            for r in rows:
-                if r["id"] not in read_set:
-                    unread += 1
-                    if r["final_tier"] == "red":
-                        unread_red += 1
+        # Unread counts for the bell, computed the same way as the panel's read flags
+        bell = _bell_unread(conn)
 
         return jsonify({
             "latest": row["latest"],
             "total": row["total"],
             "red": red_count,
-            "unread": unread,
-            "unread_red": unread_red,
+            "unread": bell["unread"],
+            "unread_red": bell["unread_red"],
         })
     finally:
         conn.close()
@@ -1076,9 +1108,7 @@ def api_notifications():
             return jsonify({"error": "unauthenticated"}), 401
 
         limit = min(int(request.args.get("limit", 30)), 100)
-        # 48 hours of demo-clock time
-        since_dt = clock.now(conn) - timedelta(hours=48)
-        since_ts = clock.iso(since_dt)
+        since_ts = _bell_since(conn)
 
         rows = conn.execute(
             "SELECT m.id AS message_id, m.mother_id, mo.first_name, "
@@ -1094,8 +1124,7 @@ def api_notifications():
             (since_ts, limit),
         ).fetchall()
 
-        last_read = session.get("notifications_last_read") or "1970-01-01T00:00:00+00:00"
-        read_set = set(session.get("notifications_read", []))
+        last_read, read_set = _bell_read_state()
 
         from cura.web.display import plain_reason
 
@@ -1115,7 +1144,7 @@ def api_notifications():
                     plain = (words[:67] + "…") if len(words) > 70 else words
                 summary_text = plain[:70]
 
-            read = (msg_id in read_set) or (r["created_at"] <= last_read)
+            read = _bell_is_read(msg_id, r["created_at"], last_read, read_set)
             entries.append({
                 "message_id": msg_id,
                 "mother_id": r["mother_id"],
@@ -1127,7 +1156,7 @@ def api_notifications():
                 "item_id": r["item_id"],
             })
 
-        return jsonify({"entries": entries})
+        return jsonify({"entries": entries, **_bell_unread(conn)})
     finally:
         conn.close()
 
@@ -1154,6 +1183,10 @@ def api_notifications_mark_one():
     if not nurse_id:
         return jsonify({"error": "unauthenticated"}), 401
     msg_id = request.json.get("message_id") if request.is_json else None
+    try:
+        msg_id = int(msg_id) if msg_id is not None else None
+    except (TypeError, ValueError):
+        msg_id = None
     if msg_id is not None:
         read_set = list(session.get("notifications_read", []))
         if msg_id not in read_set:
@@ -1194,6 +1227,7 @@ def demo_page():
             lang_names=LANGUAGE_NAMES,
             signed_in=nurse,
             health_unit=get_settings().health_unit,
+            **_bell_context(conn),
         )
     finally:
         conn.close()

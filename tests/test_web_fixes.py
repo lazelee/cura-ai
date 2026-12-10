@@ -509,3 +509,77 @@ class TestBellButton:
         r = client.get(url, follow_redirects=True)
         assert r.status_code == 200
         assert b'id="bell-panel"' in r.data, f"bell-panel not found on {url}"
+
+
+# ===========================================================================
+# Bell badge count: same number as the panel, on every page, drops by one
+# ===========================================================================
+
+def _badge_count(html: bytes) -> int:
+    """Read the unread count off the server-rendered bell badge."""
+    import re
+    m = re.search(rb'id="bell-badge" data-unread="(\d+)"', html)
+    assert m, "bell badge with data-unread not found"
+    return int(m.group(1))
+
+
+def _panel_unread(client) -> tuple[int, list]:
+    data = client.get("/api/notifications?limit=100").get_json()
+    return sum(1 for e in data["entries"] if not e["read"]), data["entries"]
+
+
+class TestBellBadgeCount:
+    PAGES = ["/", "/queue", "/mothers", "/checkins", "/unmatched", "/completed", "/demo"]
+
+    def test_badge_counts_unread_replies_not_red_items(self, client_with_story):
+        """The badge is the number of unread replies in the panel, not the red-item count."""
+        unread, entries = _panel_unread(client_with_story)
+        assert unread > 0, "demo stories should produce unread replies"
+        assert _badge_count(client_with_story.get("/").data) == unread
+        assert client_with_story.get("/api/queue-version").get_json()["unread"] == unread
+        unread_red = sum(1 for e in entries if not e["read"] and e["tier"] == "red")
+        assert client_with_story.get("/api/queue-version").get_json()["unread_red"] == unread_red
+
+    def test_notifications_api_reports_unread_count(self, client_with_story):
+        data = client_with_story.get("/api/notifications?limit=100").get_json()
+        assert data["unread"] == sum(1 for e in data["entries"] if not e["read"])
+
+    @pytest.mark.parametrize("url", PAGES)
+    def test_badge_shown_on_every_page(self, client_with_story, url):
+        unread, _ = _panel_unread(client_with_story)
+        r = client_with_story.get(url)
+        assert r.status_code == 200
+        assert _badge_count(r.data) == unread, f"badge wrong on {url}"
+        assert b"bell-dot-hidden" not in r.data, f"badge hidden on {url}"
+
+    def test_badge_shown_on_item_page(self, client_with_story):
+        unread, _ = _panel_unread(client_with_story)
+        item_id = _first_item_id(client_with_story)
+        assert _badge_count(client_with_story.get(f"/item/{item_id}").data) == unread
+
+    def test_mark_one_drops_count_by_one(self, client_with_story):
+        before, entries = _panel_unread(client_with_story)
+        target = next(e for e in entries if not e["read"])
+        client_with_story.post(
+            "/api/notifications/mark-one",
+            data=json.dumps({"message_id": target["message_id"]}),
+            content_type="application/json",
+        )
+        assert client_with_story.get("/api/queue-version").get_json()["unread"] == before - 1
+        dest = f"/item/{target['item_id']}" if target["item_id"] else f"/mother/{target['mother_id']}"
+        assert _badge_count(client_with_story.get(dest).data) == before - 1
+
+    def test_mark_one_accepts_string_id(self, client_with_story):
+        before, entries = _panel_unread(client_with_story)
+        target = next(e for e in entries if not e["read"])
+        client_with_story.post(
+            "/api/notifications/mark-one",
+            data=json.dumps({"message_id": str(target["message_id"])}),
+            content_type="application/json",
+        )
+        assert client_with_story.get("/api/queue-version").get_json()["unread"] == before - 1
+
+    def test_mark_all_hides_badge(self, client_with_story):
+        client_with_story.post("/api/notifications/mark-read")
+        for url in self.PAGES:
+            assert _badge_count(client_with_story.get(url).data) == 0

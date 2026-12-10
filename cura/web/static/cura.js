@@ -100,6 +100,10 @@
 
   var refreshTimer = null;
 
+  /* Current badge counts, seeded from the server-rendered badge */
+  var badgeUnread = badge ? (parseInt(badge.dataset.unread, 10) || 0) : 0;
+  var badgeUnreadRed = badge ? (parseInt(badge.dataset.unreadRed, 10) || 0) : 0;
+
   /* ── helpers ── */
   function relativeTime(isoString) {
     if (!isoString) return "";
@@ -124,6 +128,9 @@
   }
 
   function renderEntries(data) {
+    if (typeof data.unread === "number") {
+      updateBadge(data.unread, data.unread_red || 0);
+    }
     var list = data.entries || [];
     if (list.length === 0) {
       entries.innerHTML = '<p class="bell-empty">No new replies.</p>';
@@ -137,7 +144,9 @@
         : "/mother/" + e.mother_id;
       html += '<a class="bell-entry ' + readClass + '" href="' + href + '"'
             + ' role="listitem"'
-            + ' data-msg-id="' + e.message_id + '">'
+            + ' data-msg-id="' + e.message_id + '"'
+            + ' data-tier="' + _esc(e.tier) + '"'
+            + ' data-read="' + (e.read ? "1" : "0") + '">'
             + '<div class="bell-entry-line1">'
             + (e.read ? "" : '<span class="bell-entry-dot" aria-hidden="true"></span>')
             + tierTag(e.tier)
@@ -155,11 +164,20 @@
         ev.preventDefault();
         var msgId = parseInt(el.dataset.msgId, 10);
         var dest = el.getAttribute("href");
+        // Only this entry becomes read: drop the badge by one, not to zero
+        if (el.dataset.read !== "1") {
+          el.dataset.read = "1";
+          el.classList.remove("unread");
+          el.classList.add("read");
+          updateBadge(badgeUnread - 1,
+                      badgeUnreadRed - (el.dataset.tier === "red" ? 1 : 0));
+        }
+        function go() { window.location.href = dest; }
         fetch("/api/notifications/mark-one", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({message_id: msgId}),
-        }).then(function () { window.location.href = dest; });
+        }).then(go, go);
       });
     });
 
@@ -185,6 +203,12 @@
 
   function updateBadge(unread, unreadRed) {
     if (!badge) return;
+    unread = Math.max(0, unread);
+    unreadRed = Math.max(0, Math.min(unreadRed, unread));
+    badgeUnread = unread;
+    badgeUnreadRed = unreadRed;
+    badge.dataset.unread = unread;
+    badge.dataset.unreadRed = unreadRed;
     if (unread > 0) {
       badge.textContent = unread;
       badge.style.background = unreadRed > 0 ? "#da1e28" : "#6f6f6f";
@@ -267,13 +291,22 @@
   }
 
   /* ── Poll queue-version every 15 s to keep the badge fresh ── */
-  setInterval(function () {
-    fetch("/api/queue-version")
+  function refreshBadge() {
+    return fetch("/api/queue-version")
       .then(function (r) { return r.json(); })
       .then(function (data) {
         updateBadge(data.unread || 0, data.unread_red || 0);
-        if (!panel.hidden) loadPanel();
-      })
+      });
+  }
+
+  setInterval(function () {
+    refreshBadge()
+      .then(function () { if (!panel.hidden) loadPanel(); })
       .catch(function () {});
   }, 15000);
+
+  /* Back/forward cache restores the old page: refresh so the badge is not stale */
+  window.addEventListener("pageshow", function (ev) {
+    if (ev.persisted) refreshBadge().catch(function () {});
+  });
 }());

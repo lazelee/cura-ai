@@ -126,11 +126,14 @@
                 aria-label="Notifications"
                 aria-expanded="false"
                 aria-controls="bell-panel">
-          {% if counts is defined and counts.red %}
-            <span class="bell-dot" aria-label="{{ counts.red }} urgent item{{ 's' if counts.red != 1 else '' }}"
-                  id="bell-badge">{{ counts.red }}</span>
+          {% set bell_n = bell_unread | default(0) %}
+          {% set bell_n_red = bell_unread_red | default(0) %}
+          {% if bell_n %}
+            <span class="bell-dot" id="bell-badge" data-unread="{{ bell_n }}" data-unread-red="{{ bell_n_red }}"
+                  aria-label="{{ bell_n }} unread repl{{ 'ies' if bell_n != 1 else 'y' }}"
+                  {% if not bell_n_red %}style="background:#6f6f6f"{% endif %}>{{ bell_n }}</span>
           {% else %}
-            <span class="bell-dot bell-dot-hidden" id="bell-badge" aria-hidden="true"></span>
+            <span class="bell-dot bell-dot-hidden" id="bell-badge" data-unread="0" data-unread-red="0" aria-hidden="true"></span>
           {% endif %}
           <svg width="20" height="20" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" focusable="false">
             <path d="M28.7 20.3 26 17.6V14a10 10 0 0 0-9-9.95V2h-2v2.05A10 10 0 0 0 6 14v3.6l-2.7 2.7A1 1 0 0 0 3 21v3a1 1 0 0 0 1 1h7v.78a5.14 5.14 0 0 0 4.5 5.2A5 5 0 0 0 21 26v-1h7a1 1 0 0 0 1-1v-3a1 1 0 0 0-.3-.7ZM19 26a3 3 0 0 1-6 0v-1h6Zm8-3H5v-1.6l2.7-2.7A1 1 0 0 0 8 18v-4a8 8 0 0 1 16 0v4a1 1 0 0 0 .3.7l2.7 2.7Z"/>
