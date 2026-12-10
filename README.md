@@ -2,7 +2,7 @@
 
 Cura is an SMS check-in and triage system that helps Ontario public-health nurses find the new mothers who need a call today. After the routine 48-hour postpartum call, it texts each mother short check-ins in English, French, Spanish or Mandarin until her baby turns one, then ranks every reply in a single nurse queue. It is a working prototype on fictional data, built for the IBM AI Builder Challenge.
 
-**Live demo:** [cura-ai-xvgy.onrender.com](https://cura-ai-xvgy.onrender.com). Choose any demo nurse to sign in; nothing to install. The first load after a quiet spell can take up to a minute while the free server wakes up.
+**Live demo:** [cura-ai-xvgy.onrender.com](https://cura-ai-xvgy.onrender.com)
 
 **Demo video:** link coming soon.
 
