@@ -29,7 +29,7 @@
     {% for mid, label in story_names.items() %}
     <form method="post" action="{{ url_for('web.demo_play', mother_id=mid) }}"
           style="margin-bottom:0.5rem">
-      <button type="submit" class="btn btn-secondary btn-sm">{{ label }}</button>
+      <button type="submit" class="btn btn-secondary btn-sm btn-wrap">{{ label }}</button>
     </form>
     {% endfor %}
     <form method="post" action="{{ url_for('web.demo_play_all') }}"
@@ -75,7 +75,7 @@
         <input id="sim-text" name="text" type="text" required aria-required="true"
                placeholder="Type as her&hellip;">
       </div>
-      <button type="submit" class="btn btn-primary" style="margin-bottom:0.75rem">Send</button>
+      <button type="submit" class="btn btn-primary">Send</button>
     </form>
   </div>
 
