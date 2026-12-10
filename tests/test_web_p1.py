@@ -87,8 +87,8 @@ def client_stories(_db_with_stories):
 def _enrol_row(conn, suffix="99", nurse_id=NURSE_ID, phone="4165550199"):
     unit = conn.execute("SELECT id, name FROM health_units LIMIT 1").fetchone()
     nurse = conn.execute("SELECT id, display_name FROM nurses WHERE id = ?", (nurse_id,)).fetchone()
-    import datetime
-    today = datetime.date.today()
+    from cura import clock
+    today = clock.to_local(clock.now(conn)).date()  # the demo clock's date, so the row is valid on any real day
     return {
         "registry_id": f"TEST-{suffix}",
         "unit_id": unit["id"],
