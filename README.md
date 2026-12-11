@@ -4,7 +4,7 @@ Cura is an SMS check-in and triage system that helps public-health nurses find t
 
 **Live demo:** [cura-ai-demo.onrender.com](https://cura-ai-demo.onrender.com)
 
-**Demo video:** [cura-ai-demo-presentation](https://youtu.be/Z66wnhPbeJg)
+**Demo video:** [cura-ai-video](https://youtu.be/Z66wnhPbeJg)
 
 ## How it works
 
