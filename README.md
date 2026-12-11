@@ -2,7 +2,7 @@
 
 Cura is an SMS check-in and triage system that helps public-health nurses find the postpartum mothers who need a call today. After the routine 48-hour postpartum call, it texts each mother short check-ins in English, French, Spanish or Mandarin until her baby turns one, then ranks every reply in a single nurse queue. It is a working prototype on fictional data, built for the IBM AI Builder Challenge.
 
-**Live demo:** [cura-ai-xvgy.onrender.com](https://cura-ai-xvgy.onrender.com)
+**Live demo:** [cura-ai-demo.onrender.com](https://cura-ai-demo.onrender.com)
 
 **Demo video:** link coming soon.
 
@@ -41,7 +41,7 @@ The AI reads but never writes to mothers. Urgency can only go up automatically, 
 
 ## The nurse dashboard
 
-Nurses work from a web dashboard. Try the [live demo](https://cura-ai-xvgy.onrender.com), or run it on your own machine at http://127.0.0.1:8000 (see [Run it](#run-it)).
+Nurses work from a web dashboard. Try the [live demo](https://cura-ai-demo.onrender.com), or run it on your own machine at http://127.0.0.1:8000 (see [Run it](#run-it)).
 
 | Page | What it shows |
 |---|---|
@@ -72,7 +72,7 @@ On a sealed holdout of 300 replies in four languages, **170 of 180 urgent replie
 
 ### Try it online
 
-Open **https://cura-ai-xvgy.onrender.com** and choose any demo nurse to sign in. Nothing needs to be installed.
+Open **https://cura-ai-demo.onrender.com** and choose any demo nurse to sign in. Nothing needs to be installed.
 
 - The four demo stories were already played on a laptop running IBM Granite, and their recorded results are loaded. Granite does not run on the server, so a new message typed into the phone simulator on the Demo tools page is read by the rules and the labelled offline stand-in.
 - Everyone who opens the link shares one copy of the demo. **Demo tools → Reset demo database** restores the recorded state, and it is also restored each time the server restarts.
