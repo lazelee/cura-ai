@@ -58,9 +58,9 @@ Nurses work from a web dashboard. Try the [live demo](https://cura-ai-demo.onren
 ## How IBM Bob was used
 
 - **Plan and Ask modes:** Bob set up project ground rules and audited the repository read-only. The audit, in [AUDIT.md](Bob%20Logs/AUDIT.md), lists 29 findings.
-- **Agent mode:** Bob applied the audit fixes and archived 36 superseded evidence files. It also rebuilt the nurse dashboard, cut the item page load from about 35 s to about 13 ms, added the notification bell, and built the Mothers, Enrol and Check-ins pages.
+- **Agent mode:** Bob applied the audit fixes and archived 36 superseded evidence files. It also built the nurse dashboard, cut the item page load from about 35 s to about 13 ms, added the notification bell, and built the Mothers, Enrol and Check-ins pages.
 
-IBM Bob was unavailable for the first days of the challenge, so the triage engine, test sets and first dashboard were built with Claude Code before December 8. After every code change, Bob ran all 2,488 tests and a row-for-row rescore to confirm that no triage result changed. It logged every session in the [session log](Bob%20Logs/SESSION_LOG.md).
+IBM Bob was unavailable for the first days of the challenge, so the triage engine and test sets were built with Claude Code before December 8. After every code change, Bob ran all 2,488 tests and a row-for-row rescore to confirm that no triage result changed. It logged every session in the [session log](Bob%20Logs/SESSION_LOG.md).
 
 ## Results
 
@@ -113,7 +113,7 @@ Lucía's and Camille's replies match no rule phrase, so only Granite can catch t
 CURA_AI_MODE=offline python -m pytest -q
 ```
 
-The suite has 2,506 tests and runs in under a minute without a GPU. To reproduce the catch-rate figures, run `python scripts/catch_rate.py`. It scores every labelled reply through the real triage pipeline and saves a dated result in `docs/evidence/`.
+The suite has 2,569 tests and runs in under a minute without a GPU. To reproduce the catch-rate figures, run `python scripts/catch_rate.py`. It scores every labelled reply through the real triage pipeline and saves a dated result in `docs/evidence/`.
 
 ## License
 
