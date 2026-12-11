@@ -66,7 +66,7 @@ IBM Bob was unavailable for the first days of the challenge, so the triage engin
 
 Our results are based on our test dataset.
 
-On a sealed holdout of 300 replies in four languages, **170 of 180 urgent replies reached the urgent tier (94.4%)**, compared with 49 of 180 using rules alone ([evidence](docs/evidence/catch_rate_2026-12-07_granite4.1-8b_sealed_replies_holdout2.txt)). The holdout's SHA-256 was committed before scoring, and the set was scored once. Results were consistent across languages: 41 of 45 in English and French, and 44 of 45 in Spanish and Mandarin. On a laptop, Granite took a median of 4.3 s per reply when warm.
+On a sealed holdout of 300 replies in four languages, **170 of 180 urgent replies reached the urgent tier (94.4%)**, compared with 49 of 180 using rules alone ([evidence](docs/evidence/catch_rate_2026-12-07_granite4.1-8b_sealed_replies_holdout2.txt)). The holdout's SHA-256 was committed before scoring, and the set was scored once. Results were consistent across languages: 41 of 45 in English and French, and 44 of 45 in Spanish and Mandarin.
 
 ## Run it
 
@@ -80,7 +80,7 @@ Open **https://cura-ai-demo.onrender.com** and choose any demo nurse to sign in.
 
 ### Run it on your machine
 
-Cura needs Python 3.10 or later and runs without a GPU in offline mode.
+Cura needs Python 3.10 or later.
 
 ```bash
 git clone https://github.com/lazelee/cura-ai.git
