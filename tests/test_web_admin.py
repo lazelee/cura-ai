@@ -166,12 +166,12 @@ class TestImportPreview:
 
     def test_preview_of_example_file(self, client):
         html = _upload(client, EXAMPLE_FILE.read_bytes(), "import_example.csv").data.decode()
-        assert "Nothing has been saved yet." in html
-        counts = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", re.search(r'class="import-counts">(.*?)</ul>', html, re.S).group(1)))
-        assert "3 new mothers" in counts and "1 to update" in counts
-        assert "1 not enrolled by text" in counts and "1 rejected" in counts
+        assert "not saved yet" in html
+        stats = dict((label, int(num)) for num, label in re.findall(
+            r'<span class="stat-num">(\d+)</span><span class="stat-label">([^<]+)</span>', html))
+        assert stats == {"New": 3, "Updated": 1, "No change": 0, "Phone only": 1, "Rejected": 1}
         assert "phone must be a 10-digit" in html
-        assert "Import 4 mothers" in html
+        assert re.search(r'value="import"[^>]*>\s*Import 4\s*</button>', html)
 
     def test_preview_masks_phone_numbers(self, client):
         html = _upload(client, EXAMPLE_FILE.read_bytes(), "import_example.csv").data.decode()
@@ -180,7 +180,7 @@ class TestImportPreview:
 
     def test_nothing_to_import_has_no_import_button(self, client):
         html = _upload(client, _csv(_row(safe="no"))).data.decode()
-        assert "There is nothing new to import" in html
+        assert "Nothing new to import." in html
         assert 'value="import"' not in html
 
 
@@ -191,7 +191,7 @@ class TestImportConfirm:
         before = _counts(db_path)
         r = client.post("/import/confirm", data={"token": _token(html), "action": "import"})
         out = r.data.decode()
-        assert "3 enrolled, 1 updated" in out
+        assert "Imported 4 from import_example.csv." in out
         after = _counts(db_path)
         assert after["mothers"] == before["mothers"] + 3
         conn = connect(db_path)
@@ -211,7 +211,7 @@ class TestImportConfirm:
         client.post("/import/confirm", data={"token": token, "action": "import"})
         after_first = _counts(db_path)
         r = client.post("/import/confirm", data={"token": token, "action": "import"})
-        assert "no longer waiting" in r.data.decode()
+        assert "has expired" in r.data.decode()
         assert _counts(db_path) == after_first
 
     def test_cancel_changes_nothing(self, client, db_path):
@@ -219,16 +219,16 @@ class TestImportConfirm:
         before = _counts(db_path)
         token = _token(html)
         r = client.post("/import/confirm", data={"token": token, "action": "cancel"})
-        assert "Import cancelled" in r.data.decode()
+        assert "Cancelled. Nothing changed." in r.data.decode()
         r = client.post("/import/confirm", data={"token": token, "action": "import"})
-        assert "no longer waiting" in r.data.decode()
+        assert "has expired" in r.data.decode()
         assert _counts(db_path) == before
 
     @pytest.mark.parametrize("token", ("", "../../etc/passwd", "x" * 32, "0" * 31, "0" * 32))
     def test_bad_tokens_import_nothing(self, client, db_path, token):
         before = _counts(db_path)
         r = client.post("/import/confirm", data={"token": token, "action": "import"})
-        assert "no longer waiting" in r.data.decode()
+        assert "has expired" in r.data.decode()
         assert _counts(db_path) == before
 
     def test_import_matches_command_line_import(self, client, db_path, tmp_path):
@@ -257,36 +257,36 @@ class TestImportFileChecks:
 
     def test_no_file(self, client):
         r = client.post("/import", data={}, content_type="multipart/form-data")
-        assert "Choose a CSV file" in r.data.decode()
+        assert "Choose a file." in r.data.decode()
 
     def test_not_a_csv(self, client, db_path):
         before = _counts(db_path)
         r = _upload(client, b"%PDF-1.4", "registry.pdf")
-        assert "Choose a .csv file" in r.data.decode()
+        assert "Only .csv files can be imported." in r.data.decode()
         assert _counts(db_path) == before
 
     def test_too_large(self, client):
         r = _upload(client, b"a" * (MAX_UPLOAD_BYTES + 10))
-        assert "larger than 1 MB" in r.data.decode()
+        assert "File is over 1 MB." in r.data.decode()
 
     def test_empty(self, client):
         assert "The file is empty." in _upload(client, b"").data.decode()
 
     def test_header_only(self, client):
-        assert "no mothers" in _upload(client, _csv()).data.decode()
+        assert "No rows in the file." in _upload(client, _csv()).data.decode()
 
     def test_missing_columns(self, client):
         r = _upload(client, b"registry_id,first_name\nW1,Test\n")
-        assert "missing these columns" in r.data.decode() and "phone" in r.data.decode()
+        assert "Missing columns:" in r.data.decode() and "phone" in r.data.decode()
 
     def test_not_utf8(self, client):
         data = _csv(_row()).replace(b"Test", "Chloé".encode("latin-1"))
-        assert "not saved as UTF-8" in _upload(client, data).data.decode()
+        assert "Save the file as CSV UTF-8" in _upload(client, data).data.decode()
 
     def test_other_health_unit_blocks_the_whole_file(self, client, db_path):
         before = _counts(db_path)
         html = _upload(client, _csv(_row("W001"), _row("W002", "4165550292", unit="OTHER-UNIT"))).data.decode()
-        assert "Nothing was imported" in html and "another health unit" in html
+        assert "Not imported: rows for another health unit." in html
         assert "Row 3 (W002)" in html
         assert 'name="token"' not in html
         assert _counts(db_path) == before
@@ -309,8 +309,9 @@ class TestSmsPage:
 
     def test_shows_simulated_gateway(self, client):
         html = client.get("/sms").data.decode()
-        assert "SIMULATED" in html and "no real SMS is sent" in html
-        assert "CURA_SMS_PROVIDER=simulated" in html
+        assert "Simulated · no real texts sent" in html
+        assert "<option selected>Simulated</option>" in html
+        assert "Managed by your administrator" in html
 
     def test_counts_match_the_database(self, client, db_path):
         conn = connect(db_path)
@@ -318,8 +319,15 @@ class TestSmsPage:
         received = conn.execute("SELECT COUNT(*) FROM messages WHERE direction = 'in'").fetchone()[0]
         conn.close()
         html = client.get("/sms").data.decode()
-        assert f"<td>Texts sent to mothers</td><td>{sent}</td><td>{sent}</td>" in html  # all sent on the demo day
-        assert f"<td>Replies from mothers</td><td>{received}</td><td>{received}</td>" in html
+        stats = dict((label, int(num)) for num, label in re.findall(
+            r'<span class="stat-num">(\d+)</span><span class="stat-label">([^<]+)</span>', html))
+        assert sent > 0  # all sent on the demo day
+        assert stats == {"Sent": sent, "Replies": received, "Unknown numbers": 0}
+
+    def test_provider_fields_are_locked(self, client):
+        html = client.get("/sms").data.decode()
+        assert "<fieldset disabled>" in html
+        assert 'type="password"' in html and "value=" not in html.split("<fieldset disabled>")[1].split("</fieldset>")[0]
 
     def test_has_no_form(self, client):
         assert "<form" not in client.get("/sms").data.decode().split('class="admin-page"')[1]
@@ -335,10 +343,36 @@ class TestSettingsPage:
 
     def test_shows_running_settings(self, client):
         html = client.get("/settings").data.decode()
-        for text in ("Toronto Public Health (demo)", "America/Toronto", "Monday to Friday", "811",
-                     "English", "French", "Spanish", "Mandarin Chinese", "CURA_AI_MODE", "CURA_SMS_PROVIDER"):
-            assert text in html
-        assert "Offline stand-in" in html  # tests run with CURA_AI_MODE=offline
+        for value in ("Toronto Public Health (demo)", "America/Toronto", "Monday to Friday", "8:30 AM",
+                      "4:30 PM", "10:00 AM", "811", "Offline stand-in", "Simulated"):
+            assert f'value="{value}"' in html
+        for name in ("English", "French", "Spanish", "Mandarin Chinese"):
+            assert f"checked> {name}" in html
+        assert "Managed by your administrator" in html
+
+    def test_every_field_is_locked(self, client):
+        html = client.get("/settings").data.decode().split('class="admin-page"')[1]
+        assert html.count("<fieldset disabled") == html.count("<fieldset")
+        assert html.count("<fieldset") >= 6
+
+    def test_without_recorded_granite_results_ai_shows_offline(self, client, monkeypatch):
+        from cura.web import hosted
+        monkeypatch.setattr(hosted, "is_hosted", lambda: True)
+        assert 'value="Offline stand-in"' in client.get("/settings").data.decode()
+
+    def test_hosted_demo_names_the_recorded_granite_model(self, tmp_path, monkeypatch):
+        """The hosted site runs offline but shows results recorded with Granite: say so, from the data."""
+        from pathlib import Path
+        snap = Path(__file__).resolve().parents[1] / "data" / "demo" / "hosted_snapshot.db"
+        monkeypatch.setenv("CURA_DEMO_SNAPSHOT", str(snap))  # how the hosted site starts
+        app = create_app(db_path=tmp_path / "hosted.db")
+        app.config["TESTING"] = True
+        with app.test_client() as c:
+            with c.session_transaction() as sess:
+                sess["nurse_id"] = NURSE_ID
+            html = c.get("/settings").data.decode()
+        assert 'value="IBM Granite (recorded results)"' in html
+        assert 'value="granite4.1:8b"' in html
 
     def test_has_no_form(self, client):
         assert "<form" not in client.get("/settings").data.decode().split('class="admin-page"')[1]

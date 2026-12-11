@@ -771,31 +771,53 @@ textarea { resize: vertical; min-height: 5rem; }
 }
 
 /* ── Admin pages: Import registry, SMS, Settings (scoped so no other page changes) ── */
-.admin-page .card { max-width: 72rem; }
+.admin-page { max-width: 60rem; }
 .admin-page code {
   font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.8125rem;
-  background: #f4f4f4; padding: 0.05rem 0.3rem; border-radius: 2px; overflow-wrap: anywhere;
+  background: #f4f4f4; padding: 0.05rem 0.3rem; border-radius: 2px;
 }
-.admin-page .flash-list code { background: rgba(255, 255, 255, 0.6); }
-.admin-page p { margin-bottom: 0.75rem; }
-.admin-page input[type="file"] { display: block; max-width: 100%; padding: 0.5rem 0; font-size: 0.9375rem; }
-.import-lead { font-size: 0.9375rem; }
-.import-counts { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
-.import-counts li { font-size: 0.9375rem; }
-.import-subhead { font-size: 0.9375rem; font-weight: 600; margin: 1.25rem 0 0.5rem; }
-.import-reason { overflow-wrap: anywhere; }
-.import-list { margin: 0.5rem 0 0.75rem 1.25rem; line-height: 1.6; }
-.import-list li { margin-bottom: 0.25rem; }
-.import-columns { line-height: 2; }
-.import-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1.25rem; }
-.import-actions .helper { margin: 0; }
-.import-downloads { margin-top: 1rem; font-size: 0.875rem; }
-.sms-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-weight: 600; }
-.sms-activity td:not(:first-child), .sms-activity th:not(:first-child) { text-align: right; width: 10rem; }
-.settings-table td:first-child { width: 28%; }
-.settings-table td:last-child { width: 30%; }
-.settings-value { font-weight: 600; overflow-wrap: break-word; }
-.settings-where { color: #6f6f6f; font-size: 0.8125rem; overflow-wrap: break-word; }
+.admin-page .admin-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 0.5rem 1rem; border-bottom: 1px solid #e0e0e0; margin-bottom: 1rem; }
+.admin-page .admin-card-head h2 { border-bottom: 0; margin-bottom: 0.5rem; padding-bottom: 0; }
+.admin-page .admin-file { font-size: 0.8125rem; color: #6f6f6f; margin-bottom: 0.5rem; }
+.admin-page .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.admin-page .stat { display: flex; flex-direction: column; padding: 0.75rem 1rem; background: #f4f4f4; border-left: 3px solid #c6c6c6; }
+.admin-page .stat-num { font-size: 1.75rem; font-weight: 600; line-height: 1.2; color: #161616; font-variant-numeric: tabular-nums; }
+.admin-page .stat-label { font-size: 0.8125rem; color: #525252; }
+.admin-page .stat-good { border-left-color: #24a148; }
+.admin-page .stat-warn { border-left-color: #f1c21b; }
+.admin-page .stat-bad { border-left-color: #da1e28; }
+.admin-page .import-subhead { font-size: 0.875rem; font-weight: 600; margin: 1.25rem 0 0.5rem; }
+.admin-page .import-subhead-bad { color: #a2191f; }
+.admin-page .import-reason { overflow-wrap: anywhere; }
+.admin-page .import-list { margin: 0.5rem 0 0 1.25rem; line-height: 1.7; }
+.admin-page .import-actions { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; margin-top: 1.25rem; }
+.admin-page .import-upload input[type="file"] {
+  display: block; width: 100%; padding: 1.25rem 1rem; font-size: 0.9375rem;
+  border: 1px dashed #8d8d8d; border-radius: 2px; background: #f4f4f4; cursor: pointer;
+}
+.admin-page .import-upload input[type="file"]:focus { outline: 2px solid #0f62fe; outline-offset: -2px; }
+.admin-page .import-format { margin-top: 1.25rem; border-top: 1px solid #e0e0e0; padding-top: 0.75rem; font-size: 0.875rem; }
+.admin-page .import-format summary { cursor: pointer; color: #0f62fe; font-weight: 600; }
+.admin-page .import-columns { margin-top: 0.75rem; line-height: 2; }
+.admin-page .status-pill { display: inline-block; font-size: 0.8125rem; font-weight: 600; padding: 0.2rem 0.6rem;
+  border-radius: 12px; background: #defbe6; color: #0e6027; margin-bottom: 0.5rem; }
+.admin-page .status-pill-off { background: #f4f4f4; color: #525252; border: 1px solid #c6c6c6; }
+.admin-page fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.admin-page .admin-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0 1.25rem; }
+.admin-page input[type="password"] {
+  display: block; width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #8d8d8d; border-radius: 2px;
+  font-family: inherit; font-size: 1rem; line-height: 1.5; min-height: 44px;
+}
+.admin-page fieldset:disabled input, .admin-page fieldset:disabled select {
+  background: #f4f4f4; color: #161616; border-color: #c6c6c6; cursor: not-allowed; opacity: 1;
+  -webkit-text-fill-color: #161616;
+}
+.admin-page fieldset:disabled input::placeholder { color: #8d8d8d; -webkit-text-fill-color: #8d8d8d; }
+.admin-page .admin-checks { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.admin-page .admin-check { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 400; color: #161616; margin: 0; }
+.admin-page .admin-lock { font-size: 0.8125rem; color: #6f6f6f; margin: 0.25rem 0 0; }
+.admin-page .admin-lock-top { margin: 0 0 0.75rem; }
 
 /* ── Demo simulator ───────────────────────────────────────────────────── */
 .phone-screen {

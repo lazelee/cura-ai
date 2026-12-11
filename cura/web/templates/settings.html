@@ -4,28 +4,35 @@
 
 {% block content %}
 <div class="admin-page">
-<ul class="flash-list" role="note">
-  <li class="flash-info">These are the settings Cura is running with. They are shown here, not edited here:
-    a health unit sets them in the server's <code>.env</code> file, and clinical cut-offs change only in code,
-    after clinical sign-off. A new health unit or language is added through configuration, not a rebuild.</li>
-  {% if hosted_demo and ai_mode != "ollama" %}
-  <li class="flash-info">Hosted demo: IBM Granite does not run on this server. The four stories show results
-    recorded with Granite on our laptop; new messages here use the offline stand-in.</li>
-  {% endif %}
-</ul>
+<p class="admin-lock admin-lock-top">&#128274; Managed by your administrator</p>
 
-{% for g in groups %}
+{% for section in sections %}
 <div class="card">
-  <h2>{{ g.title }}</h2>
-  <table class="data-table settings-table" aria-label="{{ g.title }} settings">
-    <thead><tr><th>Setting</th><th>Value</th><th>Changed in</th></tr></thead>
-    <tbody>
-    {% for label, value, where in g.rows %}
-      <tr><td>{{ label }}</td><td class="settings-value">{{ value }}</td><td class="settings-where">{{ where }}</td></tr>
+  <h2>{{ section.title }}</h2>
+  <fieldset disabled aria-label="{{ section.title }}">
+    <div class="admin-fields">
+    {% for f in section.fields %}
+      {% set fid = "set-" ~ section.key ~ "-" ~ loop.index %}
+      <div class="form-group">
+        <label for="{{ fid }}">{{ f.label }}</label>
+        <input id="{{ fid }}" type="text" value="{{ f.value }}">
+      </div>
     {% endfor %}
-    </tbody>
-  </table>
+    </div>
+  </fieldset>
 </div>
 {% endfor %}
+
+<div class="card">
+  <h2>Languages</h2>
+  <fieldset disabled aria-label="Languages">
+    <div class="admin-checks">
+    {% for code, name, on in languages %}
+      <label class="admin-check"><input type="checkbox" {% if on %}checked{% endif %}> {{ name }}</label>
+    {% endfor %}
+    </div>
+  </fieldset>
+</div>
+
 </div>
 {% endblock %}

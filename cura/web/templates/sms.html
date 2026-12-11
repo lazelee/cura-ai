@@ -4,60 +4,54 @@
 
 {% block content %}
 <div class="admin-page">
-<div class="card">
-  <h2>Gateway</h2>
-  {% if provider == "simulated" %}
-  <p class="sms-status"><span class="tag tag-offline">SIMULATED</span> Prototype gateway: no real SMS is sent or received.</p>
-  <p>Texts to mothers are stored in Cura's database and shown in the dashboard. Replies come in through
-    Demo tools (the phone simulator and the four stories) and go through the same triage as a real text would.</p>
-  {% else %}
-  <p class="sms-status"><span class="tag tag-clinical">{{ provider | upper }}</span></p>
-  {% endif %}
-  <p class="helper">Setting: <code>CURA_SMS_PROVIDER={{ provider }}</code> in the server's <code>.env</code> file.
-    It is shown here, not edited here.</p>
-</div>
 
 <div class="card">
-  <h2>Activity</h2>
-  <div class="table-wrap">
-  <table class="data-table sms-activity" aria-label="Text message activity">
-    <thead><tr><th></th><th>Today ({{ now_local.strftime("%a %b %-d") }})</th><th>All time</th></tr></thead>
-    <tbody>
-      <tr><td>Texts sent to mothers</td><td>{{ activity.sent_today }}</td><td>{{ activity.sent_total }}</td></tr>
-      <tr><td>Replies from mothers</td><td>{{ activity.received_today }}</td><td>{{ activity.received_total }}</td></tr>
-      <tr><td>Texts from unknown numbers</td><td>{{ activity.unknown_today }}</td><td>{{ activity.unknown_total }}</td></tr>
-    </tbody>
-  </table>
+  <div class="admin-card-head">
+    <h2>Today</h2>
+    <span class="admin-file">{{ now_local.strftime("%a %b %-d") }}</span>
   </div>
-  <p class="helper">Last message: {% if last_message_at %}{{ last_message_at | local_time }}{% else %}none yet{% endif %}.</p>
+  <div class="stat-row">
+    <div class="stat"><span class="stat-num">{{ activity.sent_today }}</span><span class="stat-label">Sent</span></div>
+    <div class="stat"><span class="stat-num">{{ activity.received_today }}</span><span class="stat-label">Replies</span></div>
+    <div class="stat"><span class="stat-num">{{ activity.unknown_today }}</span><span class="stat-label">Unknown numbers</span></div>
+  </div>
 </div>
 
 <div class="card">
-  <h2>Rules every text follows</h2>
-  <p>These are enforced in the gateway code, so they stay the same when a real provider is connected.</p>
-  <ul class="import-list">
-    <li>Every text to a mother is an approved message from the library. The AI never writes a message.</li>
-    <li>A mother whose phone may not be private only ever gets neutral wording, including every safety message.</li>
-    <li>STOP, in any supported language, ends her check-ins at once.</li>
-    <li>Texts from numbers not in the registry are read by rules only. Emergencies and crises get the neutral
-      safety message; anything else gets one short reply a day that names no program.</li>
-    <li>Logs and the audit trail record references only, never what a mother wrote.</li>
-  </ul>
+  <div class="admin-card-head">
+    <h2>Provider</h2>
+    {% if provider == "simulated" %}
+    <span class="status-pill status-pill-off">Simulated · no real texts sent</span>
+    {% else %}
+    <span class="status-pill">{{ provider }}</span>
+    {% endif %}
+  </div>
+  <div class="admin-form" role="group" aria-label="SMS provider (managed by your administrator)">
+    <fieldset disabled>
+      <div class="admin-fields">
+        <div class="form-group">
+          <label for="sms-provider">Provider</label>
+          <select id="sms-provider">
+            <option selected>{{ "Simulated" if provider == "simulated" else provider }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="sms-number">Sending number</label>
+          <input id="sms-number" type="text" placeholder="Not set">
+        </div>
+        <div class="form-group">
+          <label for="sms-account">Account ID</label>
+          <input id="sms-account" type="text" placeholder="Not set">
+        </div>
+        <div class="form-group">
+          <label for="sms-key">API key</label>
+          <input id="sms-key" type="password" placeholder="Not set" autocomplete="off">
+        </div>
+      </div>
+    </fieldset>
+  </div>
+  <p class="admin-lock">&#128274; Managed by your administrator</p>
 </div>
 
-<div class="card">
-  <h2>Connecting a real SMS provider (pilot)</h2>
-  <p>Not connected in this prototype. Moving to a pilot takes these steps; the triage, queue and dashboard
-    stay as they are.</p>
-  <ol class="import-list">
-    <li>Choose a Canadian SMS provider, with a second provider on standby.</li>
-    <li>Add the provider's adapter to the gateway: it sends each approved text and receives replies through
-      the provider's webhook.</li>
-    <li>Put the account details in the <code>.env</code> file on the health unit's server, never in the dashboard,
-      and set <code>CURA_SMS_PROVIDER</code> to the provider.</li>
-    <li>Send a test text to a staff phone and check that the reply appears in the dashboard.</li>
-    <li>Have clinicians review the message library before any mother is enrolled.</li>
-  </ol>
-</div>
 </div>
 {% endblock %}

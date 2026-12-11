@@ -5,7 +5,7 @@
 {% macro people_table(people, label) %}
 <div class="table-wrap">
 <table class="data-table" aria-label="{{ label }}">
-  <thead><tr><th>Registry ID</th><th>First name</th><th>Language</th><th>Phone</th><th>Nurse</th><th>Safe to text</th></tr></thead>
+  <thead><tr><th>ID</th><th>Name</th><th>Language</th><th>Phone</th><th>Nurse</th><th>Texts</th></tr></thead>
   <tbody>
   {% for p in people %}
     <tr>
@@ -14,7 +14,7 @@
       <td>{{ p.language }}</td>
       <td>{{ p.phone }}</td>
       <td>{{ p.nurse }}</td>
-      <td>{% if p.safe_to_text == "neutral" %}Neutral wording{% else %}Yes{% endif %}</td>
+      <td>{% if p.safe_to_text == "neutral" %}Neutral{% else %}Standard{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
@@ -22,155 +22,103 @@
 </div>
 {% endmacro %}
 
-{% macro problem_rows(not_enrolled, rejected) %}
-{% if rejected %}
-<h3 class="import-subhead">Rejected: fix these rows and upload again ({{ rejected|length }})</h3>
+{% macro problem_table(rows, label) %}
 <div class="table-wrap">
-<table class="data-table" aria-label="Rejected rows">
-  <thead><tr><th>Row</th><th>Registry ID</th><th>Reason</th></tr></thead>
+<table class="data-table" aria-label="{{ label }}">
+  <thead><tr><th>Row</th><th>ID</th><th>Reason</th></tr></thead>
   <tbody>
-  {% for r in rejected %}
-    <tr><td>{{ r.row }}</td><td>{{ r.id or "—" }}</td><td class="import-reason">{{ r.reasons | join(" ") }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
-{% endif %}
-{% if not_enrolled %}
-<h3 class="import-subhead">Not enrolled by text: her nurse follows up by phone ({{ not_enrolled|length }})</h3>
-<div class="table-wrap">
-<table class="data-table" aria-label="Rows not enrolled by text">
-  <thead><tr><th>Row</th><th>Registry ID</th><th>Reason</th></tr></thead>
-  <tbody>
-  {% for r in not_enrolled %}
+  {% for r in rows %}
     <tr><td>{{ r.row }}</td><td>{{ r.id or "—" }}</td><td class="import-reason">{{ r.reason }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
-{% endif %}
+{% endmacro %}
+
+{% macro results(show_unchanged) %}
+<div class="stat-row">
+  <div class="stat stat-good"><span class="stat-num">{{ added|length }}</span><span class="stat-label">New</span></div>
+  <div class="stat"><span class="stat-num">{{ updated|length }}</span><span class="stat-label">Updated</span></div>
+  {% if show_unchanged %}<div class="stat"><span class="stat-num">{{ unchanged|length }}</span><span class="stat-label">No change</span></div>{% endif %}
+  <div class="stat{% if not_enrolled %} stat-warn{% endif %}"><span class="stat-num">{{ not_enrolled|length }}</span><span class="stat-label">Phone only</span></div>
+  <div class="stat{% if rejected %} stat-bad{% endif %}"><span class="stat-num">{{ rejected|length }}</span><span class="stat-label">Rejected</span></div>
+</div>
+{% if rejected %}<h3 class="import-subhead import-subhead-bad">Rejected</h3>{{ problem_table(rejected, "Rejected rows") }}{% endif %}
+{% if not_enrolled %}<h3 class="import-subhead">Phone only (not safe to text)</h3>{{ problem_table(not_enrolled, "Phone-only rows") }}{% endif %}
+{% if added %}<h3 class="import-subhead">New</h3>{{ people_table(added, "New mothers") }}{% endif %}
+{% if updated %}<h3 class="import-subhead">Updated</h3>{{ people_table(updated, "Updated mothers") }}{% endif %}
 {% endmacro %}
 
 {% block content %}
 <div class="admin-page">
 
-{% if hosted_demo %}
-<ul class="flash-list" role="note">
-  <li class="flash-info">Hosted demo: imports change the shared demo data. Demo tools → Reset demo database restores it.
-    The demo clock is fixed on Wednesday, Dec 9, 2026, so dates in the file must be on or before that day.</li>
-</ul>
-{% endif %}
-
 {% if error or other_unit %}
 <ul class="flash-list" role="alert">
   <li class="flash-error">
     {% if other_unit %}
-      Nothing was imported. {% if file_name %}{{ file_name }}{% else %}The file{% endif %} has rows for another health unit.
-      Remove them and upload the file again.
+      Not imported: rows for another health unit.
       <ul class="import-list">
-        {% for row, rid, reason in other_unit %}<li>Row {{ row }}{% if rid %} ({{ rid }}){% endif %}: {{ reason }}</li>{% endfor %}
+        {% for row, rid, reason in other_unit %}<li>Row {{ row }}{% if rid %} ({{ rid }}){% endif %}</li>{% endfor %}
       </ul>
-    {% else %}
-      {{ error }}
-    {% endif %}
+    {% else %}{{ error }}{% endif %}
   </li>
 </ul>
 {% endif %}
-
-{% if cancelled %}
-<ul class="flash-list" role="status"><li class="flash-info">Import cancelled. Nothing was changed.</li></ul>
-{% endif %}
+{% if cancelled %}<ul class="flash-list" role="status"><li class="flash-info">Cancelled. Nothing changed.</li></ul>{% endif %}
 
 {% if stage == "preview" %}
-{# ── Step 2: preview (nothing saved yet) ─────────────────────────────── #}
 <div class="card">
-  <h2>Check before importing</h2>
-  <p class="import-lead"><strong>{{ file_name }}</strong>: {{ total_rows }} row{{ "" if total_rows == 1 else "s" }} checked.
-    Nothing has been saved yet.</p>
-  <ul class="import-counts">
-    <li><strong>{{ added|length }}</strong> new mother{{ "" if added|length == 1 else "s" }} to enrol</li>
-    <li><strong>{{ updated|length }}</strong> to update</li>
-    <li><strong>{{ unchanged|length }}</strong> already up to date</li>
-    <li><strong>{{ not_enrolled|length }}</strong> not enrolled by text</li>
-    <li><strong>{{ rejected|length }}</strong> rejected</li>
-  </ul>
-
-  {% if added %}<h3 class="import-subhead">New mothers ({{ added|length }})</h3>{{ people_table(added, "New mothers") }}{% endif %}
-  {% if updated %}<h3 class="import-subhead">Updates to enrolled mothers ({{ updated|length }})</h3>
-    <p class="helper">If a date or the text-safety answer changes, her future check-ins are rebuilt.</p>
-    {{ people_table(updated, "Updates") }}{% endif %}
-  {{ problem_rows(not_enrolled, rejected) }}
-
+  <div class="admin-card-head">
+    <h2>Review</h2>
+    <span class="admin-file">{{ file_name }} · {{ total_rows }} row{{ "" if total_rows == 1 else "s" }} · not saved yet</span>
+  </div>
+  {{ results(true) }}
   <form method="post" action="{{ url_for('web.import_registry_confirm') }}" class="import-actions">
     <input type="hidden" name="token" value="{{ token }}">
     {% if added or updated %}
     <button type="submit" name="action" value="import" class="btn btn-primary">
-      Import {{ added|length + updated|length }} mother{{ "" if (added|length + updated|length) == 1 else "s" }}
+      Import {{ added|length + updated|length }}
     </button>
     {% else %}
-    <p class="helper">There is nothing new to import from this file.</p>
+    <span class="helper">Nothing new to import.</span>
     {% endif %}
     <button type="submit" name="action" value="cancel" class="btn btn-ghost">Cancel</button>
   </form>
 </div>
 
 {% elif stage == "done" %}
-{# ── Step 3: result ──────────────────────────────────────────────────── #}
 <ul class="flash-list" role="status">
-  <li class="flash-success">
-    Imported {{ file_name }}: {{ added|length }} enrolled, {{ updated|length }} updated, {{ unchanged|length }} already up to date,
-    {{ not_enrolled|length }} not enrolled by text, {{ rejected|length }} rejected.
-    {% if welcome_due %}Welcome texts are scheduled for {{ welcome_due | local_time }}.{% endif %}
-  </li>
+  <li class="flash-success">Imported {{ added|length + updated|length }} from {{ file_name }}.</li>
 </ul>
 <div class="card">
-  <h2>Import result</h2>
-  {% if added %}<h3 class="import-subhead">Enrolled ({{ added|length }})</h3>{{ people_table(added, "Enrolled") }}{% endif %}
-  {% if updated %}<h3 class="import-subhead">Updated ({{ updated|length }})</h3>{{ people_table(updated, "Updated") }}{% endif %}
-  {{ problem_rows(not_enrolled, rejected) }}
-  <p class="import-actions">
-    <a class="btn btn-primary" href="{{ url_for('web.mothers_list') }}">Go to Mothers</a>
-    <a class="btn btn-ghost" href="{{ url_for('web.import_registry') }}">Import another file</a>
-  </p>
+  {{ results(false) }}
+  <div class="import-actions">
+    <a class="btn btn-primary" href="{{ url_for('web.mothers_list') }}">View mothers</a>
+    <a class="btn btn-ghost" href="{{ url_for('web.import_registry') }}">Import another</a>
+  </div>
 </div>
-{% endif %}
 
-{% if stage == "upload" %}
-{# ── Step 1: upload ──────────────────────────────────────────────────── #}
-<div class="card import-card">
-  <h2>Upload the registry file</h2>
-  <p>Enrol many mothers at once from the registry your health unit already keeps. Export the consented mothers
-    as a CSV file and upload it here. Every row is checked first, and nothing is saved until you confirm.</p>
+{% else %}
+<div class="card import-upload">
   <form method="post" action="{{ url_for('web.import_registry') }}" enctype="multipart/form-data">
-    <div class="form-group">
-      <label for="import-file">Registry file (.csv, up to {{ max_mb }} MB)</label>
-      <input id="import-file" name="file" type="file" accept=".csv,text/csv" required aria-required="true">
+    <label for="import-file">Registry file (CSV)</label>
+    <input id="import-file" name="file" type="file" accept=".csv,text/csv" required aria-required="true">
+    <div class="import-actions">
+      <button type="submit" class="btn btn-primary">Check file</button>
+      <a href="{{ url_for('web.import_template') }}">Template</a>
+      {% if has_example %}<a href="{{ url_for('web.import_example') }}">Example</a>{% endif %}
     </div>
-    <button type="submit" class="btn btn-primary">Check file</button>
   </form>
-  <p class="import-downloads">
-    <a href="{{ url_for('web.import_template') }}">Download a blank template</a>
-    {% if has_example %} · <a href="{{ url_for('web.import_example') }}">Download an example file (fictional mothers)</a>{% endif %}
-  </p>
-</div>
-{% endif %}
-
-{% if stage != "preview" %}
-<div class="card import-card">
-  <h2>What the file needs</h2>
-  <p>One row per mother, with these columns in the first row:</p>
-  <p class="import-columns">{% for c in required_columns %}<code>{{ c }}</code>{% if not loop.last %} {% endif %}{% endfor %}</p>
-  <p>Optional: {% for c in optional_columns %}<code>{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
-    (her own quiet hours, 0 to 23; give both or neither).</p>
-  <ul class="import-list">
-    <li>Dates as year-month-day, for example 2026-11-30. The baby must be under one year old, and discharge
-      within 60 days of the birth.</li>
-    <li>Language: {% for code, name in languages %}<code>{{ code }}</code> ({{ name }}){% if not loop.last %}, {% endif %}{% endfor %}.</li>
-    <li><code>safe_to_text</code>: <code>yes</code>, <code>neutral</code> (her phone may not be private, so
-      messages use neutral wording) or <code>no</code> (not enrolled by text; her nurse follows up by phone).</li>
-    <li>Consent must be recorded: <code>consent_recorded_at</code> and <code>consent_by</code>.</li>
-    <li>A registry ID that is already enrolled updates that mother; uploading the same file twice changes nothing.</li>
-  </ul>
+  <details class="import-format">
+    <summary>File format</summary>
+    <p class="import-columns">{% for c in required_columns %}<code>{{ c }}</code> {% endfor %}</p>
+    <ul class="import-list">
+      <li>Dates: <code>2026-11-30</code></li>
+      <li>Language: {% for code, name in languages %}<code>{{ code }}</code>{% if not loop.last %} {% endif %}{% endfor %}</li>
+      <li><code>safe_to_text</code>: <code>yes</code> <code>neutral</code> <code>no</code></li>
+      <li>Optional: {% for c in optional_columns %}<code>{{ c }}</code> {% endfor %}(0–23)</li>
+    </ul>
+  </details>
 </div>
 {% endif %}
 

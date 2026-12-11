@@ -18,7 +18,7 @@ import time
 from datetime import datetime, time as dtime, timedelta
 from pathlib import Path
 
-from flask import Response, current_app, render_template, request, url_for
+from flask import Response, current_app, render_template, request
 from werkzeug.utils import secure_filename
 
 from cura import clock, registry
@@ -86,10 +86,9 @@ def _read_rows(path: Path) -> tuple[list[dict], list[str], str | None]:
             fieldnames = reader.fieldnames or []
             rows = list(reader)
     except UnicodeDecodeError:
-        return [], [], ("The file is not saved as UTF-8 text. In your spreadsheet, choose "
-                        "Save as → CSV UTF-8, then upload it again.")
+        return [], [], "Save the file as CSV UTF-8 and try again."
     except csv.Error:
-        return [], [], "The file could not be read as a CSV. Check that it is a comma-separated file."
+        return [], [], "This file can't be read as a CSV."
     if not fieldnames:
         return [], [], "The file is empty."
     missing = [c for c in registry.REQUIRED_COLUMNS if c not in fieldnames]
@@ -122,9 +121,9 @@ def _check_file(conn, path: Path, unit_id: str) -> tuple[list[dict], str | None,
     if error:
         return [], error, []
     if missing:
-        return [], "The file is missing these columns: " + ", ".join(missing) + ".", []
+        return [], "Missing columns: " + ", ".join(missing) + ".", []
     if not rows:
-        return [], "The file has a header row but no mothers.", []
+        return [], "No rows in the file.", []
     return rows, None, _other_unit_rows(conn, rows, unit_id)
 
 
@@ -171,7 +170,7 @@ def _report_view(report: registry.ImportReport, rows: list[dict]) -> dict:
         "updated": _people(report.updated, by_id),
         "unchanged": _people(report.unchanged, by_id),
         "not_enrolled": [{"row": r, "id": rid, "reason": reason} for r, rid, reason in report.not_enrolled],
-        "rejected": [{"row": r, "id": rid, "reasons": reasons} for r, rid, reasons in report.rejected],
+        "rejected": [{"row": r, "id": rid, "reason": " ".join(reasons)} for r, rid, reasons in report.rejected],
         "total_rows": len(rows),
     }
 
@@ -185,7 +184,6 @@ def _import_page(conn, nurse, **ctx):
         required_columns=registry.REQUIRED_COLUMNS,
         optional_columns=registry.OPTIONAL_COLUMNS,
         languages=[(c, LANGUAGE_NAMES[c]) for c in SUPPORTED_LANGUAGES],
-        max_mb=MAX_UPLOAD_BYTES // (1024 * 1024),
         has_example=EXAMPLE_FILE.is_file(),
         **ctx,
         **_common(conn, nurse),
@@ -210,13 +208,12 @@ def import_registry():
         # Step 1: upload, check and preview. Nothing is saved to the database here.
         upload = request.files.get("file")
         if upload is None or not upload.filename:
-            return _import_page(conn, nurse, error="Choose a CSV file to upload.")
+            return _import_page(conn, nurse, error="Choose a file.")
         if not upload.filename.lower().endswith(".csv"):
-            return _import_page(conn, nurse, error="Choose a .csv file. Other file types can't be imported.")
+            return _import_page(conn, nurse, error="Only .csv files can be imported.")
         data = upload.stream.read(MAX_UPLOAD_BYTES + 1)
         if len(data) > MAX_UPLOAD_BYTES:
-            return _import_page(conn, nurse, error=f"The file is larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB. "
-                                                   "Split it into smaller files.")
+            return _import_page(conn, nurse, error=f"File is over {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
         if not data.strip():
             return _import_page(conn, nurse, error="The file is empty.")
 
@@ -230,7 +227,7 @@ def import_registry():
             report = _dry_run(conn, path, nurse["id"])
         except Exception:
             _discard_upload(token)
-            return _import_page(conn, nurse, error="The file could not be checked. Nothing was imported.")
+            return _import_page(conn, nurse, error="The file couldn't be checked. Nothing was imported.")
         view = _report_view(report, rows)
         return _import_page(conn, nurse, stage="preview", token=token, file_name=path.name, **view)
     finally:
@@ -251,8 +248,7 @@ def import_registry_confirm():
         path = _upload_path(token)
         if path is None:
             # Already imported (a refresh or a second click) or expired: never import twice.
-            return _import_page(conn, nurse, error="This upload is no longer waiting. If you meant to import it, "
-                                                   "upload the file again.")
+            return _import_page(conn, nurse, error="This upload has expired. Upload the file again.")
         # Checked again: the database may have changed since the preview.
         rows, error, other_unit = _check_file(conn, path, _dashboard_unit(conn))
         if error or other_unit:
@@ -261,18 +257,11 @@ def import_registry_confirm():
         try:
             report = registry.import_csv(conn, path, actor=nurse["id"])
         except Exception:
-            return _import_page(conn, nurse, error="The import stopped with an error. Rows saved before it "
-                                                   "are kept; check the Mothers page before trying again.")
+            return _import_page(conn, nurse, error="Import stopped with an error. Check Mothers before trying again.")
         finally:
             _discard_upload(token)
         view = _report_view(report, rows)
-        welcome = None
-        if report.imported:
-            marks = ",".join("?" * len(report.imported))
-            first = conn.execute(f"SELECT MIN(due_at) AS due FROM checkins WHERE kind = 'welcome' "
-                                 f"AND mother_id IN ({marks})", report.imported).fetchone()
-            welcome = first["due"] if first else None
-        return _import_page(conn, nurse, stage="done", file_name=path.name, welcome_due=welcome, **view)
+        return _import_page(conn, nurse, stage="done", file_name=path.name, **view)
     finally:
         conn.close()
 
@@ -338,13 +327,9 @@ def sms_page():
                                     "AND created_at >= ? AND created_at < ?", start, end),
             "unknown_today": count("SELECT COUNT(*) FROM unmatched_messages "
                                    "WHERE received_at >= ? AND received_at < ?", start, end),
-            "sent_total": count("SELECT COUNT(*) FROM messages WHERE direction = 'out'"),
-            "received_total": count("SELECT COUNT(*) FROM messages WHERE direction = 'in'"),
-            "unknown_total": count("SELECT COUNT(*) FROM unmatched_messages"),
         }
-        last = conn.execute("SELECT MAX(created_at) FROM messages").fetchone()[0]
         return render_template("sms.html", nurse=nurse, provider=get_settings().sms_provider,
-                               activity=activity, last_message_at=last, **_common(conn, nurse))
+                               activity=activity, **_common(conn, nurse))
     finally:
         conn.close()
 
@@ -353,8 +338,15 @@ def sms_page():
 # Settings
 # ---------------------------------------------------------------------------
 
-def _hour(h: int) -> str:
-    return dtime(h, 0).strftime("%-I %p").replace("AM", "a.m.").replace("PM", "p.m.")
+def _clock(t: dtime) -> str:
+    return t.strftime("%-I:%M %p")
+
+
+def _recorded_model(conn) -> str | None:
+    """The Granite model behind the recorded results the hosted demo restores, if any."""
+    row = conn.execute("SELECT model_name FROM triage_results WHERE model_name LIKE 'ollama:%' "
+                       "ORDER BY id DESC LIMIT 1").fetchone()
+    return row["model_name"].removeprefix("ollama:") if row else None
 
 
 @bp.route("/settings")
@@ -364,49 +356,54 @@ def settings_page():
         nurse, redir = _require_nurse(conn)
         if redir:
             return redir
+        from cura.web.hosted import is_hosted
         s = get_settings()
         c = s.clinical
-        groups = [
-            {"title": "Health unit", "rows": [
-                ("Program name", s.program_name, "CURA_PROGRAM_NAME"),
-                ("Health unit", s.health_unit, "CURA_HEALTH_UNIT"),
-                ("Time zone", s.timezone, "CURA_TIMEZONE"),
+        if s.ai_mode == "ollama":
+            ai_mode, model = "IBM Granite (local)", s.ollama_model
+        elif is_hosted() and _recorded_model(conn):
+            ai_mode, model = "IBM Granite (recorded results)", _recorded_model(conn)
+        else:
+            ai_mode, model = "Offline stand-in", "None"
+        days = hours_text("en").split(",")[0]
+
+        def f(label, value):
+            return {"label": label, "value": value}
+
+        sections = [
+            {"key": "unit", "title": "Health unit", "fields": [
+                f("Program name", s.program_name),
+                f("Health unit", s.health_unit),
+                f("Time zone", s.timezone),
             ]},
-            {"title": "Nurse hours", "rows": [
-                ("Nurses read messages", hours_text("en"), "config.py (confirm with the health unit)"),
-                ("Holidays", ", ".join(d.isoformat() for d in s.holidays) or "None set", "CURA_HOLIDAYS"),
-                ("Check-ins sent at", _hour(s.send_hour), "config.py"),
-                ("Quiet hours", f"{_hour(s.quiet_start_hour)} to {_hour(s.quiet_end_hour)} "
-                                "(check-ins wait; safety replies never wait)", "config.py, or per mother in the registry"),
+            {"key": "hours", "title": "Nurse hours", "fields": [
+                f("Days", days),
+                f("Opens", _clock(s.nurse_open)),
+                f("Closes", _clock(s.nurse_close)),
+                f("Check-ins sent", _clock(dtime(s.send_hour))),
+                f("Quiet hours", f"{_clock(dtime(s.quiet_start_hour))} – {_clock(dtime(s.quiet_end_hour))}"),
+                f("Holidays", ", ".join(d.isoformat() for d in s.holidays) or "None"),
             ]},
-            {"title": "AI", "rows": [
-                ("Mode", "IBM Granite through Ollama, on this computer" if s.ai_mode == "ollama"
-                 else "Offline stand-in (no AI; for tests and dry runs)", "CURA_AI_MODE"),
-                ("Model", s.ollama_model if s.ai_mode == "ollama" else "None", "OLLAMA_MODEL"),
-                ("Low-confidence cut-off", f"Below {c.min_model_confidence:.0%} goes to a nurse as yellow",
-                 "config.py (clinical sign-off)"),
+            {"key": "ai", "title": "AI", "fields": [
+                f("Mode", ai_mode),
+                f("Model", model),
+                f("Send to nurse below confidence", f"{c.min_model_confidence:.0%}"),
             ]},
-            {"title": "Safety and triage", "rows": [
-                ("Health line in safety messages", s.health_line, "HEALTH_LINE_NUMBER"),
-                ("Mood screen item 9", "Any answer other than “Not at all” is a crisis",
-                 "config.py (clinical sign-off)"),
-                ("PHQ-2 red", f"{c.phq2_red_at} or more", "config.py (clinical sign-off)"),
-                ("GAD-2 red", f"{c.gad2_red_at} or more", "config.py (clinical sign-off)"),
-                ("EPDS by phone", f"Yellow at {c.epds_yellow_at}, red at {c.epds_red_at}",
-                 "config.py (clinical sign-off)"),
-                ("No reply", f"Reminder after {c.reminder_after_hours} hours, nurse call after "
-                             f"{c.nurse_call_after_hours} hours", "config.py (clinical sign-off)"),
+            {"key": "safety", "title": "Safety", "fields": [
+                f("Health line", s.health_line),
+                f("PHQ-2 red at", c.phq2_red_at),
+                f("GAD-2 red at", c.gad2_red_at),
+                f("Item 9 crisis", "Any answer but \u201cNot at all\u201d"),
+                f("EPDS yellow / red", f"{c.epds_yellow_at} / {c.epds_red_at}"),
+                f("Reminder after no reply", f"{c.reminder_after_hours} hours"),
+                f("Nurse call after no reply", f"{c.nurse_call_after_hours} hours"),
             ]},
-            {"title": "Languages", "rows": [
-                ("Supported", ", ".join(LANGUAGE_NAMES[x] for x in SUPPORTED_LANGUAGES),
-                 "config.py, plus a reviewed message library for each new language"),
-            ]},
-            {"title": "Text messages", "rows": [
-                ("Gateway", "Simulated (no real SMS is sent)" if s.sms_provider == "simulated" else s.sms_provider,
-                 "CURA_SMS_PROVIDER"),
+            {"key": "sms", "title": "Text messages", "fields": [
+                f("SMS provider", "Simulated" if s.sms_provider == "simulated" else s.sms_provider),
             ]},
         ]
-        return render_template("settings.html", nurse=nurse, groups=groups, ai_mode=s.ai_mode,
+        languages = [(code, LANGUAGE_NAMES[code], True) for code in SUPPORTED_LANGUAGES]
+        return render_template("settings.html", nurse=nurse, sections=sections, languages=languages,
                                **_common(conn, nurse))
     finally:
         conn.close()
